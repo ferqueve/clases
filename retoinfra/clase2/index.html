@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 2 · DevOps y Linux para operaciones I</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Clase 2 de 15</div>
+  <h1>DevOps y <span class="hl">Linux</span><br>para operaciones I</h1>
+  <p class="lead" style="margin-top:18px">Qué es DevOps, por qué todo corre sobre Linux, y nuestra primera app viva en una terminal.</p>
+  <div class="meta">
+    <div class="pill">📅 <b>Martes 1/12</b></div>
+    <div class="pill">🕕 <b>18:15 – 22:30</b></div>
+    <div class="pill">⌨️ Navegá con <b>← →</b> · <b>F</b> pantalla completa</div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <div class="kicker">Hoy</div>
+  <h2>Agenda de la <span class="hl">noche</span></h2>
+  <div class="agenda">
+    <div class="row"><div class="h">18:15 – 18:30</div><p>Repaso de ayer: de la nube a la terminal</p></div>
+    <div class="row"><div class="h">18:30 – 19:15</div><p>¿Qué es DevOps? Cultura, ciclo y métricas</p></div>
+    <div class="row"><div class="h">19:15 – 20:10</div><p>Linux: entorno, sistema de archivos, comandos, pipes y redirección</p></div>
+    <div class="row break"><div class="h">20:10 – 20:25</div><p>☕ Corte</p></div>
+    <div class="row"><div class="h">20:25 – 21:10</div><p>Usuarios, permisos, procesos, señales y variables de entorno</p></div>
+    <div class="row"><div class="h">21:10 – 22:15</div><p>Práctico: poner a correr <b>pulso</b>, observarla, romperla y vigilarla</p></div>
+    <div class="row"><div class="h">22:15 – 22:30</div><p>Repaso y adelanto de mañana</p></div>
+  </div>
+</section>
+
+<!-- 3 REPASO -->
+<section class="slide">
+  <div class="kicker">Repaso de ayer</div>
+  <h2>De la <span class="hl">nube</span> a la <span class="hl">terminal</span></h2>
+  <div class="grid g3">
+    <div class="card pri"><span class="tag">Ayer vimos</span><h3>La nube son computadoras de otros</h3><p>Virtualización, las 5 características de cloud según el NIST, e IaaS/PaaS/SaaS.</p></div>
+    <div class="card pri"><span class="tag">La pregunta</span><h3>¿Quién maneja el sistema operativo?</h3><p>En IaaS, vos. En PaaS, el proveedor… pero tu app igual corre sobre Linux, y cuando falla, los logs y los procesos son de Linux.</p></div>
+    <div class="card acc"><span class="tag acc">Hoy</span><h3>Aprender a manejarlo</h3><p>Qué es DevOps, y Linux "desde adentro": archivos, permisos, procesos, señales y variables de entorno.</p></div>
+  </div>
+  <div class="callout"><p>Ayer cerramos con esta idea: <b>la nube volvió la infraestructura programable</b>. Hoy vemos qué cultura y qué prácticas aprovechan eso: <b>DevOps</b>.</p></div>
+</section>
+
+<!-- 4 HILO CONDUCTOR -->
+<section class="slide">
+  <div class="kicker">Hilo conductor</div>
+  <h2>De una mini-app a un <span class="hl">bot de WhatsApp</span> en producción</h2>
+  <p class="lead" style="margin-bottom:22px">No vamos a programar mucho: las apps JavaScript ya vienen preparadas. Lo nuestro es <b>ejecutarlas, empaquetarlas, automatizarlas y mantenerlas vivas</b>.</p>
+  <div class="timeline">
+    <div class="step"><div class="w">HOY</div><h3>pulso</h3><p class="small">Correrla en Linux, ver procesos, logs y permisos.</p></div>
+    <div class="step"><div class="w">SEMANA 1</div><h3>En contenedores</h3><p class="small">Dockerfile, imagen, Compose con base de datos.</p></div>
+    <div class="step"><div class="w">SEMANA 2</div><h3>Pipeline</h3><p class="small">Cada push se testea, se construye y se despliega.</p></div>
+    <div class="step"><div class="w">SEMANA 3</div><h3>Operada</h3><p class="small">Orquestada, monitoreada y segura.</p></div>
+    <div class="step final"><div class="w">PROYECTO</div><h3>🤖 Bot de WhatsApp</h3><p class="small">Todo lo anterior aplicado a un bot real.</p></div>
+  </div>
+</section>
+
+<!-- 5 MURO -->
+<section class="slide">
+  <div class="kicker">El problema</div>
+  <h2>El <span class="hl">muro</span> entre desarrollo y operaciones</h2>
+  <div class="grid g2">
+    <div class="card pri"><span class="tag">Dev</span><h3>"Quiero sacar cambios rápido"</h3><ul class="clean"><li>Lo medían por features entregadas</li><li>"En mi máquina anda"</li><li>Le tiraba el código por encima del muro a Ops</li></ul></div>
+    <div class="card acc"><span class="tag acc">Ops</span><h3>"Quiero que nada se rompa"</h3><ul class="clean"><li>Lo medían por estabilidad y uptime</li><li>Cada cambio es un riesgo</li><li>Deploys manuales, de madrugada, una vez por mes</li></ul></div>
+  </div>
+  <div class="callout"><p>Los incentivos estaban <b>enfrentados</b>. Resultado: entregas lentas, deploys traumáticos y culpas cruzadas cuando algo fallaba.</p></div>
+</section>
+
+<!-- 6 QUE ES DEVOPS / CALMS -->
+<section class="slide">
+  <div class="kicker">Definición</div>
+  <h2>DevOps no es una herramienta: es <span class="hl">cultura + prácticas</span></h2>
+  <p class="lead" style="margin-bottom:20px">El objetivo es entregar software <b>seguido</b> y de forma <b>confiable</b>, con un equipo que se hace cargo del ciclo completo. Un marco útil para pensarlo es <b>CALMS</b>:</p>
+  <div class="grid" style="grid-template-columns:repeat(5,1fr)">
+    <div class="card pri"><h3>C · Culture</h3><p>Responsabilidad compartida, sin buscar culpables.</p></div>
+    <div class="card pri"><h3>A · Automation</h3><p>Lo que se repite se automatiza: build, test, deploy.</p></div>
+    <div class="card pri"><h3>L · Lean</h3><p>Lotes chicos, cambios frecuentes y feedback rápido.</p></div>
+    <div class="card pri"><h3>M · Measurement</h3><p>Medir para decidir: métricas, logs y alertas.</p></div>
+    <div class="card pri"><h3>S · Sharing</h3><p>Conocimiento compartido, documentación y postmortems.</p></div>
+  </div>
+</section>
+
+<!-- 7 CICLO -->
+<section class="slide">
+  <div class="kicker">El ciclo</div>
+  <h2>El <span class="hl">infinito</span> DevOps</h2>
+  <div style="display:flex;gap:36px;align-items:center">
+    <svg viewBox="0 0 640 320" style="width:640px;flex:none">
+      <path d="M320,160 C240,40 70,40 70,160 C70,280 240,280 320,160 C400,40 570,40 570,160 C570,280 400,280 320,160 Z" fill="none" stroke="#0f6b78" stroke-width="22" stroke-linejoin="round" opacity=".18"/>
+      <path d="M320,160 C240,40 70,40 70,160 C70,280 240,280 320,160 C400,40 570,40 570,160 C570,280 400,280 320,160 Z" fill="none" stroke="#0f6b78" stroke-width="3" stroke-dasharray="8 7"/>
+      <text x="195" y="168" text-anchor="middle" font-size="30" font-weight="800" fill="#0f6b78">DEV</text>
+      <text x="445" y="168" text-anchor="middle" font-size="30" font-weight="800" fill="#e8742c">OPS</text>
+      <g font-size="16" font-weight="700" fill="#1d2433">
+        <text x="190" y="58" text-anchor="middle">Plan</text>
+        <text x="40" y="165" text-anchor="end">Code</text>
+        <text x="150" y="276" text-anchor="middle">Build</text>
+        <text x="262" y="262" text-anchor="middle">Test</text>
+        <text x="380" y="62" text-anchor="middle">Release</text>
+        <text x="510" y="58" text-anchor="middle">Deploy</text>
+        <text x="600" y="165">Operate</text>
+        <text x="470" y="282" text-anchor="middle">Monitor</text>
+      </g>
+    </svg>
+    <div>
+      <ul class="clean">
+        <li>No hay "fin": lo que se aprende monitoreando vuelve como un nuevo plan.</li>
+        <li>Cada etapa tiene herramientas, pero lo importante es que el <b>flujo sea continuo</b>.</li>
+        <li>En este curso recorremos todo el loop con nuestra app.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 8 DORA -->
+<section class="slide">
+  <div class="kicker">Measurement</div>
+  <h2>¿Cómo sabemos si lo hacemos bien? <span class="hl">Métricas DORA</span></h2>
+  <div class="grid g4">
+    <div class="card pri"><span class="tag">Velocidad</span><h3>Frecuencia de despliegue</h3><p>¿Cada cuánto llega un cambio a producción?</p></div>
+    <div class="card pri"><span class="tag">Velocidad</span><h3>Lead time de cambios</h3><p>Tiempo desde el commit hasta que está en producción.</p></div>
+    <div class="card acc"><span class="tag acc">Estabilidad</span><h3>Tasa de fallos en cambios</h3><p>¿Qué porcentaje de deploys causa un problema?</p></div>
+    <div class="card acc"><span class="tag acc">Estabilidad</span><h3>Tiempo de recuperación</h3><p>Cuando algo se rompe, ¿cuánto tardamos en volver?</p></div>
+  </div>
+  <div class="callout"><p>La idea contraintuitiva: los equipos que despliegan <b>más seguido</b> suelen ser también los <b>más estables</b>. Cambios chicos son fáciles de probar y de revertir.</p></div>
+</section>
+
+<!-- 9 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="2" data-exp="DevOps es una cultura con un conjunto de prácticas. Las herramientas (Jenkins, Docker, Actions) la habilitan, pero no la definen.">
+    <div class="q">¿Cuál de estas opciones describe mejor qué es DevOps?</div>
+    <div class="opts">
+      <button class="opt">Una herramienta, como Jenkins o Docker</button>
+      <button class="opt">Un rol nuevo que reemplaza por completo al equipo de operaciones de la empresa</button>
+      <button class="opt">Cultura y prácticas que unen desarrollo y operaciones</button>
+      <button class="opt">Una metodología para escribir menos tests y salir antes a producción</button>
+    </div></div></section>
+
+<!-- 10 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="3" data-exp="Las cuatro métricas DORA son frecuencia de despliegue, lead time, tasa de fallos y tiempo de recuperación. Las líneas de código no miden ni velocidad de entrega ni estabilidad.">
+    <div class="q">¿Cuál de estas <b>NO</b> es una métrica DORA?</div>
+    <div class="opts">
+      <button class="opt">Lead time de cambios, desde el commit hasta producción</button>
+      <button class="opt">Frecuencia de despliegue</button>
+      <button class="opt">Tasa de fallos en cambios introducidos en producción</button>
+      <button class="opt">Líneas de código</button>
+    </div></div></section>
+
+<!-- 11 POR QUE LINUX -->
+<section class="slide">
+  <div class="kicker">Linux</div>
+  <h2>¿Por qué <span class="hl">Linux</span>?</h2>
+  <div class="grid g3">
+    <div class="card pri"><h3>🖥️ Servidores</h3><p>La enorme mayoría de los servidores web y de la nube corre Linux.</p></div>
+    <div class="card pri"><h3>📦 Contenedores</h3><p>Un contenedor Docker es, en esencia, un proceso Linux aislado. Sin entender Linux, Docker es magia.</p></div>
+    <div class="card pri"><h3>⚙️ Automatización</h3><p>Los pipelines de CI/CD ejecutan comandos de shell en máquinas Linux.</p></div>
+  </div>
+  <div class="callout"><p>No hace falta ser sysadmin. Sí hace falta <b>moverse con soltura en la terminal</b>: encontrar archivos, leer logs, ver procesos y entender permisos.</p></div>
+</section>
+
+<!-- 12 ENTORNO -->
+<section class="slide">
+  <div class="kicker">Entorno de trabajo</div>
+  <h2>Tu Linux para el curso</h2>
+  <div class="grid g2">
+    <div>
+      <div class="card pri" style="margin-bottom:14px"><span class="tag">Recomendado en Windows</span><h3>WSL2 + Ubuntu</h3><p>Linux real dentro de Windows. También es la base de Docker Desktop.</p></div>
+      <div class="card"><span class="tag acc">Alternativas</span><p>Una VM con Ubuntu Server en VirtualBox, o Linux instalado de forma nativa.</p></div>
+    </div>
+    <div>
+<pre class="term"><span class="c"># En PowerShell como administrador</span>
+<span class="p">PS&gt;</span> wsl --install -d Ubuntu
+<span class="c"># Reiniciar, crear usuario y contraseña</span>
+
+<span class="c"># Ya dentro de Ubuntu:</span>
+<span class="p">$</span> sudo apt update &amp;&amp; sudo apt upgrade -y
+<span class="p">$</span> sudo apt install -y curl git nodejs npm tree
+<span class="p">$</span> node -v</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 13 ANATOMIA -->
+<section class="slide">
+  <div class="kicker">La terminal</div>
+  <h2>Anatomía de un <span class="hl">comando</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> <span class="k">ls</span> <span class="s">-l -a</span> /var/log
+     │    │      └── argumento: sobre qué
+     │    └──────── opciones: cómo
+     └───────────── comando: qué
+
+<span class="p">$</span> ls -la /var/log     <span class="c"># opciones combinadas</span>
+<span class="p">$</span> ls --all           <span class="c"># opción larga</span></pre>
+    <div>
+      <h3>Pedir ayuda (sin Google)</h3>
+<pre class="term"><span class="p">$</span> man ls             <span class="c"># manual completo (q para salir)</span>
+<span class="p">$</span> ls --help          <span class="c"># resumen rápido</span>
+<span class="p">$</span> type cd            <span class="c"># ¿qué es este comando?</span>
+<span class="p">$</span> history | tail     <span class="c"># qué ejecuté antes</span></pre>
+      <p class="small" style="margin-top:12px">Atajos: <code>Tab</code> autocompleta · <code>↑</code> comando anterior · <code>Ctrl+C</code> corta · <code>Ctrl+R</code> busca en el historial</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 FHS -->
+<section class="slide">
+  <div class="kicker">Sistema de archivos</div>
+  <h2>Todo cuelga de <span class="hl">/</span> (y todo es un archivo)</h2>
+  <table class="t">
+    <tr><th>Ruta</th><th>Qué hay</th><th>Por qué te importa en DevOps</th></tr>
+    <tr><td>/etc</td><td>Configuración del sistema y de servicios</td><td>Configs de Nginx, SSH, systemd</td></tr>
+    <tr><td>/var/log</td><td>Logs del sistema y de servicios</td><td>Lo primero que mirás cuando algo falla</td></tr>
+    <tr><td>/home/usuario</td><td>Archivos de cada usuario (<code>~</code>)</td><td>Tu espacio de trabajo y las claves SSH</td></tr>
+    <tr><td>/usr/bin</td><td>Programas instalados</td><td>Dónde viven <code>node</code>, <code>git</code>, <code>curl</code></td></tr>
+    <tr><td>/opt</td><td>Software de terceros</td><td>Apps instaladas "a mano"</td></tr>
+    <tr><td>/tmp</td><td>Temporales (se borran)</td><td>Nunca guardes nada importante ahí</td></tr>
+    <tr><td>/proc</td><td>Archivos virtuales con información de los procesos</td><td><code>cat /proc/cpuinfo</code>, el estado de cada PID</td></tr>
+  </table>
+</section>
+
+<!-- 15 NAVEGACION -->
+<section class="slide">
+  <div class="kicker">Comandos esenciales</div>
+  <h2>Moverse y <span class="hl">manipular archivos</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> pwd                    <span class="c"># ¿dónde estoy?</span>
+<span class="p">$</span> cd ~/devops            <span class="c"># ir a…</span>
+<span class="p">$</span> cd ..                  <span class="c"># subir un nivel</span>
+<span class="p">$</span> cd -                   <span class="c"># volver al anterior</span>
+<span class="p">$</span> ls -la                 <span class="c"># listar todo, incluso ocultos</span>
+<span class="p">$</span> tree -L 2              <span class="c"># árbol de carpetas</span></pre>
+<pre class="term"><span class="p">$</span> mkdir -p app/logs      <span class="c"># crea la ruta completa</span>
+<span class="p">$</span> touch notas.txt        <span class="c"># archivo vacío</span>
+<span class="p">$</span> cp a.txt b.txt         <span class="c"># copiar</span>
+<span class="p">$</span> mv b.txt docs/         <span class="c"># mover o renombrar</span>
+<span class="p">$</span> rm archivo.txt         <span class="c"># borrar (¡no hay papelera!)</span>
+<span class="p">$</span> rm -r carpeta/         <span class="c"># borrar una carpeta</span></pre>
+  </div>
+  <div class="callout"><p>⚠️ <code>rm -rf</code> no pregunta y no se puede deshacer. Antes de ejecutarlo, revisá con <code>pwd</code> dónde estás parado.</p></div>
+</section>
+
+<!-- 16 LEER ARCHIVOS -->
+<section class="slide">
+  <div class="kicker">Leer archivos y logs</div>
+  <h2>El día a día: <span class="hl">mirar logs</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> cat config.env         <span class="c"># todo de una vez</span>
+<span class="p">$</span> less /var/log/syslog   <span class="c"># paginado (/ busca, q sale)</span>
+<span class="p">$</span> head -n 20 app.log     <span class="c"># primeras 20 líneas</span>
+<span class="p">$</span> tail -n 50 app.log     <span class="c"># últimas 50</span>
+<span class="p">$</span> tail -f app.log        <span class="c"># seguir en vivo ⭐</span></pre>
+<pre class="term"><span class="p">$</span> grep ERROR app.log         <span class="c"># líneas que contienen…</span>
+<span class="p">$</span> grep -i error app.log      <span class="c"># sin distinguir mayúsculas</span>
+<span class="p">$</span> grep -c ERROR app.log      <span class="c"># contar coincidencias</span>
+<span class="p">$</span> grep -v INFO app.log       <span class="c"># todo menos INFO</span>
+<span class="p">$</span> wc -l app.log              <span class="c"># cuántas líneas</span></pre>
+  </div>
+  <p class="small" style="margin-top:16px"><code>tail -f</code> en una terminal y la app en otra: así se diagnostica en vivo.</p>
+</section>
+
+<!-- 17 PIPES -->
+<section class="slide">
+  <div class="kicker">Superpoder Unix</div>
+  <h2>Pipes y <span class="hl">redirección</span></h2>
+  <div class="grid g2">
+    <div>
+      <table class="t">
+        <tr><th>Símbolo</th><th>Hace</th></tr>
+        <tr><td>a | b</td><td>La salida de <i>a</i> entra a <i>b</i></td></tr>
+        <tr><td>&gt; f</td><td>Manda stdout a <i>f</i> (pisa el contenido)</td></tr>
+        <tr><td>&gt;&gt; f</td><td>Agrega stdout al final de <i>f</i></td></tr>
+        <tr><td>2&gt; f</td><td>Manda stderr (los errores) a <i>f</i></td></tr>
+        <tr><td>2&gt;&amp;1</td><td>Junta stderr con stdout</td></tr>
+        <tr><td>&amp;</td><td>Ejecuta en segundo plano</td></tr>
+      </table>
+    </div>
+<pre class="term"><span class="c"># ¿Cuántos errores hubo hoy?</span>
+<span class="p">$</span> grep ERROR app.log | wc -l
+
+<span class="c"># Las 5 rutas más pedidas</span>
+<span class="p">$</span> grep GET app.log | awk '{print $4}' \
+    | sort | uniq -c | sort -rn | head -5
+
+<span class="c"># App en background, logs a archivo</span>
+<span class="p">$</span> node server.js &gt; app.log 2&gt;&amp;1 &amp;</pre>
+  </div>
+</section>
+
+<!-- 18 QUIZ 3 -->
+<section class="slide"><div class="kicker">Quiz rápido · 3</div>
+  <div class="quiz" data-answer="1" data-exp="/var/log guarda los logs del sistema y de los servicios. /etc tiene la configuración y /usr/bin los programas.">
+    <div class="q">Un servicio se cayó en el servidor. ¿Dónde mirás primero sus logs del sistema?</div>
+    <div class="opts">
+      <button class="opt">/etc, que es donde está su configuración</button>
+      <button class="opt">/var/log</button>
+      <button class="opt">/home/usuario/Documentos</button>
+      <button class="opt">/usr/bin, junto al ejecutable del servicio</button>
+    </div></div></section>
+
+<!-- 19 QUIZ 4 -->
+<section class="slide"><div class="kicker">Quiz rápido · 4</div>
+  <div class="quiz" data-answer="0" data-exp="> manda stdout a app.log, 2>&1 suma stderr al mismo destino y & la deja corriendo en segundo plano.">
+    <div class="q">¿Qué hace <code>node server.js &gt; app.log 2&gt;&amp;1 &amp;</code>?</div>
+    <div class="opts">
+      <button class="opt">Corre en segundo plano y guarda salida y errores en app.log</button>
+      <button class="opt">Muestra los errores en pantalla y guarda en app.log solo la salida estándar, en primer plano</button>
+      <button class="opt">Borra app.log y detiene la app</button>
+      <button class="opt">Ejecuta la app dos veces, una por cada salida</button>
+    </div></div></section>
+
+<!-- 20 USUARIOS -->
+<section class="slide">
+  <div class="kicker">Usuarios y grupos</div>
+  <h2>¿Quién soy y qué <span class="hl">puedo</span> hacer?</h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> whoami
+<span class="o">fernando</span>
+<span class="p">$</span> id
+<span class="o">uid=1000(fernando) gid=1000(fernando) groups=...,27(sudo)</span>
+<span class="p">$</span> sudo apt update        <span class="c"># ejecutar como root</span>
+<span class="p">$</span> sudo useradd -m -s /bin/bash deploy
+<span class="p">$</span> sudo usermod -aG docker deploy
+<span class="p">$</span> grep deploy /etc/passwd</pre>
+    <div>
+      <ul class="clean">
+        <li><b>root</b> (uid 0) puede todo. Justamente por eso no se trabaja como root.</li>
+        <li><b>sudo</b> eleva un solo comando y deja registro de quién lo hizo.</li>
+        <li>Los <b>grupos</b> dan permisos a varios usuarios a la vez (por ejemplo, el grupo <code>docker</code>).</li>
+        <li>En servidores se crean <b>usuarios de servicio</b> (<code>deploy</code>, <code>www-data</code>) con lo mínimo necesario.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 21 PERMISOS -->
+<section class="slide">
+  <div class="kicker">Permisos</div>
+  <h2>Leer el <span class="hl">ls -l</span></h2>
+  <div class="perm-str"><span class="t">-</span><span class="u">rwx</span><span class="g">r-x</span><span class="o">---</span></div>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card"><h3>Tipo</h3><p><code>-</code> archivo · <code>d</code> carpeta · <code>l</code> enlace</p></div>
+    <div class="card pri"><h3>Dueño (u)</h3><p>Lo que puede hacer el dueño del archivo</p></div>
+    <div class="card acc"><h3>Grupo (g)</h3><p>Los miembros del grupo del archivo</p></div>
+    <div class="card" style="border-top:4px solid #6b4fb3"><h3>Otros (o)</h3><p>Todos los demás usuarios</p></div>
+  </div>
+  <div class="grid g2">
+    <table class="t"><tr><th>Letra</th><th>Valor</th><th>En un archivo</th><th>En una carpeta</th></tr>
+      <tr><td>r</td><td>4</td><td>leer</td><td>listar contenido</td></tr>
+      <tr><td>w</td><td>2</td><td>modificar</td><td>crear y borrar adentro</td></tr>
+      <tr><td>x</td><td>1</td><td>ejecutar</td><td>entrar (cd)</td></tr></table>
+<pre class="term"><span class="p">$</span> chmod 750 deploy.sh
+<span class="p">$</span> chmod +x check.sh       <span class="c"># simbólico</span>
+<span class="p">$</span> chmod u=rw,go= .env
+<span class="p">$</span> sudo chown deploy:deploy app/
+<span class="p">$</span> chmod -R g+w logs/</pre>
+  </div>
+</section>
+
+<!-- 22 CALCULADORA -->
+<section class="slide">
+  <div class="kicker">Interactivo</div>
+  <h2>Calculadora de <span class="hl">permisos</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="calc" id="calc">
+        <div></div><div class="h">Leer (4)</div><div class="h">Escribir (2)</div><div class="h">Ejecutar (1)</div><div class="h">Octal</div>
+      </div>
+      <div class="result">
+        <div><span class="small">Simbólico:</span> <b id="sym">-rwxr-x---</b></div>
+        <div style="margin-top:6px"><span class="small">Comando:</span> <code id="cmd">chmod 750 archivo</code></div>
+      </div>
+    </div>
+    <div>
+      <h3>Combinaciones que vas a ver siempre</h3>
+      <table class="t">
+        <tr><th>Octal</th><th>Uso típico</th></tr>
+        <tr><td>600</td><td>Claves SSH privadas, archivos <code>.env</code></td></tr>
+        <tr><td>644</td><td>Archivos de configuración y HTML</td></tr>
+        <tr><td>700</td><td>Carpeta <code>~/.ssh</code></td></tr>
+        <tr><td>755</td><td>Scripts y carpetas públicas</td></tr>
+        <tr><td>777</td><td>🚩 Casi nunca. Si lo ves, sospechá</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 23 QUIZ 5 -->
+<section class="slide"><div class="kicker">Quiz rápido · 5</div>
+  <div class="quiz" data-answer="2" data-exp="6 = 4+2 (rw-), 4 = r--, 0 = ---. Es la combinación típica para un archivo con secretos que solo el dueño puede modificar.">
+    <div class="q">Después de <code>chmod 640 config.env</code>, ¿qué permisos quedan?</div>
+    <div class="opts">
+      <button class="opt">Todos pueden leerlo, pero solo el dueño puede ejecutarlo</button>
+      <button class="opt">Dueño rwx, grupo r-x, otros r--</button>
+      <button class="opt">Dueño rw-, grupo r--, otros ---</button>
+      <button class="opt">Solo root puede abrirlo</button>
+    </div></div></section>
+
+<!-- 24 PROCESOS -->
+<section class="slide">
+  <div class="kicker">Procesos</div>
+  <h2>Todo lo que corre es un <span class="hl">proceso</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> ps aux                 <span class="c"># todos los procesos</span>
+<span class="p">$</span> ps aux | grep node     <span class="c"># filtrar</span>
+<span class="p">$</span> pgrep -a node          <span class="c"># PID + comando</span>
+<span class="p">$</span> top                    <span class="c"># en vivo (q sale)</span>
+<span class="p">$</span> htop                   <span class="c"># más amigable</span>
+
+<span class="p">$</span> node server.js &amp;       <span class="c"># background</span>
+<span class="o">[1] 4821</span>
+<span class="p">$</span> jobs                   <span class="c"># mis tareas</span>
+<span class="p">$</span> fg %1                  <span class="c"># traer al frente</span>
+<span class="p">$</span> nohup node server.js &amp; <span class="c"># sobrevive al cerrar</span></pre>
+    <div>
+      <ul class="clean">
+        <li><b>PID</b>: el identificador único de cada proceso.</li>
+        <li><b>PPID</b>: el PID del proceso padre que lo lanzó. El PID 1 es el primero (systemd).</li>
+        <li>Cada proceso corre <b>como un usuario</b>, con los permisos de ese usuario.</li>
+        <li>Tiene tres canales: <b>stdin</b>, <b>stdout</b> y <b>stderr</b>.</li>
+      </ul>
+      <div class="callout"><p>Spoiler de la semana: un contenedor Docker es un proceso más, con su propia vista aislada del sistema.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 25 SEÑALES -->
+<section class="slide">
+  <div class="kicker">Señales</div>
+  <h2>Pedirle a un proceso que termine: <span class="hl">por las buenas o por las malas</span></h2>
+  <div class="grid g3">
+    <div class="card pri"><span class="tag">kill -15 PID</span><h3>SIGTERM</h3><p>"Por favor, terminá". La app puede cerrar conexiones y guardar estado. <b>Es la señal por defecto.</b></p></div>
+    <div class="card"><span class="tag">Ctrl+C</span><h3>SIGINT</h3><p>Interrupción desde la terminal. Normalmente también permite un cierre prolijo.</p></div>
+    <div class="card acc"><span class="tag acc">kill -9 PID</span><h3>SIGKILL</h3><p>El kernel mata el proceso en el acto. No hay limpieza. Es el último recurso.</p></div>
+  </div>
+  <div class="callout"><p>Docker y Kubernetes hacen exactamente esto: mandan <b>SIGTERM</b>, esperan unos segundos y, si el proceso sigue vivo, mandan <b>SIGKILL</b>. Una app bien hecha maneja SIGTERM, y hoy vamos a ver cómo lo hace <b>pulso</b>.</p></div>
+</section>
+
+<!-- 26 ENV -->
+<section class="slide">
+  <div class="kicker">Variables de entorno</div>
+  <h2>Configuración <span class="hl">afuera</span> del código</h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> env | head             <span class="c"># todas las variables</span>
+<span class="p">$</span> echo $HOME $USER $PATH
+<span class="p">$</span> export APP_NAME=pulso   <span class="c"># para esta sesión</span>
+<span class="p">$</span> PORT=4000 node server.js  <span class="c"># solo para ese comando</span>
+<span class="p">$</span> echo 'export EDITOR=nano' &gt;&gt; ~/.bashrc</pre>
+    <div>
+      <ul class="clean">
+        <li>La misma app corre en desarrollo, testing y producción. Lo único que cambia es su <b>entorno</b>.</li>
+        <li>Puertos, URLs de base de datos y tokens <b>no van en el código</b> ni en Git.</li>
+        <li><code>PATH</code> es la lista de carpetas donde se buscan los comandos.</li>
+        <li>Es un principio de <b>12-Factor App</b> que vamos a usar en Docker, en CI y en el bot (el token de WhatsApp).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 27 PULSO -->
+<section class="slide">
+  <div class="kicker">La mini-app</div>
+  <h2>Conozcan a <span class="hl">pulso</span> 💓</h2>
+  <div class="grid" style="grid-template-columns:1.35fr 1fr">
+<pre class="term" style="font-size:13px;max-height:62vh"><span class="c">// app/server.js · Node puro, sin dependencias</span>
+const http = require('http');
+const os = require('os');
+
+const PORT = process.env.PORT || 3000;
+const APP_NAME = process.env.APP_NAME || 'pulso';
+const inicio = Date.now();
+let visitas = 0;
+
+function log(nivel, msg) {
+  const linea = `${new Date().toISOString()} [${nivel}] ${msg}`;
+  nivel === 'ERROR' ? console.error(linea) : console.log(linea);
+}
+
+function json(res, codigo, datos) {
+  res.writeHead(codigo, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(datos, null, 2) + '\n');
+}
+
+const server = http.createServer((req, res) =&gt; {
+  visitas++;
+  log('INFO', `${req.method} ${req.url}`);
+
+  if (req.url === '/health') {
+    return json(res, 200, {
+      status: 'ok',
+      uptime: Math.round((Date.now() - inicio) / 1000)
+    });
+  }
+  if (req.url === '/info') {
+    return json(res, 200, {
+      app: APP_NAME, host: os.hostname(), pid: process.pid,
+      usuario: os.userInfo().username, node: process.version, visitas
+    });
+  }
+  if (req.url === '/error') {
+    log('ERROR', 'Error simulado solicitado por el cliente');
+    return json(res, 500, { status: 'error', detalle: 'Error simulado' });
+  }
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end(`Hola desde ${APP_NAME} en ${os.hostname()} (PID ${process.pid})\n`);
+});
+
+server.listen(PORT, () =&gt;
+  log('INFO', `${APP_NAME} escuchando en puerto ${PORT} (PID ${process.pid})`));
+
+function apagar(senal) {
+  log('INFO', `${senal} recibido, cerrando prolijamente...`);
+  server.close(() =&gt; {
+    log('INFO', 'Servidor cerrado. ¡Chau!');
+    process.exit(0);
+  });
+}
+process.on('SIGTERM', () =&gt; apagar('SIGTERM'));
+process.on('SIGINT', () =&gt; apagar('SIGINT'));</pre>
+    <div>
+      <table class="t">
+        <tr><th>Ruta</th><th>Devuelve</th></tr>
+        <tr><td>/</td><td>Saludo con host y PID</td></tr>
+        <tr><td>/health</td><td>Estado y uptime (para monitoreo)</td></tr>
+        <tr><td>/info</td><td>Usuario, PID, Node y visitas</td></tr>
+        <tr><td>/error</td><td>Un 500 simulado, que se escribe en stderr</td></tr>
+      </table>
+      <div class="callout"><p>Fíjense en tres cosas: lee su <b>configuración del entorno</b>, escribe sus <b>logs en stdout/stderr</b> y <b>maneja SIGTERM</b>. Son las tres cosas que va a necesitar cuando la metamos en un contenedor.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 28 SCRIPT -->
+<section class="slide">
+  <div class="kicker">Bash scripting</div>
+  <h2>Nuestro primer <span class="hl">health check</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c">#!/usr/bin/env bash</span>
+<span class="c"># scripts/check.sh · ¿pulso está viva?</span>
+URL="${1:-http://localhost:3000/health}"
+
+if curl -fs --max-time 3 "$URL" &gt; /dev/null; then
+  echo "$(date '+%F %T') OK     $URL"
+  exit 0
+else
+  echo "$(date '+%F %T') CAÍDA  $URL"
+  exit 1
+fi</pre>
+    <div>
+      <ul class="clean">
+        <li><b>Shebang</b> (<code>#!</code>): indica con qué intérprete se ejecuta el script.</li>
+        <li><code>${1:-...}</code>: usa el primer argumento o, si no hay, un valor por defecto.</li>
+        <li><code>curl -f</code> falla si la respuesta HTTP es un error (4xx o 5xx).</li>
+        <li><b>Exit code</b>: <code>0</code> = éxito y cualquier otro valor = fallo. Así deciden los pipelines de CI si un paso pasó.</li>
+      </ul>
+<pre class="term"><span class="p">$</span> chmod +x scripts/check.sh
+<span class="p">$</span> ./scripts/check.sh; echo "exit: $?"</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 29 QUIZ 6 -->
+<section class="slide"><div class="kicker">Quiz rápido · 6</div>
+  <div class="quiz" data-answer="3" data-exp="SIGTERM le da al proceso la chance de cerrar prolijamente. SIGKILL no se puede capturar, así que no hay limpieza: queda como último recurso.">
+    <div class="q">Querés que <b>pulso</b> termine sin cortar las conexiones abiertas. ¿Qué señal le mandás primero?</div>
+    <div class="opts">
+      <button class="opt">SIGKILL con <code>kill -9</code>, para asegurarte de que termine</button>
+      <button class="opt">SIGSTOP, que la deja pausada en memoria</button>
+      <button class="opt">Ninguna: hay que reiniciar el servidor</button>
+      <button class="opt">SIGTERM</button>
+    </div></div></section>
+
+<!-- 30 QUIZ 7 -->
+<section class="slide"><div class="kicker">Quiz rápido · 7</div>
+  <div class="quiz" data-answer="1" data-exp="Leer la configuración del entorno permite correr la misma imagen o el mismo código en distintos entornos. Es clave para Docker, CI/CD y para manejar secretos como el token del bot.">
+    <div class="q">¿Por qué <b>pulso</b> lee el puerto de <code>process.env.PORT</code> en lugar de tenerlo fijo en el código?</div>
+    <div class="opts">
+      <button class="opt">Porque Node no permite escribir puertos fijos en el código</button>
+      <button class="opt">Para configurarla en cada entorno sin tocar el código</button>
+      <button class="opt">Porque así el servidor responde más rápido</button>
+      <button class="opt">Para que el puerto no aparezca nunca en los logs de la aplicación</button>
+    </div></div></section>
+
+<!-- 31 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico · 21:10 – 22:15</div>
+  <h2>Poner a <span class="hl">pulso</span> en marcha</h2>
+  <div class="bar"><div id="labbar"></div></div>
+  <p class="small" id="labtxt">0 de 12 completadas</p>
+  <div class="grid g2" style="margin-top:10px" id="lab">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> Crear la estructura: <code>mkdir -p ~/devops/clase02/{app,logs,scripts}</code> y verla con <code>tree</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Crear <code>app/server.js</code> con <code>nano</code> o pegando el código de la diapositiva anterior. Verificar <code>node -v</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> Correrla en primer plano: <code>PORT=4000 APP_NAME=mi-pulso node app/server.js</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> Desde otra terminal: <code>curl localhost:4000/info</code>. ¿Con qué usuario y qué PID corre?</span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> Cortarla con <code>Ctrl+C</code>. ¿Qué mensaje aparece y por qué?</span></label>
+      <label class="check"><input type="checkbox"><span><b>6.</b> Correrla en background con logs: <code>nohup node app/server.js &gt; logs/app.log 2&gt;&amp;1 &amp;</code></span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>7.</b> Encontrar su PID con <code>pgrep -a node</code> y verla en <code>htop</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> Dejar <code>tail -f logs/app.log</code> abierto y generar tráfico: <code>for i in $(seq 1 20); do curl -s localhost:3000/ &gt; /dev/null; done</code></span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> Pedir <code>/error</code> 3 veces y contar los errores con <code>grep -c ERROR logs/app.log</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> Detenerla con <code>kill -15 PID</code> y mirar el log. Levantarla de nuevo y matarla con <code>kill -9</code>. ¿Qué cambió en el log?</span></label>
+      <label class="check"><input type="checkbox"><span><b>11.</b> Crear <code>app/config.env</code> con <code>TOKEN=secreto123</code> y dejarlo en <code>600</code>. Comprobar con <code>ls -l</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>12.</b> Crear <code>scripts/check.sh</code>, darle <code>+x</code> y probarlo con la app arriba y con la app caída. Anotar el exit code de cada caso.</span></label>
+    </div>
+  </div>
+</section>
+
+<!-- 32 DESAFIO -->
+<section class="slide">
+  <div class="kicker">Si te sobra tiempo</div>
+  <h2>Desafíos <span class="hl">extra</span></h2>
+  <div class="grid g3">
+    <div class="card acc"><span class="tag acc">Desafío A</span><h3>Vigilante</h3><p>Un loop que ejecuta <code>check.sh</code> cada 5 segundos y agrega el resultado a <code>logs/monitor.log</code>.</p>
+<pre class="term" style="font-size:12px;margin-top:10px">while true; do
+  ./scripts/check.sh &gt;&gt; logs/monitor.log
+  sleep 5
+done</pre></div>
+    <div class="card acc"><span class="tag acc">Desafío B</span><h3>Auto-resucitar</h3><p>Modificar el vigilante para que, si el check da CAÍDA, vuelva a levantar pulso con <code>nohup</code>. (Mañana vemos cómo lo hace systemd).</p></div>
+    <div class="card acc"><span class="tag acc">Desafío C</span><h3>Dos instancias</h3><p>Levantar dos pulsos en los puertos 3001 y 3002 con distinto <code>APP_NAME</code> y comparar sus <code>/info</code>. ¿Qué pasa si intentás usar el mismo puerto dos veces?</p></div>
+  </div>
+</section>
+
+<!-- 33 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>Hoy pusimos <span class="hl">pulso</span><br>a latir en Linux</h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean"><li>DevOps = cultura + automatización + medición</li><li>Navegar, leer logs, pipes y redirección</li><li>Permisos, procesos, señales y variables de entorno</li></ul></div>
+    <div class="card acc"><h3>➡️ Mañana · Miércoles 2/12</h3><ul class="clean"><li>systemd: pulso como servicio que se levanta sola</li><li>Redes desde la terminal: <code>ss</code>, puertos y firewall</li><li>SSH con claves</li><li>De la VM al contenedor: primer contacto con Docker</li></ul></div>
+  </div>
+  <p class="small" style="margin-top:22px">📌 Para mañana: dejá intacta la carpeta <code>~/devops/clase02</code>. La vamos a seguir usando.</p>
+</section>
+
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 2</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(cur+1));
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+show((parseInt(location.hash.slice(1))||1)-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* calculadora de permisos */
+const calc=document.getElementById('calc');
+const roles=[['Dueño','u',[1,1,1]],['Grupo','g',[1,0,1]],['Otros','o',[0,0,0]]];
+roles.forEach(([n,k,def])=>{
+  calc.insertAdjacentHTML('beforeend',`<div class="rl">${n}</div>`+
+    ['r','w','x'].map((p,j)=>`<label><input type="checkbox" data-r="${k}" data-v="${[4,2,1][j]}" data-c="${p}" ${def[j]?'checked':''}><span>${p}</span></label>`).join('')+
+    `<div class="d" id="d-${k}">0</div>`);
+});
+function calcUpd(){
+  let oct='',sym='-';
+  ['u','g','o'].forEach(k=>{
+    let v=0;calc.querySelectorAll(`input[data-r="${k}"]`).forEach(i=>{if(i.checked)v+=+i.dataset.v;sym+=i.checked?i.dataset.c:'-'});
+    document.getElementById('d-'+k).textContent=v;oct+=v;
+  });
+  document.getElementById('sym').textContent=sym;
+  document.getElementById('cmd').textContent=`chmod ${oct} archivo`;
+}
+calc.addEventListener('change',calcUpd);calcUpd();
+
+/* checklist práctico */
+const checks=[...document.querySelectorAll('#lab input')];
+function labUpd(){
+  const n=checks.filter(c=>c.checked).length;
+  checks.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+  document.getElementById('labbar').style.width=(n/checks.length*100)+'%';
+  document.getElementById('labtxt').textContent=`${n} de ${checks.length} completadas`+(n===checks.length?' · 🎉 ¡Pulso latiendo!':'');
+}
+checks.forEach(c=>c.addEventListener('change',labUpd));labUpd();
+</script>
+</body>
+</html>

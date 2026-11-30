@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Práctica · Tu primer servidor Linux en una VM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --ok-soft:#e9f7ef; --bad:#d64545; --bad-soft:#fdecec;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.6}
+.layout{display:grid;grid-template-columns:290px 1fr;min-height:100vh}
+/* sidebar */
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:26px 18px}
+.brand{font-weight:800;color:var(--pri);font-size:15px;margin-bottom:2px}
+.brand span{color:var(--acc)}
+.sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+.prog{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.prog div{height:100%;width:0;background:linear-gradient(90deg,var(--pri),var(--ok));transition:width .3s}
+.progtxt{font-size:12px;color:var(--muted);margin:6px 0 16px}
+nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+nav a:hover{background:var(--pri-soft)}
+nav a .n{flex:none;width:24px;height:24px;border-radius:7px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-size:12px;font-weight:800}
+nav a.done .n{background:var(--ok);color:#fff}
+nav a.done{color:var(--muted)}
+.reset{margin-top:16px;font:600 12px Inter;color:var(--muted);background:none;border:1px dashed var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;width:100%}
+/* main */
+main{padding:40px 56px 80px;max-width:1050px}
+.hero{background:radial-gradient(800px 300px at 90% 0%,var(--pri-soft),transparent),radial-gradient(600px 300px at 0% 100%,var(--acc-soft),transparent),var(--card);border:1px solid var(--line);border-radius:18px;padding:36px 38px;margin-bottom:30px}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:8px}
+h1{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+h1 .hl,h2 .hl{color:var(--pri)}
+.lead{font-size:18px;color:var(--muted);margin-top:12px;max-width:760px}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font-size:14px;color:var(--muted)}
+.pill b{color:var(--ink)}
+section.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 32px;margin-bottom:22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.04)}
+section.step.done{border-color:#b8e3c9}
+.shead{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.shead .n{flex:none;width:40px;height:40px;border-radius:11px;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+section.step.done .shead .n{background:var(--ok)}
+h2{font-size:25px;font-weight:800;letter-spacing:-.01em}
+.time{font-size:12px;font-weight:700;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin-left:auto;white-space:nowrap}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+ol.steps{margin:10px 0 6px 0;padding-left:0;list-style:none;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed var(--line)}
+ol.steps>li:last-child{border-bottom:0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:9px;width:26px;height:26px;border-radius:50%;background:var(--pri-soft);color:var(--pri);font-weight:800;font-size:13px;display:grid;place-items:center}
+code{font-family:var(--mono);font-size:.86em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+.ui{font-weight:700;background:#eef0f4;border:1px solid #d9dee7;border-radius:5px;padding:0 6px;font-size:.92em;white-space:nowrap}
+.cmd{margin:12px 0}
+.cmd .lbl{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:7px 7px 0 0}
+.cmd .lbl.win{background:#dde7fb;color:#2851a3}
+.cmd .lbl.vm{background:#ffe3d1;color:#9a4614}
+pre.term{position:relative;font-family:var(--mono);font-size:14px;line-height:1.65;background:var(--term);color:var(--term-ink);border-radius:0 12px 12px 12px;padding:16px 20px;overflow-x:auto;white-space:pre}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+.copy{position:absolute;top:8px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.note{border-left:4px solid var(--pri);background:var(--pri-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.warn{border-left:4px solid var(--acc);background:var(--acc-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.why{border:1px dashed var(--pri);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:15px;background:#fbfefe}
+.why b:first-child{color:var(--pri)}
+table.t{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table.t th,table.t td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+table.t td.m{font-family:var(--mono);font-weight:600}
+.done-btn{margin-top:16px;display:inline-flex;gap:10px;align-items:center;border:2px solid var(--ok);background:var(--card);color:var(--ok);font:700 15px Inter;border-radius:10px;padding:9px 16px;cursor:pointer}
+.done-btn:hover{background:var(--ok-soft)}
+section.step.done .done-btn{background:var(--ok);color:#fff}
+/* diagrama NAT */
+.nat{display:grid;grid-template-columns:1fr 150px 1fr;gap:0;align-items:stretch;margin:16px 0}
+.nat .box{border:2px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
+.nat .box.win{border-color:#9db6ec;background:#f3f7ff}
+.nat .box.vm{border-color:#f2b48c;background:#fff8f3}
+.nat .box h4{font-size:15px;margin-bottom:8px}
+.nat .row{font-family:var(--mono);font-size:13px;padding:6px 8px;border-radius:7px;background:#fff;border:1px solid var(--line);margin:6px 0}
+.nat .mid{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;font-size:12px;font-weight:700;color:var(--pri);text-align:center}
+.nat .mid span{display:block;font-size:22px}
+details{border:1px solid var(--line);border-radius:12px;padding:0 16px;margin:10px 0;background:var(--card)}
+details summary{cursor:pointer;padding:13px 0;font-weight:700;list-style:none;display:flex;gap:10px;align-items:center}
+details summary::before{content:"▸";color:var(--acc);transition:.2s}
+details[open] summary::before{transform:rotate(90deg)}
+details[open]{padding-bottom:12px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.qz{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.qz .q{font-weight:700;margin-bottom:10px}
+.qz .opts{display:grid;gap:8px}
+.qz button{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;font:500 15px Inter;cursor:pointer;color:var(--ink)}
+.qz button:hover{border-color:var(--pri)}
+.qz button.right{border-color:var(--ok);background:var(--ok-soft)}
+.qz button.wrong{border-color:var(--bad);background:var(--bad-soft)}
+@media (max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:24px}.nat{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="brand">Infra<span>&amp;</span>DevOps</div>
+  <div class="sub">Práctica · Tu primer servidor Linux</div>
+  <div class="prog"><div id="progbar"></div></div>
+  <div class="progtxt" id="progtxt">0 de 10 pasos</div>
+  <nav id="nav"></nav>
+  <button class="reset" onclick="resetAll()">Reiniciar progreso</button>
+</aside>
+
+<main>
+<div class="hero">
+  <div class="kicker">Práctica guiada · paso a paso</div>
+  <h1>Tu primer <span class="hl">servidor Linux</span><br>en una máquina virtual</h1>
+  <p class="lead">Vas a crear desde cero una VM con Ubuntu Server en VirtualBox, conectarte por SSH desde Windows y abrir en tu navegador una app que corre adentro del servidor. Es lo mismo que hacer con una VM en la nube (IaaS), pero en tu propia PC.</p>
+  <div class="pills">
+    <div class="pill">⏱️ <b>60–90 min</b></div>
+    <div class="pill">💾 <b>~25 GB</b> libres</div>
+    <div class="pill">🧠 <b>8 GB</b> de RAM ideal (4 GB mínimo)</div>
+    <div class="pill">🪟 <b>Windows 10/11</b> con permisos de administrador</div>
+  </div>
+  <div class="warn" style="margin-top:20px">📥 <b>Antes de la clase:</b> descargá en tu casa los pasos 1 y 2: el instalador de VirtualBox y la ISO de Ubuntu Server, que pesa unos 3 GB. Si 20 personas la bajan al mismo tiempo por el wifi de la facultad, no termina nunca.</div>
+</div>
+
+<!-- 0 -->
+<section class="step" id="s0">
+  <div class="shead"><div class="n">0</div><h2>Verificá que tu PC puede virtualizar</h2><span class="time">5 min</span></div>
+  <p>Para correr máquinas virtuales, el procesador tiene que tener la <b>virtualización por hardware</b> habilitada. Se llama Intel VT-x o AMD-V/SVM. Casi todos los equipos la tienen, pero a veces viene apagada de fábrica.</p>
+  <ol class="steps">
+    <li>Abrí el <b>Administrador de tareas</b> con <code>Ctrl + Shift + Esc</code>.</li>
+    <li>Andá a la pestaña <span class="ui">Rendimiento</span> y elegí <span class="ui">CPU</span>.</li>
+    <li>Abajo a la derecha buscá <b>Virtualización</b>. Tiene que decir <b>Habilitado</b>.</li>
+  </ol>
+  <div class="note">💡 Si dice <b>Deshabilitado</b>, hay que activarla en la BIOS/UEFI. Mirá la sección <a href="#problemas">Problemas frecuentes</a> al final. Si no te animás, avisale al docente antes de seguir.</div>
+  <p>Fijate también cuánta RAM tiene tu equipo, en la misma pestaña, en <span class="ui">Memoria</span>. Lo vas a necesitar en el paso 3.</p>
+  <button class="done-btn" data-s="0">✓ Mi PC tiene la virtualización habilitada</button>
+</section>
+
+<!-- 1 -->
+<section class="step" id="s1">
+  <div class="shead"><div class="n">1</div><h2>Instalá VirtualBox</h2><span class="time">10 min</span></div>
+  <p>VirtualBox es un <b>hipervisor de tipo 2</b>: se instala sobre Windows y te permite crear máquinas virtuales adentro.</p>
+  <ol class="steps">
+    <li>Entrá a <code>virtualbox.org</code> → <span class="ui">Downloads</span> → <span class="ui">Windows hosts</span>. Bajá la versión <b>7.2.x</b> más reciente.</li>
+    <li>Ejecutá el instalador y aceptá las opciones por defecto.</li>
+    <li>Si aparece un aviso de que <b>falta el "Microsoft Visual C++ Redistributable"</b>, el instalador te da un link para descargarlo de Microsoft. Instalalo y volvé a ejecutar el instalador de VirtualBox.</li>
+    <li>Si aparece un aviso sobre <b>"Python Core / win32api"</b>, ignoralo y seguí: no lo vamos a usar.</li>
+    <li>Cuando avise que se va a cortar la red unos segundos (instala un adaptador de red virtual), aceptá.</li>
+    <li>Abrí VirtualBox. Deberías ver el <b>VirtualBox Manager</b>, con la lista de VMs vacía.</li>
+  </ol>
+  <button class="done-btn" data-s="1">✓ VirtualBox abre sin errores</button>
+</section>
+
+<!-- 2 -->
+<section class="step" id="s2">
+  <div class="shead"><div class="n">2</div><h2>Descargá Ubuntu Server y verificá la descarga</h2><span class="time">10–30 min</span></div>
+  <ol class="steps">
+    <li>Entrá a <code>ubuntu.com/download/server</code> y descargá <b>Ubuntu Server 26.04.1 LTS</b> (archivo <code>.iso</code>, unos 3 GB).</li>
+    <li>LTS significa <i>Long Term Support</i>: tiene actualizaciones de seguridad durante años. En servidores siempre se usan versiones LTS.</li>
+    <li>Ahora, un hábito de DevOps: <b>verificá que el archivo no esté corrupto ni modificado</b>. Abrí PowerShell en la carpeta de descargas y calculá su hash SHA-256:</li>
+  </ol>
+  <div class="cmd"><span class="lbl win">PowerShell · Windows</span>
+<pre class="term"><span class="p">PS&gt;</span> cd $HOME\Downloads
+<span class="p">PS&gt;</span> Get-FileHash .\ubuntu-26.04.1-live-server-amd64.iso -Algorithm SHA256</pre></div>
+  <ol class="steps" start="4" style="counter-reset:s 3">
+    <li>Compará el resultado con el que publica Ubuntu en el archivo <code>SHA256SUMS</code> de la misma página de descarga (o en <code>releases.ubuntu.com</code>). Tienen que ser <b>idénticos</b>.</li>
+  </ol>
+  <div class="why"><b>¿Por qué?</b> Si un solo byte cambia, el hash es totalmente distinto. Es la forma de saber que lo que bajaste es exactamente lo que publicó Ubuntu. Los pipelines de CI/CD hacen lo mismo con imágenes y dependencias.</div>
+  <button class="done-btn" data-s="2">✓ ISO descargada y hash verificado</button>
+</section>
+
+<!-- 3 -->
+<section class="step" id="s3">
+  <div class="shead"><div class="n">3</div><h2>Creá la máquina virtual</h2><span class="time">5 min</span></div>
+  <ol class="steps">
+    <li>En VirtualBox: <span class="ui">Máquina</span> → <span class="ui">Nueva</span> (o el botón <span class="ui">Nueva</span>).</li>
+    <li><b>Nombre:</b> <code>devops-server</code>. <b>Imagen ISO:</b> elegí la ISO que descargaste. VirtualBox va a detectar solo que es Ubuntu de 64 bits.</li>
+    <li>⚠️ Marcá <span class="ui">Omitir instalación desatendida</span> (<i>Skip Unattended Installation</i>). La instalación la vamos a hacer nosotros, a mano, para entender cada paso.</li>
+    <li><b>Hardware:</b> configurá la memoria y los procesadores según tu PC:</li>
+  </ol>
+  <table class="t">
+    <tr><th>RAM de tu PC</th><th>Memoria para la VM</th><th>Procesadores</th></tr>
+    <tr><td>4 GB</td><td class="m">1536 MB</td><td class="m">1</td></tr>
+    <tr><td>8 GB</td><td class="m">2048 MB</td><td class="m">2</td></tr>
+    <tr><td>16 GB o más</td><td class="m">4096 MB</td><td class="m">2</td></tr>
+  </table>
+  <ol class="steps" start="5" style="counter-reset:s 4">
+    <li><b>Disco duro:</b> <span class="ui">Crear un disco virtual ahora</span>, de <b>25 GB</b>. Dejá sin marcar "Pre-allocate Full Size": el archivo va a ir creciendo a medida que se use.</li>
+    <li>Revisá el resumen y hacé clic en <span class="ui">Terminar</span>. <b>No la arranques todavía.</b></li>
+  </ol>
+  <div class="why"><b>¿Por qué sin interfaz gráfica?</b> Los servidores reales no tienen escritorio: se administran por terminal y a distancia. Además, así la VM gasta mucha menos RAM.</div>
+  <button class="done-btn" data-s="3">✓ VM "devops-server" creada</button>
+</section>
+
+<!-- 4 -->
+<section class="step" id="s4">
+  <div class="shead"><div class="n">4</div><h2>Configurá la red: NAT con reenvío de puertos</h2><span class="time">5 min</span></div>
+  <p>La VM usa <b>NAT</b>: sale a internet a través de tu PC, pero desde Windows no se puede entrar a ella. Para poder entrar, vamos a abrir dos "puertas" con <b>reenvío de puertos</b>:</p>
+  <div class="nat">
+    <div class="box win"><h4>🪟 Windows (tu PC)</h4>
+      <div class="row">ssh -p 2222 → 127.0.0.1:2222</div>
+      <div class="row">navegador → localhost:3000</div></div>
+    <div class="mid"><div><span>⇢</span>reenvío 2222 → 22</div><div><span>⇢</span>reenvío 3000 → 3000</div></div>
+    <div class="box vm"><h4>🐧 VM Ubuntu (10.0.2.15)</h4>
+      <div class="row">:22 → servidor SSH</div>
+      <div class="row">:3000 → pulso (Node)</div></div>
+  </div>
+  <ol class="steps">
+    <li>Seleccioná la VM → <span class="ui">Configuración</span> → <span class="ui">Red</span> → <span class="ui">Adaptador 1</span>. Verificá: habilitado, conectado a <b>NAT</b>.</li>
+    <li>Desplegá <span class="ui">Avanzado</span> → <span class="ui">Reenvío de puertos</span>.</li>
+    <li>Agregá dos reglas con el botón ➕:</li>
+  </ol>
+  <table class="t">
+    <tr><th>Nombre</th><th>Protocolo</th><th>IP anfitrión</th><th>Puerto anfitrión</th><th>IP invitado</th><th>Puerto invitado</th></tr>
+    <tr><td class="m">ssh</td><td class="m">TCP</td><td class="m">127.0.0.1</td><td class="m">2222</td><td class="m">(vacío)</td><td class="m">22</td></tr>
+    <tr><td class="m">pulso</td><td class="m">TCP</td><td class="m">127.0.0.1</td><td class="m">3000</td><td class="m">(vacío)</td><td class="m">3000</td></tr>
+  </table>
+  <ol class="steps" start="4" style="counter-reset:s 3">
+    <li><span class="ui">Aceptar</span> y <span class="ui">Aceptar</span>.</li>
+  </ol>
+  <div class="why"><b>¿Por qué 2222 y no 22?</b> Para no chocar con otros servicios de Windows y que quede claro qué puerto es del anfitrión y cuál del invitado. Con <code>127.0.0.1</code> como IP del anfitrión, las puertas solo se abren para tu propia PC y nadie más de la red de la facultad puede entrar a tu VM.</div>
+  <button class="done-btn" data-s="4">✓ Las dos reglas están creadas</button>
+</section>
+
+<!-- 5 -->
+<section class="step" id="s5">
+  <div class="shead"><div class="n">5</div><h2>Instalá Ubuntu Server</h2><span class="time">15–25 min</span></div>
+  <p>Arrancá la VM con <span class="ui">Iniciar</span>. Vas a ver el instalador en modo texto: te movés con las <b>flechas</b>, <b>Tab</b> y <b>Enter</b>, y marcás opciones con la <b>barra espaciadora</b>. Para recuperar el mouse dentro de la ventana de la VM, apretá la <b>tecla anfitrión</b>: por defecto es el <code>Ctrl</code> derecho.</p>
+  <ol class="steps">
+    <li>En el menú GRUB, elegí <span class="ui">Try or Install Ubuntu Server</span>.</li>
+    <li><b>Idioma:</b> te recomendamos <b>English</b>. Los mensajes de error en inglés son mucho más fáciles de buscar en internet. Si preferís, Español también funciona.</li>
+    <li>Si ofrece actualizar el instalador, elegí <span class="ui">Continue without updating</span>.</li>
+    <li><b>Teclado:</b> Layout <b>Spanish (Latin American)</b> o el que corresponda a tu teclado. Probá escribir <code>ñ</code>, <code>/</code> y <code>|</code> en el campo de prueba.</li>
+    <li><b>Tipo de instalación:</b> <span class="ui">Ubuntu Server</span> (no la "minimized").</li>
+    <li><b>Red:</b> debería aparecer <code>enp0s3</code> con una IP <code>10.0.2.15</code> por DHCP. No toques nada → <span class="ui">Done</span>.</li>
+    <li><b>Proxy:</b> vacío. <b>Mirror:</b> el que propone → <span class="ui">Done</span>.</li>
+    <li><b>Almacenamiento:</b> <span class="ui">Use an entire disk</span> → <span class="ui">Done</span> → <span class="ui">Continue</span>. Tranquilo: es el <b>disco virtual de 25 GB</b>, no el disco de tu PC.</li>
+    <li><b>Perfil:</b> completá así (anotá la contraseña, porque la vas a usar todo el curso):
+      <table class="t" style="margin-top:8px">
+        <tr><th>Campo</th><th>Valor</th></tr>
+        <tr><td>Your name</td><td>Tu nombre</td></tr>
+        <tr><td>Your server's name</td><td class="m">devops-server</td></tr>
+        <tr><td>Pick a username</td><td class="m">devops</td></tr>
+        <tr><td>Password</td><td>Una que recuerdes 🔐</td></tr>
+      </table></li>
+    <li><b>Ubuntu Pro:</b> <span class="ui">Skip for now</span>.</li>
+    <li>⭐ <b>SSH:</b> marcá <span class="ui">[X] Install OpenSSH server</span> con la barra espaciadora. <b>Es el paso más importante:</b> sin esto no te vas a poder conectar desde Windows.</li>
+    <li><b>Featured server snaps:</b> no marques ninguno → <span class="ui">Done</span>.</li>
+    <li>Esperá a que termine. Cuando aparezca <span class="ui">Reboot Now</span>, seleccionalo.</li>
+    <li>Si dice <i>"Please remove the installation medium, then press ENTER"</i>, apretá <b>Enter</b>. Si no arranca, andá a <span class="ui">Dispositivos</span> → <span class="ui">Unidades ópticas</span> → quitá la ISO y reiniciá.</li>
+  </ol>
+  <button class="done-btn" data-s="5">✓ Ubuntu instalado y reiniciado</button>
+</section>
+
+<!-- 6 -->
+<section class="step" id="s6">
+  <div class="shead"><div class="n">6</div><h2>Primer ingreso y actualización</h2><span class="time">10 min</span></div>
+  <p>En la ventana de la VM vas a ver <code>devops-server login:</code>. Entrá con el usuario <code>devops</code> y tu contraseña. Mientras la escribís no se ve nada en pantalla: es normal.</p>
+  <div class="cmd"><span class="lbl vm">Ubuntu · dentro de la VM</span>
+<pre class="term"><span class="p">$</span> sudo apt update             <span class="c"># actualiza la lista de paquetes</span>
+<span class="p">$</span> sudo apt upgrade -y         <span class="c"># instala las actualizaciones</span>
+<span class="p">$</span> hostname                    <span class="c"># → devops-server</span>
+<span class="p">$</span> ip -br a                    <span class="c"># → enp0s3 UP 10.0.2.15/24</span>
+<span class="p">$</span> systemctl status ssh.socket <span class="c"># ¿SSH escuchando? (q para salir)</span></pre></div>
+  <div class="note">💡 En las versiones recientes de Ubuntu, SSH arranca "a demanda": el que escucha en el puerto 22 es <code>ssh.socket</code>, y el servicio <code>ssh</code> recién se activa cuando llega una conexión. Por eso <code>ssh.socket</code> tiene que decir <b>active (listening)</b>.</div>
+  <button class="done-btn" data-s="6">✓ Sistema actualizado y SSH escuchando</button>
+</section>
+
+<!-- 7 -->
+<section class="step" id="s7">
+  <div class="shead"><div class="n">7</div><h2>Conectate por SSH desde Windows</h2><span class="time">5 min</span></div>
+  <p>Ahora viene el cambio de mentalidad: dejá la ventana de la VM de lado y trabajá <b>desde tu terminal de Windows</b>, como si el servidor estuviera en un data center.</p>
+  <div class="cmd"><span class="lbl win">PowerShell · Windows</span>
+<pre class="term"><span class="p">PS&gt;</span> ssh -p 2222 devops@127.0.0.1</pre></div>
+  <ol class="steps">
+    <li>La primera vez te pregunta si confiás en la "huella" (fingerprint) del servidor. Escribí <code>yes</code> y Enter.</li>
+    <li>Ingresá la contraseña de <code>devops</code>.</li>
+    <li>El prompt tiene que cambiar a <code>devops@devops-server:~$</code>. ¡Estás adentro! 🎉</li>
+    <li>Para salir: <code>exit</code>.</li>
+  </ol>
+  <div class="why"><b>¿Por qué la huella?</b> SSH guarda la identidad del servidor en <code>C:\Users\TU_USUARIO\.ssh\known_hosts</code>. Si la próxima vez la huella es distinta, te avisa: alguien podría estar haciéndose pasar por tu servidor.</div>
+  <button class="done-btn" data-s="7">✓ Entré por SSH desde PowerShell</button>
+</section>
+
+<!-- 8 -->
+<section class="step" id="s8">
+  <div class="shead"><div class="n">8</div><h2>Instalá las herramientas del curso</h2><span class="time">5 min</span></div>
+  <p>Desde la sesión SSH, no desde la ventana de la VM:</p>
+  <div class="cmd"><span class="lbl vm">Ubuntu · por SSH</span>
+<pre class="term"><span class="p">$</span> sudo apt install -y curl git tree htop nodejs npm
+<span class="p">$</span> node -v && git --version && curl --version | head -1
+<span class="p">$</span> mkdir -p ~/devops/pulso/{app,logs,scripts}
+<span class="p">$</span> tree ~/devops</pre></div>
+  <button class="done-btn" data-s="8">✓ Node, git y curl instalados</button>
+</section>
+
+<!-- 9 -->
+<section class="step" id="s9">
+  <div class="shead"><div class="n">9</div><h2>La prueba de fuego: pulso desde tu navegador</h2><span class="time">10 min</span></div>
+  <p>Vamos a copiar <code>server.js</code> (te lo da el docente) <b>desde Windows al servidor</b> con <code>scp</code>, que copia archivos usando SSH. Ojo: en <code>scp</code> el puerto va con <b>P mayúscula</b>.</p>
+  <div class="cmd"><span class="lbl win">PowerShell · Windows (en la carpeta donde está server.js)</span>
+<pre class="term"><span class="p">PS&gt;</span> scp -P 2222 .\server.js devops@127.0.0.1:~/devops/pulso/app/</pre></div>
+  <div class="cmd"><span class="lbl vm">Ubuntu · por SSH</span>
+<pre class="term"><span class="p">$</span> cd ~/devops/pulso
+<span class="p">$</span> node app/server.js
+<span class="o">2026-12-01T21:40:00.000Z [INFO] pulso escuchando en puerto 3000 (PID 1234)</span></pre></div>
+  <p>Ahora, <b>en el navegador de Windows</b>, abrí:</p>
+  <div class="cmd"><span class="lbl win">Navegador · Windows</span>
+<pre class="term">http://localhost:3000/info</pre></div>
+  <p>Tendrías que ver un JSON con <code>"host": "devops-server"</code> y <code>"usuario": "devops"</code>. Tu navegador de Windows está hablando con un proceso Node <b>dentro de un Linux virtual</b>, gracias al reenvío de puertos del paso 4. En la terminal SSH vas a ver cada pedido registrado en el log.</p>
+  <p>Cortá la app con <code>Ctrl+C</code> y fijate en el mensaje de cierre.</p>
+  <button class="done-btn" data-s="9">✓ Vi el /info de pulso en mi navegador</button>
+</section>
+
+<!-- 10 -->
+<section class="step" id="s10">
+  <div class="shead"><div class="n">10</div><h2>Trabajá como en un servidor real</h2><span class="time">5 min</span></div>
+  <h3>📸 Sacá un snapshot</h3>
+  <p>Un snapshot es una "foto" de la VM a la que podés volver si rompés algo. Apagá la VM de forma ordenada y tomalo:</p>
+  <div class="cmd"><span class="lbl vm">Ubuntu · por SSH</span>
+<pre class="term"><span class="p">$</span> sudo poweroff</pre></div>
+  <ol class="steps">
+    <li>En VirtualBox, seleccioná la VM → menú de la VM (☰) → <span class="ui">Instantáneas</span> → <span class="ui">Tomar</span>.</li>
+    <li>Nombre: <code>base-limpia</code>. Descripción: "Ubuntu recién instalado + herramientas".</li>
+  </ol>
+  <h3>🙈 Arrancala sin ventana</h3>
+  <p>Desde ahora, iniciá la VM con la flecha junto a <span class="ui">Iniciar</span> → <span class="ui">Inicio sin interfaz</span> (<i>Headless</i>). Queda corriendo en segundo plano y entrás solo por SSH, igual que con un servidor en la nube.</p>
+  <div class="note">💡 Siempre apagá la VM con <code>sudo poweroff</code>. Cerrar la ventana a la fuerza es como desenchufar un servidor.</div>
+  <button class="done-btn" data-s="10">✓ Snapshot tomado y VM en modo headless</button>
+</section>
+
+<!-- AUTOEVALUACION -->
+<section class="step" id="quiz">
+  <div class="shead"><div class="n">?</div><h2>Autoevaluación rápida</h2></div>
+  <div class="qz" data-a="2" data-e="El reenvío de puertos de VirtualBox toma lo que llega a 127.0.0.1:2222 en Windows y lo manda al puerto 22 de la VM.">
+    <div class="q">Escribís <code>ssh -p 2222 devops@127.0.0.1</code>. ¿A qué puerto llega la conexión dentro de la VM?</div>
+    <div class="opts"><button>Al 2222, el mismo que usaste en el comando</button><button>Al 3000, donde corre pulso</button><button>Al 22</button><button>A ninguno: 127.0.0.1 es tu propia PC, no la VM</button></div></div>
+  <div class="qz" data-a="0" data-e="Es una VM con un sistema operativo que administrás vos, accesible por red. La diferencia con EC2 o un Droplet es que el hardware es tu PC y no un data center.">
+    <div class="q">¿A qué modelo de servicio se parece más lo que armaste hoy?</div>
+    <div class="opts"><button>IaaS</button><button>PaaS, porque Node ya viene instalado y configurado por el proveedor</button><button>SaaS, porque lo usás desde el navegador</button><button>Ninguno: una VM local no tiene nada que ver con la nube</button></div></div>
+  <div class="qz" data-a="3" data-e="El snapshot guarda el estado completo de la VM para poder volver atrás. Es tu red de seguridad antes de cambios riesgosos.">
+    <div class="q">¿Para qué sirve el snapshot <code>base-limpia</code>?</div>
+    <div class="opts"><button>Para que la VM arranque más rápido la próxima vez</button><button>Para hacer un backup de los archivos de Windows</button><button>Para compartir la VM con un compañero por mail</button><button>Para volver a ese estado si rompés algo</button></div></div>
+</section>
+
+<!-- PROBLEMAS -->
+<section class="step" id="problemas">
+  <div class="shead"><div class="n">🛠</div><h2>Problemas frecuentes</h2></div>
+  <details><summary>"VT-x/AMD-V hardware acceleration is not available" o la VM no arranca</summary>
+    <p>La virtualización está apagada en la BIOS/UEFI. Reiniciá la PC y entrá a la BIOS: según la marca, con <code>F2</code>, <code>F10</code>, <code>Del</code> o <code>Esc</code> al encender. Buscá <b>Intel Virtualization Technology (VT-x)</b> o <b>SVM Mode</b> (AMD), ponela en <b>Enabled</b> y guardá con <code>F10</code>. Desde Windows 11 también llegás por <span class="ui">Configuración</span> → <span class="ui">Recuperación</span> → <span class="ui">Inicio avanzado</span> → <span class="ui">Solucionar problemas</span> → <span class="ui">Configuración de firmware UEFI</span>.</p></details>
+  <details><summary>Aparece una tortuga verde 🐢 en la barra de la VM y todo anda lento</summary>
+    <p>Hyper-V está activo en Windows (lo usan WSL2 y Docker Desktop) y VirtualBox corre "por encima". <b>Para este curso alcanza</b>: va más lento, pero funciona. No desactives Hyper-V sin consultar, porque te puede romper WSL o Docker Desktop.</p></details>
+  <details><summary><code>ssh: connect to host 127.0.0.1 port 2222: Connection refused</code></summary>
+    <p>Revisá, en este orden: (1) que la VM esté encendida; (2) que la regla <code>ssh</code> del paso 4 exista y diga 2222 → 22; (3) dentro de la VM, <code>systemctl status ssh.socket</code>. Si no existe, no se instaló OpenSSH en el paso 5. Instalalo con <code>sudo apt install -y openssh-server</code>.</p></details>
+  <details><summary><code>ssh</code> no se reconoce como comando en PowerShell</summary>
+    <p>Falta el cliente OpenSSH de Windows. <span class="ui">Configuración</span> → <span class="ui">Sistema</span> → <span class="ui">Características opcionales</span> → <span class="ui">Agregar</span> → <b>Cliente OpenSSH</b>. Cerrá y volvé a abrir PowerShell.</p></details>
+  <details><summary><code>WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!</code></summary>
+    <p>Pasa si borraste y volviste a crear la VM: el servidor nuevo tiene otra huella. Si sabés que es tu VM nueva, borrá la huella vieja y volvé a conectarte:</p>
+    <div class="cmd"><span class="lbl win">PowerShell · Windows</span><pre class="term"><span class="p">PS&gt;</span> ssh-keygen -R "[127.0.0.1]:2222"</pre></div></details>
+  <details><summary>El teclado escribe símbolos cambiados (no encuentro la <code>|</code> o la <code>/</code>)</summary>
+    <p>Elegiste otro layout en la instalación. Por SSH desde PowerShell no pasa, porque se usa el teclado de Windows. Para corregirlo en la consola de la VM: <code>sudo dpkg-reconfigure keyboard-configuration</code> y después <code>sudo systemctl restart keyboard-setup</code>.</p></details>
+  <details><summary><code>localhost:3000</code> no carga en el navegador</summary>
+    <p>(1) ¿Está corriendo <code>node app/server.js</code> en la VM? (2) ¿Existe la regla <code>pulso</code> 3000 → 3000? (3) Desde la VM, probá <code>curl localhost:3000/health</code>: si ahí responde, el problema es el reenvío de puertos.</p></details>
+  <details><summary>Tengo una Mac con chip Apple (M1/M2/M3/M4)</summary>
+    <p>VirtualBox tiene soporte limitado en esos chips. Usá <b>UTM</b> (gratuito) con la ISO <b>ARM64</b> de Ubuntu Server. Los pasos del instalador son los mismos. Consultá con el docente para configurar la red.</p></details>
+</section>
+
+<!-- EVIDENCIA -->
+<section class="step" id="evidencia">
+  <div class="shead"><div class="n">📎</div><h2>Evidencia de la práctica</h2></div>
+  <p>Subí <b>una sola captura de pantalla</b> donde se vean al mismo tiempo:</p>
+  <label class="check"><input type="checkbox"><span>La terminal de PowerShell con la sesión SSH abierta (<code>devops@devops-server</code>) y pulso corriendo</span></label>
+  <label class="check"><input type="checkbox"><span>El navegador de Windows mostrando <code>localhost:3000/info</code> con <code>"host": "devops-server"</code></span></label>
+  <label class="check"><input type="checkbox"><span>El VirtualBox Manager con la VM y su snapshot <code>base-limpia</code></span></label>
+</section>
+</main>
+</div>
+
+<script>
+const KEY='practica-vm-ubuntu-v1';
+const steps=[...document.querySelectorAll('section.step[id^="s"]')];
+let state={};
+try{state=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){state={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+const nav=document.getElementById('nav');
+const titles=steps.map(s=>s.querySelector('h2').textContent);
+nav.innerHTML=steps.map((s,i)=>`<a href="#${s.id}" data-s="${i}"><span class="n">${i}</span>${titles[i]}</a>`).join('')+
+  `<a href="#quiz"><span class="n">?</span>Autoevaluación</a><a href="#problemas"><span class="n">🛠</span>Problemas frecuentes</a><a href="#evidencia"><span class="n">📎</span>Evidencia</a>`;
+
+function render(){
+  let n=0;
+  steps.forEach((s,i)=>{
+    const d=!!state[i];if(d)n++;
+    s.classList.toggle('done',d);
+    nav.querySelector(`a[data-s="${i}"]`).classList.toggle('done',d);
+    const b=s.querySelector('.done-btn');if(b)b.dataset.label=b.dataset.label||b.textContent;
+    if(b)b.textContent=d?'✔ Completado (clic para desmarcar)':b.dataset.label;
+  });
+  document.getElementById('progbar').style.width=(n/steps.length*100)+'%';
+  document.getElementById('progtxt').textContent=`${n} de ${steps.length} pasos`+(n===steps.length?' · 🎉 ¡Servidor listo!':'');
+}
+document.querySelectorAll('.done-btn').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.s;state[i]=!state[i];save();render();
+  if(state[i]&&i<steps.length-1)setTimeout(()=>steps[i+1].scrollIntoView({behavior:'smooth'}),250);
+  if(Object.values(state).filter(Boolean).length===steps.length)Swal.fire({icon:'success',title:'¡Tu servidor está listo!',text:'Completaste los 11 pasos. Ahora hacé la autoevaluación y subí la evidencia.',confirmButtonColor:'#0f6b78'});
+});
+function resetAll(){Swal.fire({title:'¿Reiniciar el progreso?',text:'Se desmarcan todos los pasos de esta guía (no toca tu VM).',icon:'question',showCancelButton:true,confirmButtonText:'Sí, reiniciar',cancelButtonText:'Cancelar',confirmButtonColor:'#0f6b78'}).then(r=>{if(r.isConfirmed){state={};save();render();scrollTo(0,0)}})}
+render();
+
+/* copiar */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const c=pre.cloneNode(true);c.querySelectorAll('.copy,.p,.o,.c').forEach(n=>n.remove());
+    const txt=c.textContent.split('\n').map(l=>l.trim()).filter(Boolean).join('\n');
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)});
+  };
+  pre.appendChild(b);
+});
+
+/* autoevaluación */
+document.querySelectorAll('.qz').forEach(q=>{
+  const a=+q.dataset.a,bs=[...q.querySelectorAll('button')];
+  bs.forEach((b,i)=>b.onclick=()=>{
+    if(q.dataset.done)return;q.dataset.done=1;
+    bs[a].classList.add('right');if(i!==a)b.classList.add('wrong');
+    Swal.fire({icon:i===a?'success':'error',title:i===a?'¡Correcto!':'No era esa',text:q.dataset.e,confirmButtonColor:'#0f6b78'});
+  });
+});
+</script>
+</body>
+</html>

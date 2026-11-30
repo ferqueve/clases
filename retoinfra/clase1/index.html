@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 1 · Fundamentos de infraestructura y cloud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.btn-reveal{margin-top:18px;align-self:flex-start;border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 15px Inter;border-radius:10px;padding:10px 18px;cursor:pointer}
+.btn-reveal:hover{background:var(--pri);color:#fff}
+.layers{display:flex;flex-direction:column;gap:8px;max-width:900px}
+.layer{display:flex;gap:18px;align-items:center;padding:18px 22px;border-radius:12px;font-size:18px}
+.layer b{width:230px;flex:none;font-size:19px}
+.layer.l3{background:var(--pri-soft);color:var(--pri);margin:0 60px}
+.layer.l2{background:#e9eef6;color:#33415c;margin:0 30px}
+.layer.l1{background:var(--acc-soft);color:#9a4614}
+.layer span{color:var(--ink)}
+.journey{display:flex;gap:10px;align-items:stretch}
+.journey .node{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 8px;border:2px solid var(--line);border-radius:14px;background:var(--card);font-size:34px;transition:.25s;position:relative}
+.journey .node b{font-size:14px;text-align:center}
+.journey .node:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:42%;font-size:16px;color:#b3bac6}
+.journey .node.hot{border-color:var(--acc);background:var(--acc-soft);transform:translateY(-6px);box-shadow:0 10px 22px rgba(232,116,44,.25)}
+.vstack{display:flex;flex-direction:column;gap:8px}
+.vms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vm{background:var(--pri-soft);border:2px dashed var(--pri);border-radius:10px;padding:16px 10px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.vm b{color:var(--pri)}.vm span{font-size:13px;color:var(--muted)}
+.vlayer{padding:16px;border-radius:10px;text-align:center;font-size:15px}
+.vlayer.hyp{background:var(--acc-soft);color:#9a4614}
+.vlayer.hw{background:#e3e7ee;color:#33415c}
+table.pizza td{text-align:center;font-family:Inter!important;font-weight:600}
+table.pizza td:first-child{text-align:left;color:var(--ink)!important}
+table.pizza td.y,.stack .y{background:var(--acc-soft);color:#9a4614}
+table.pizza td.p,.stack .p{background:var(--pri-soft);color:var(--pri)}
+.modes{display:flex;gap:6px;margin-bottom:12px}
+.modes button{flex:1;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:9px;font:700 15px Inter;cursor:pointer;color:var(--muted)}
+.modes button.on{border-color:var(--pri);background:var(--pri);color:#fff}
+.stack{display:flex;flex-direction:column;gap:5px}
+.stack div{padding:9px 14px;border-radius:8px;font-weight:600;font-size:15px;display:flex;justify-content:space-between;transition:background .3s,color .3s}
+.stack .s{background:#efeaf8;color:#6b4fb3}
+.legend{margin-top:10px;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+.sw.y{background:var(--acc-soft);border:1px solid #e8742c}.sw.s{background:#efeaf8;border:1px solid #6b4fb3}.sw.p{background:var(--pri-soft);border:1px solid var(--pri)}
+.game{max-width:760px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:38px;font-weight:800;margin:10px 0 6px;color:var(--pri)}
+.gdesc{font-size:17px;color:var(--muted);min-height:52px}
+.gbtns{display:flex;gap:12px;justify-content:center;margin-top:18px}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:14px 30px;font:800 20px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lat{display:grid;grid-template-columns:120px 1fr 100px;gap:10px;align-items:center;margin:9px 0;font-size:15px}
+.lat div{height:12px;background:var(--line);border-radius:99px;overflow:hidden}
+.lat i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.lat b{font-family:var(--mono);font-size:14px;color:var(--pri)}
+.arch{display:flex;align-items:center;gap:10px}
+.arch .box{flex:1;max-width:250px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.arch .box.main{border-color:var(--acc);background:var(--acc-soft)}
+.arch .box small{color:var(--muted);font-size:13px}
+.arch .arr{font-size:26px;color:var(--pri);display:flex;flex-direction:column;align-items:center}
+.arch .arr small{font-size:11px;color:var(--muted)}
+table.design select{font:600 15px Inter;padding:7px 10px;border-radius:8px;border:2px solid var(--line);background:var(--card)}
+table.design select.okc{border-color:var(--ok);background:#e9f7ef}
+table.design select.noc{border-color:var(--acc);background:var(--acc-soft)}
+table.design td:first-child{font-family:Inter!important}
+table.design td.why{font-size:14px;color:var(--muted)}
+table.rub td:first-child{font-family:Inter;font-weight:700}
+table.rub td:nth-child(2){font-family:var(--mono);font-weight:700;color:var(--acc);text-align:center}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Clase 1 de 15</div>
+  <h1>¿Dónde <span class="hl">vive</span><br>el software?</h1>
+  <p class="lead" style="margin-top:18px">Fundamentos de infraestructura y cloud: de un servidor en un rack a una app que se despliega con un <code>git push</code>.</p>
+  <div class="meta">
+    <div class="pill">📅 <b>Lunes 30/11</b></div>
+    <div class="pill">🕕 <b>18:15 – 22:30</b></div>
+    <div class="pill">⌨️ Navegá con <b>← →</b> · <b>F</b> pantalla completa</div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <div class="kicker">Hoy</div>
+  <h2>Agenda de la <span class="hl">noche</span></h2>
+  <div class="agenda">
+    <div class="row"><div class="h">18:15 – 18:35</div><p>Presentación del curso, el proyecto y una pregunta: ¿dónde vive WhatsApp?</p></div>
+    <div class="row"><div class="h">18:35 – 19:20</div><p>Infraestructura: servidores, data centers, redes y el viaje de un request</p></div>
+    <div class="row"><div class="h">19:20 – 20:10</div><p>De lo físico a lo virtual: virtualización y qué es (de verdad) la nube</p></div>
+    <div class="row break"><div class="h">20:10 – 20:25</div><p>☕ Corte</p></div>
+    <div class="row"><div class="h">20:25 – 21:15</div><p>IaaS, PaaS y SaaS · Modelos de despliegue · Regiones · Juego de clasificación</p></div>
+    <div class="row"><div class="h">21:15 – 22:15</div><p>Práctico: explorar la infraestructura desde tu PC y diseñar la del bot</p></div>
+    <div class="row"><div class="h">22:15 – 22:30</div><p>Repaso y adelanto de mañana</p></div>
+  </div>
+</section>
+
+<!-- 3 CURSO -->
+<section class="slide">
+  <div class="kicker">El curso</div>
+  <h2>3 semanas para llevar un <span class="hl">bot de WhatsApp</span> a producción</h2>
+  <div class="grid g4">
+    <div class="card pri"><span class="tag">Semana 1</span><h3>Infraestructura</h3><p>Cloud, Linux, redes y contenedores con Docker.</p></div>
+    <div class="card pri"><span class="tag">Semana 2</span><h3>Automatización</h3><p>Git, tests y CI/CD: cada push termina desplegado en una plataforma cloud.</p></div>
+    <div class="card pri"><span class="tag">Semana 3</span><h3>Operación</h3><p>Orquestación, monitoreo y seguridad.</p></div>
+    <div class="card acc"><span class="tag acc">Proyecto</span><h3>🤖 El bot</h3><p>Una app ya preparada. Tu trabajo es desplegarla, automatizarla y mantenerla viva.</p></div>
+  </div>
+  <div class="callout"><p>No hace falta saber nada de infraestructura para empezar. Hoy arrancamos desde cero.</p></div>
+</section>
+
+<!-- 4 DISPARADORA -->
+<section class="slide">
+  <div class="kicker">Para pensar · 5 minutos</div>
+  <h2>Mandás un "hola" por WhatsApp. <span class="hl">¿Qué cosas físicas</span> participan?</h2>
+  <p class="lead" style="margin-bottom:24px">En grupos de 2 o 3, hagan una lista: todo lo que se pueda tocar entre tu celular y el de la otra persona.</p>
+  <div class="grid g3">
+    <div class="card"><h3>📱 Lo obvio</h3><p>Los dos celulares… ¿y qué más?</p></div>
+    <div class="card"><h3>📡 Lo que no se ve</h3><p>¿Cómo sale el mensaje del celular? ¿Por dónde viaja?</p></div>
+    <div class="card"><h3>🏢 Lo que está lejos</h3><p>¿Dónde queda guardado el mensaje si la otra persona tiene el teléfono apagado?</p></div>
+  </div>
+  <button class="btn-reveal" onclick="this.nextElementSibling.style.display='block';this.remove()">Ver una respuesta posible</button>
+  <div class="callout" style="display:none"><p>Antena del celular → red del proveedor (Antel, Claro, Movistar) → fibra óptica → cables submarinos → <b>data centers de Meta</b> con miles de servidores, discos, routers, energía y refrigeración → y el camino de vuelta. La "nube" es eso: <b>computadoras de otros, en edificios de otros</b>.</p></div>
+</section>
+
+<!-- 5 QUE ES INFRA -->
+<section class="slide">
+  <div class="kicker">Definición</div>
+  <h2>¿Qué es la <span class="hl">infraestructura</span>?</h2>
+  <p class="lead" style="margin-bottom:22px">Es todo lo que tiene que existir y funcionar para que una aplicación corra y la gente pueda usarla.</p>
+  <div class="layers">
+    <div class="layer l3"><b>Aplicación</b><span>El código: tu bot, una web, una API</span></div>
+    <div class="layer l2"><b>Plataforma</b><span>Sistema operativo, runtime (Node, PHP), base de datos, servidor web</span></div>
+    <div class="layer l1"><b>Infraestructura física</b><span>Servidores, discos, red, energía, refrigeración, el edificio</span></div>
+  </div>
+  <div class="callout"><p>Como programadores miramos la capa de arriba. En este curso vamos a mirar <b>las de abajo</b>, porque si fallan, el mejor código del mundo no sirve de nada.</p></div>
+</section>
+
+<!-- 6 SERVIDOR Y DATACENTER -->
+<section class="slide">
+  <div class="kicker">Lo físico</div>
+  <h2>Un servidor es una computadora… <span class="hl">pensada para no apagarse</span></h2>
+  <div class="grid g2">
+    <div class="card pri"><span class="tag">Servidor</span><h3>Igual que tu PC, pero distinto</h3><ul class="clean">
+      <li>CPU, RAM y disco, como cualquier computadora</li>
+      <li>No tiene pantalla: se administra a distancia</li>
+      <li>Fuentes de energía y discos duplicados: si uno falla, sigue andando</li>
+      <li>Formato "rack": se apila en armarios metálicos</li>
+      <li>Pensado para funcionar 24/7 durante años</li></ul></div>
+    <div class="card acc"><span class="tag acc">Data center</span><h3>Un edificio para servidores</h3><ul class="clean">
+      <li>Miles de servidores en filas de racks</li>
+      <li>Energía redundante: UPS y generadores</li>
+      <li>Refrigeración industrial, porque los servidores generan mucho calor</li>
+      <li>Varias conexiones de fibra con distintos proveedores</li>
+      <li>Seguridad física: guardias, cámaras, acceso biométrico</li></ul></div>
+  </div>
+</section>
+
+<!-- 7 REDES -->
+<section class="slide">
+  <div class="kicker">Redes en 5 conceptos</div>
+  <h2>Lo mínimo para entender <span class="hl">cómo se conectan</span></h2>
+  <table class="t">
+    <tr><th>Concepto</th><th>Qué es</th><th>Analogía</th></tr>
+    <tr><td>Dirección IP</td><td>El número que identifica a una máquina en la red. Ej: <code>142.250.79.46</code></td><td>La dirección de una casa</td></tr>
+    <tr><td>IP privada / pública</td><td>Privada: solo dentro de tu casa u oficina (<code>192.168.x.x</code>). Pública: visible desde internet</td><td>El número de apartamento frente a la dirección del edificio</td></tr>
+    <tr><td>Puerto</td><td>Qué programa, dentro de esa máquina, atiende el pedido. Web: 80 y 443 · SSH: 22</td><td>El número de apartamento dentro del edificio</td></tr>
+    <tr><td>DNS</td><td>Traduce nombres (<code>github.com</code>) a direcciones IP</td><td>La guía telefónica</td></tr>
+    <tr><td>HTTP / HTTPS</td><td>El "idioma" con el que hablan el navegador y el servidor. La S indica que la conexión va cifrada</td><td>Una carta con un formato acordado (y en sobre cerrado)</td></tr>
+  </table>
+</section>
+
+<!-- 8 VIAJE DE UN REQUEST -->
+<section class="slide">
+  <div class="kicker">Interactivo</div>
+  <h2>El <span class="hl">viaje</span> de un request</h2>
+  <div class="journey" id="journey">
+    <div class="node" data-n="nav">💻<b>Navegador</b></div>
+    <div class="node" data-n="dns">📖<b>DNS</b></div>
+    <div class="node" data-n="net">🌐<b>Internet</b></div>
+    <div class="node" data-n="lb">🚦<b>Balanceador</b></div>
+    <div class="node" data-n="app">⚙️<b>Servidor de la app</b></div>
+    <div class="node" data-n="db">🗄️<b>Base de datos</b></div>
+  </div>
+  <div class="card" style="margin-top:22px;min-height:120px">
+    <span class="tag" id="jstep">Paso 0 de 6</span>
+    <p id="jtext" style="font-size:19px">Escribís <code>https://mibot.up.railway.app</code> en el navegador y apretás Enter. ¿Qué pasa en el próximo medio segundo?</p>
+  </div>
+  <div style="margin-top:14px;display:flex;gap:10px">
+    <button class="btn-reveal" style="margin:0" onclick="journey(-1)">← Anterior</button>
+    <button class="btn-reveal" style="margin:0" onclick="journey(1)">Siguiente paso →</button>
+  </div>
+</section>
+
+<!-- 9 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="1" data-exp="El DNS funciona como una guía telefónica: traduce el nombre a la IP del servidor. El cifrado lo hace TLS (la S de HTTPS) y la IP de tu computadora la asigna tu router o tu proveedor.">
+    <div class="q">Escribís <code>github.com</code> en el navegador. ¿Qué hace el <b>DNS</b>?</div>
+    <div class="opts">
+      <button class="opt">Cifra la conexión para que nadie en el camino pueda leer lo que mandás</button>
+      <button class="opt">Traduce el nombre a una IP</button>
+      <button class="opt">Guarda una copia de la página para que la próxima vez cargue más rápido</button>
+      <button class="opt">Le asigna una IP a tu computadora</button>
+    </div></div></section>
+
+<!-- 10 ON PREMISE -->
+<section class="slide">
+  <div class="kicker">Antes de la nube</div>
+  <h2>El modelo tradicional: <span class="hl">on-premise</span></h2>
+  <p class="lead" style="margin-bottom:20px">La empresa compra sus servidores, los instala en una sala propia y se ocupa de todo.</p>
+  <div class="grid g4">
+    <div class="card"><h3>🐢 Lento</h3><p>Pedir presupuesto, comprar, esperar el envío e instalar puede llevar semanas o meses.</p></div>
+    <div class="card"><h3>💸 Inversión inicial</h3><p>Se paga todo por adelantado, aunque todavía no sepas si el proyecto va a funcionar.</p></div>
+    <div class="card"><h3>📏 Capacidad fija</h3><p>Tenés que adivinar cuánto vas a necesitar. Si te quedás corto, la app se cae. Si te pasás, pagaste de más.</p></div>
+    <div class="card"><h3>🔧 Todo es tuyo</h3><p>Discos que se rompen, cortes de luz, actualizaciones, seguridad física…</p></div>
+  </div>
+  <div class="callout"><p>Sigue existiendo y tiene sentido en algunos casos: datos que por ley no pueden salir del país, cargas muy estables o equipos especiales. Pero ya no es el punto de partida obvio.</p></div>
+</section>
+
+<!-- 11 VIRTUALIZACION -->
+<section class="slide">
+  <div class="kicker">La idea que lo cambió todo</div>
+  <h2><span class="hl">Virtualización</span>: una máquina física, muchas virtuales</h2>
+  <div class="grid g2">
+    <div>
+      <div class="vstack">
+        <div class="vms"><div class="vm"><b>VM 1</b><span>Ubuntu + bot</span></div><div class="vm"><b>VM 2</b><span>Windows + ERP</span></div><div class="vm"><b>VM 3</b><span>Debian + BD</span></div></div>
+        <div class="vlayer hyp"><b>Hipervisor</b> reparte CPU, RAM y disco entre las VMs</div>
+        <div class="vlayer hw"><b>Hardware físico</b> un solo servidor</div>
+      </div>
+    </div>
+    <div>
+      <ul class="clean">
+        <li>Cada <b>máquina virtual (VM)</b> cree que es una computadora completa, con su propio sistema operativo.</li>
+        <li>El <b>hipervisor</b> las aísla entre sí: si una se cuelga, las demás siguen andando.</li>
+        <li>Crear una VM lleva minutos, no semanas: es software.</li>
+        <li><b>Tipo 1</b> (directo sobre el hardware): VMware ESXi, KVM, Hyper-V. Es lo que usan los data centers.</li>
+        <li><b>Tipo 2</b> (sobre tu sistema operativo): VirtualBox, VMware Workstation. Es lo que usás en tu PC.</li>
+      </ul>
+      <div class="callout"><p>La nube es, en gran parte, <b>virtualización a escala gigante con un sistema de cobro</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 QUE ES CLOUD -->
+<section class="slide">
+  <div class="kicker">Definición NIST</div>
+  <h2>¿Qué hace que algo sea "<span class="hl">cloud</span>"?</h2>
+  <p class="lead" style="margin-bottom:20px">El NIST (el instituto de estándares de EE. UU.) define cinco características esenciales. Si falta alguna, no es cloud: es hosting.</p>
+  <div class="grid" style="grid-template-columns:repeat(5,1fr)">
+    <div class="card pri"><h3>🙋 Autoservicio bajo demanda</h3><p>Pedís recursos vos mismo, desde una web o una API, sin hablar con nadie.</p></div>
+    <div class="card pri"><h3>🌍 Acceso por red</h3><p>Accedés a todo por internet, desde cualquier dispositivo.</p></div>
+    <div class="card pri"><h3>🏊 Recursos compartidos</h3><p>El proveedor reparte el mismo hardware entre muchos clientes.</p></div>
+    <div class="card pri"><h3>📈 Elasticidad rápida</h3><p>Crecés o achicás en minutos, según la demanda.</p></div>
+    <div class="card pri"><h3>📊 Servicio medido</h3><p>Se mide lo que usás y pagás por eso, como la luz o el agua.</p></div>
+  </div>
+</section>
+
+<!-- 13 ELASTICIDAD -->
+<section class="slide">
+  <div class="kicker">Elasticidad</div>
+  <h2>El problema del <span class="hl">Black Friday</span></h2>
+  <div style="display:flex;gap:30px;align-items:center">
+    <svg viewBox="0 0 620 330" style="width:620px;flex:none">
+      <line x1="50" y1="290" x2="600" y2="290" stroke="#c9d0db" stroke-width="2"/>
+      <line x1="50" y1="20" x2="50" y2="290" stroke="#c9d0db" stroke-width="2"/>
+      <text x="325" y="318" text-anchor="middle" font-size="13" fill="#5b6578">días del mes →</text>
+      <text x="22" y="160" text-anchor="middle" font-size="13" fill="#5b6578" transform="rotate(-90 22 160)">usuarios / capacidad</text>
+      <path d="M50,240 L150,230 L230,236 L300,220 L350,200 L390,70 L420,45 L450,80 L480,205 L540,225 L600,232 L600,290 L50,290 Z" fill="#0f6b78" opacity=".12"/>
+      <path d="M50,240 L150,230 L230,236 L300,220 L350,200 L390,70 L420,45 L450,80 L480,205 L540,225 L600,232" fill="none" stroke="#0f6b78" stroke-width="3"/>
+      <line x1="50" y1="150" x2="600" y2="150" stroke="#d64545" stroke-width="2.5" stroke-dasharray="8 6"/>
+      <text x="60" y="142" font-size="13" font-weight="700" fill="#d64545">capacidad fija (on-premise)</text>
+      <path d="M50,225 L300,225 L300,205 L350,205 L350,180 L380,180 L380,55 L455,55 L455,190 L480,190 L480,215 L600,215" fill="none" stroke="#e8742c" stroke-width="2.5"/>
+      <text x="492" y="207" font-size="13" font-weight="700" fill="#e8742c">capacidad elástica</text>
+      <text x="420" y="32" text-anchor="middle" font-size="13" font-weight="700" fill="#0f6b78">demanda real</text>
+      <text x="468" y="112" font-size="12" fill="#d64545">← 😡 usuarios sin servicio</text>
+      <text x="175" y="200" text-anchor="middle" font-size="12" fill="#d64545">💸 capacidad pagada y sin usar</text>
+    </svg>
+    <ul class="clean">
+      <li>Con <b>capacidad fija</b> perdés dos veces: pagás servidores ociosos casi todo el mes y, el día pico, igual se cae.</li>
+      <li>Con <b>elasticidad</b>, sumás servidores cuando la demanda sube y los devolvés cuando baja.</li>
+      <li>Cuando ese ajuste lo hace el propio sistema, se llama <b>autoescalado</b>.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 14 CAPEX OPEX -->
+<section class="slide">
+  <div class="kicker">La plata también es infraestructura</div>
+  <h2>Comprar frente a <span class="hl">alquilar</span></h2>
+  <div class="grid g2">
+    <div class="card"><span class="tag">CAPEX · gasto de capital</span><h3>Comprar el servidor</h3><ul class="clean"><li>Mucha plata al principio</li><li>El equipo es tuyo y se deprecia con los años</li><li>Costo predecible, pero capacidad rígida</li></ul></div>
+    <div class="card pri"><span class="tag">OPEX · gasto operativo</span><h3>Pagar por uso</h3><ul class="clean"><li>Arrancás sin invertir casi nada</li><li>Pagás por hora, por segundo o por request</li><li>Si el proyecto no funciona, apagás todo y dejás de pagar</li></ul></div>
+  </div>
+  <div class="callout"><p>⚠️ La otra cara del pago por uso es la <b>factura sorpresa</b>: un servicio que te olvidaste prendido o un bucle que escala sin control. Por eso, en cloud, <b>poner límites de gasto y alertas</b> es parte del trabajo.</p></div>
+</section>
+
+<!-- 15 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="3" data-exp="Las cinco características del NIST son autoservicio bajo demanda, acceso por red, recursos compartidos, elasticidad y servicio medido. Tener el hardware en tu oficina es justamente lo contrario: on-premise.">
+    <div class="q">¿Cuál de estas <b>NO</b> es una característica esencial de cloud según el NIST?</div>
+    <div class="opts">
+      <button class="opt">Autoservicio bajo demanda, sin intervención humana del proveedor</button>
+      <button class="opt">Elasticidad rápida para crecer o achicarse según la demanda</button>
+      <button class="opt">Servicio medido: pagás por lo que usás</button>
+      <button class="opt">Hardware propio en tu oficina</button>
+    </div></div></section>
+
+<!-- 16 QUIZ 3 -->
+<section class="slide"><div class="kicker">Quiz rápido · 3</div>
+  <div class="quiz" data-answer="0" data-exp="La elasticidad permite sumar capacidad para el pico y devolverla después. Los contratos fijos y los servidores de reserva son la lógica on-premise.">
+    <div class="q">Una tienda online recibe 10 veces más visitas en Black Friday. ¿Qué característica de cloud la salva?</div>
+    <div class="opts">
+      <button class="opt">La elasticidad</button>
+      <button class="opt">Un contrato anual con precio fijo por cada servidor alquilado</button>
+      <button class="opt">Tener servidores físicos de reserva, apagados en un depósito</button>
+      <button class="opt">Que el proveedor use energía renovable</button>
+    </div></div></section>
+
+<!-- 17 MODELOS DE SERVICIO -->
+<section class="slide">
+  <div class="kicker">Modelos de servicio</div>
+  <h2><span class="hl">IaaS · PaaS · SaaS</span>: ¿cuánto te dan hecho?</h2>
+  <div class="grid g3">
+    <div class="card pri"><span class="tag">IaaS · Infrastructure as a Service</span><h3>Te alquilan la máquina</h3><p>Recibís VMs, discos y redes. Del sistema operativo para arriba, todo es tuyo: instalar, actualizar, asegurar.</p><p class="small" style="margin-top:10px"><b>Ejemplos:</b> AWS EC2, Azure Virtual Machines, Google Compute Engine, DigitalOcean Droplets</p></div>
+    <div class="card pri"><span class="tag">PaaS · Platform as a Service</span><h3>Te dan la plataforma</h3><p>Subís tu código y la plataforma se encarga de construirlo, ejecutarlo, darle una URL y mantener el servidor.</p><p class="small" style="margin-top:10px"><b>Ejemplos:</b> Railway, Render, Heroku, Google App Engine, Vercel</p></div>
+    <div class="card pri"><span class="tag">SaaS · Software as a Service</span><h3>Te dan la aplicación</h3><p>Usás un software terminado desde el navegador o una app. No ves ni servidores ni código.</p><p class="small" style="margin-top:10px"><b>Ejemplos:</b> Gmail, Google Drive, Microsoft 365, Canva, GitHub</p></div>
+  </div>
+  <div class="callout"><p>Cuanto más arriba subís (de IaaS a SaaS), <b>menos controlás y menos tenés que mantener</b>. Elegir es buscar el equilibrio para cada caso.</p></div>
+</section>
+
+<!-- 18 PIZZA -->
+<section class="slide">
+  <div class="kicker">La analogía clásica</div>
+  <h2>Pizza <span class="hl">as a Service</span> 🍕</h2>
+  <table class="t pizza">
+    <tr><th></th><th>🏠 Hecha en casa<br><span class="small">On-premise</span></th><th>🧊 Congelada<br><span class="small">IaaS</span></th><th>🛵 Delivery<br><span class="small">PaaS</span></th><th>🍽️ Restaurante<br><span class="small">SaaS</span></th></tr>
+    <tr><td>Mesa y bebida</td><td class="y">vos</td><td class="y">vos</td><td class="y">vos</td><td class="p">ellos</td></tr>
+    <tr><td>Horno y gas</td><td class="y">vos</td><td class="y">vos</td><td class="p">ellos</td><td class="p">ellos</td></tr>
+    <tr><td>Hornear</td><td class="y">vos</td><td class="y">vos</td><td class="p">ellos</td><td class="p">ellos</td></tr>
+    <tr><td>Masa y salsa</td><td class="y">vos</td><td class="p">ellos</td><td class="p">ellos</td><td class="p">ellos</td></tr>
+    <tr><td>Elegir los gustos</td><td class="y">vos</td><td class="y">vos</td><td class="y">vos</td><td class="y">vos</td></tr>
+  </table>
+  <p class="small" style="margin-top:14px">Fijate en la última fila: hasta en el restaurante, <b>qué pedís es decisión tuya</b>. En cloud pasa lo mismo con tus datos y tus usuarios.</p>
+</section>
+
+<!-- 19 RESPONSABILIDAD COMPARTIDA -->
+<section class="slide">
+  <div class="kicker">Interactivo</div>
+  <h2>Modelo de <span class="hl">responsabilidad compartida</span></h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr;align-items:start">
+    <div>
+      <div class="modes" id="modes">
+        <button data-m="onprem" class="on">On-premise</button><button data-m="iaas">IaaS</button><button data-m="paas">PaaS</button><button data-m="saas">SaaS</button>
+      </div>
+      <div class="stack" id="stack"></div>
+      <div class="legend"><span class="sw y"></span>Vos <span class="sw s"></span>Compartido <span class="sw p"></span>Proveedor</div>
+    </div>
+    <div class="card" id="modeinfo" style="min-height:300px"></div>
+  </div>
+</section>
+
+<!-- 20 QUIZ 4 -->
+<section class="slide"><div class="kicker">Quiz rápido · 4</div>
+  <div class="quiz" data-answer="2" data-exp="En PaaS, el proveedor gestiona el sistema operativo, el runtime y los parches. Vos te ocupás del código y de los datos. Es una de las grandes ventajas, y también la razón por la que tenés menos control.">
+    <div class="q">Desplegás tu bot en <b>Railway</b> (PaaS). ¿Quién actualiza el sistema operativo del servidor?</div>
+    <div class="opts">
+      <button class="opt">Vos, conectándote por SSH una vez por mes</button>
+      <button class="opt">El usuario final del bot, cuando actualiza WhatsApp</button>
+      <button class="opt">El proveedor</button>
+      <button class="opt">Nadie: en la nube los servidores no tienen sistema operativo</button>
+    </div></div></section>
+
+<!-- 21 QUIZ 5 -->
+<section class="slide"><div class="kicker">Quiz rápido · 5</div>
+  <div class="quiz" data-answer="1" data-exp="En IaaS, el proveedor se ocupa del hardware y la virtualización. Del sistema operativo para arriba es responsabilidad del cliente, incluidos los parches de seguridad.">
+    <div class="q">Alquilás una VM en <b>AWS EC2</b> con Ubuntu. Se descubre una vulnerabilidad grave en Ubuntu. ¿Quién la parchea?</div>
+    <div class="opts">
+      <button class="opt">AWS, de forma automática y sin avisarte</button>
+      <button class="opt">Vos</button>
+      <button class="opt">Canonical, que entra a tu VM y la actualiza</button>
+      <button class="opt">Nadie: las VMs están aisladas y no se ven afectadas</button>
+    </div></div></section>
+
+<!-- 22 JUEGO -->
+<section class="slide">
+  <div class="kicker">Juego · ¿IaaS, PaaS o SaaS?</div>
+  <h2>Clasificá el <span class="hl">servicio</span></h2>
+  <div class="game card" id="game">
+    <div class="gprog" id="gprog">1 / 12</div>
+    <div class="gname" id="gname">—</div>
+    <div class="gdesc" id="gdesc"></div>
+    <div class="gbtns">
+      <button data-g="IaaS">IaaS</button><button data-g="PaaS">PaaS</button><button data-g="SaaS">SaaS</button>
+    </div>
+    <div class="gscore" id="gscore">Aciertos: 0</div>
+  </div>
+</section>
+
+<!-- 23 MODELOS DE DESPLIEGUE -->
+<section class="slide">
+  <div class="kicker">Modelos de despliegue</div>
+  <h2>¿<span class="hl">De quién</span> es la nube?</h2>
+  <div class="grid g4">
+    <div class="card pri"><span class="tag">Pública</span><h3>Compartida</h3><p>La infraestructura es del proveedor y la usan miles de clientes. Es lo más común.</p><p class="small">AWS, Azure, Google Cloud, Railway</p></div>
+    <div class="card"><span class="tag">Privada</span><h3>Exclusiva</h3><p>Tiene las características de la nube, pero es para una sola organización, en su data center o en uno dedicado.</p><p class="small">Bancos, organismos públicos, OpenStack</p></div>
+    <div class="card"><span class="tag">Híbrida</span><h3>Mezcla</h3><p>Una parte queda on-premise o en nube privada y otra va a la pública, conectadas entre sí.</p><p class="small">Datos sensibles en casa, la web en la nube</p></div>
+    <div class="card acc"><span class="tag acc">Multicloud</span><h3>Varios proveedores</h3><p>Usar más de una nube pública, para no depender de un solo proveedor o para aprovechar lo mejor de cada una.</p><p class="small">El riesgo: más complejidad</p></div>
+  </div>
+</section>
+
+<!-- 24 REGIONES -->
+<section class="slide">
+  <div class="kicker">Geografía</div>
+  <h2>Regiones y <span class="hl">zonas de disponibilidad</span></h2>
+  <div class="grid g2">
+    <div>
+      <ul class="clean">
+        <li><b>Región:</b> una zona geográfica donde el proveedor tiene data centers. Por ejemplo, São Paulo, Virginia o Frankfurt.</li>
+        <li><b>Zona de disponibilidad:</b> uno o más data centers independientes dentro de una región, con su propia energía y su propia red.</li>
+        <li>Si desplegás en <b>varias zonas</b>, sobrevivís a que se caiga un data center entero.</li>
+        <li>La <b>distancia importa</b>: la luz por fibra tarda. Un servidor cerca de tus usuarios responde más rápido.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>¿Cuánto tarda un ida y vuelta desde Montevideo?</h3>
+      <p class="small" style="margin-bottom:12px">Órdenes de magnitud aproximados. En el práctico los vas a medir vos.</p>
+      <div class="lat"><span>Montevideo</span><div><i style="width:4%"></i></div><b>~1–5 ms</b></div>
+      <div class="lat"><span>Buenos Aires</span><div><i style="width:10%"></i></div><b>~10–20 ms</b></div>
+      <div class="lat"><span>São Paulo</span><div><i style="width:22%"></i></div><b>~30–45 ms</b></div>
+      <div class="lat"><span>EE. UU. (este)</span><div><i style="width:60%"></i></div><b>~130–160 ms</b></div>
+      <div class="lat"><span>Europa</span><div><i style="width:78%"></i></div><b>~200–240 ms</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- 25 QUIZ 6 -->
+<section class="slide"><div class="kicker">Quiz rápido · 6</div>
+  <div class="quiz" data-answer="3" data-exp="En general conviene la región más cercana a tus usuarios, por la latencia. Hay excepciones (precio, servicios disponibles, regulación), pero la distancia siempre influye.">
+    <div class="q">Los usuarios de tu bot están en Uruguay. En general, ¿qué región conviene para el servidor?</div>
+    <div class="opts">
+      <button class="opt">Europa, porque ahí los precios suelen ser más bajos para todos los servicios</button>
+      <button class="opt">Cualquiera: en internet la distancia física no influye</button>
+      <button class="opt">Asia, para tener redundancia frente a cortes regionales</button>
+      <button class="opt">La más cercana</button>
+    </div></div></section>
+
+<!-- 26 PROVEEDORES -->
+<section class="slide">
+  <div class="kicker">El mapa</div>
+  <h2>¿Quiénes <span class="hl">ofrecen</span> todo esto?</h2>
+  <div class="grid g3">
+    <div class="card pri"><span class="tag">Hiperescala</span><h3>Los gigantes</h3><p>AWS, Microsoft Azure y Google Cloud. Ofrecen cientos de servicios, desde IaaS hasta IA, con regiones en todo el mundo.</p></div>
+    <div class="card"><span class="tag">IaaS simple</span><h3>Los directos</h3><p>DigitalOcean, Linode/Akamai, Hetzner, Oracle Cloud. Menos servicios, precios más simples.</p></div>
+    <div class="card acc"><span class="tag acc">PaaS para desarrolladores</span><h3>Los cómodos</h3><p>Railway, Render, Vercel, Fly.io. Conectás el repo y desplegás. <b>Es la que vamos a usar.</b></p></div>
+  </div>
+  <div class="callout"><p>En el curso aprendemos <b>conceptos que valen para cualquier proveedor</b>. Una VM es una VM en AWS y en DigitalOcean; lo que cambia es el nombre y el botón.</p></div>
+</section>
+
+<!-- 27 DONDE ENTRA DEVOPS -->
+<section class="slide">
+  <div class="kicker">El puente</div>
+  <h2>La nube volvió la infraestructura <span class="hl">programable</span></h2>
+  <p class="lead" style="margin-bottom:20px">Si crear un servidor es una llamada a una API, se puede automatizar. Ahí entra DevOps. Así se va a ver nuestro bot al final del curso:</p>
+  <div class="arch">
+    <div class="box"><span class="tag">SaaS</span><b>GitHub</b><small>código + Actions</small></div>
+    <div class="arr">→<small>push = deploy</small></div>
+    <div class="box main"><span class="tag acc">PaaS</span><b>🤖 Bot en Railway</b><small>contenedor + URL HTTPS</small></div>
+    <div class="arr">⇄<small>mensajes</small></div>
+    <div class="box"><span class="tag">SaaS</span><b>WhatsApp</b><small>plataforma de Meta</small></div>
+  </div>
+  <div class="arch" style="margin-top:14px;justify-content:center">
+    <div class="box"><span class="tag">PaaS</span><b>Base de datos</b><small>pedidos y sesiones</small></div>
+    <div class="arr">⇄</div>
+    <div class="box"><span class="tag">SaaS</span><b>Monitoreo</b><small>¿está vivo?</small></div>
+  </div>
+</section>
+
+<!-- 28 PRACTICO A -->
+<section class="slide">
+  <div class="kicker">Práctico · Parte A · 25 min</div>
+  <h2>Explorá la infraestructura <span class="hl">desde tu PC</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c"># Windows · PowerShell</span>
+<span class="p">PS&gt;</span> ipconfig                          <span class="c"># 1. tu IP privada</span>
+<span class="p">PS&gt;</span> curl.exe ifconfig.me             <span class="c"># 2. tu IP pública</span>
+<span class="p">PS&gt;</span> Resolve-DnsName github.com        <span class="c"># 3. DNS</span>
+<span class="p">PS&gt;</span> ping -n 4 8.8.8.8                 <span class="c"># 4. latencia</span>
+<span class="p">PS&gt;</span> tracert -d google.com             <span class="c"># 5. el camino</span>
+<span class="p">PS&gt;</span> Test-NetConnection github.com -Port 443
+<span class="p">PS&gt;</span> curl.exe -I https://github.com    <span class="c"># 6. headers HTTP</span></pre>
+<pre class="term"><span class="c"># Linux / WSL / macOS</span>
+<span class="p">$</span> ip a                    <span class="c"># 1. tu IP privada</span>
+<span class="p">$</span> curl ifconfig.me        <span class="c"># 2. tu IP pública</span>
+<span class="p">$</span> nslookup github.com     <span class="c"># 3. DNS</span>
+<span class="p">$</span> ping -c 4 8.8.8.8       <span class="c"># 4. latencia</span>
+<span class="p">$</span> traceroute -n google.com  <span class="c"># 5. el camino</span>
+<span class="p">$</span> nc -zv github.com 443   <span class="c"># ¿puerto abierto?</span>
+<span class="p">$</span> curl -I https://github.com  <span class="c"># 6. headers HTTP</span></pre>
+  </div>
+  <p class="small" style="margin-top:12px">En PowerShell, escribí <code>curl.exe</code> y no <code>curl</code>: en Windows PowerShell, <code>curl</code> es un alias de otro comando.</p>
+</section>
+
+<!-- 29 PRACTICO A PREGUNTAS -->
+<section class="slide">
+  <div class="kicker">Práctico · Parte A · Preguntas</div>
+  <h2>Anotá y <span class="hl">respondé</span></h2>
+  <div class="bar"><div id="labbarA"></div></div>
+  <p class="small" id="labtxtA">0 de 7 completadas</p>
+  <div class="grid g2" id="labA" style="margin-top:10px">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> ¿Tu IP privada y tu IP pública son iguales? ¿Por qué no?</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Compará tu IP pública con la de tu compañero. Si están en la misma red de la facultad, ¿qué notan?</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> ¿A qué IP resuelve <code>github.com</code>? Prueben también con <code>ucu.edu.uy</code> y con <code>railway.com</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> ¿Cuántos milisegundos tarda el ping a <code>8.8.8.8</code>? ¿Y a <code>1.1.1.1</code>?</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>5.</b> ¿Cuántos saltos hay hasta google.com? ¿Ven en qué salto se sale de la red local?</span></label>
+      <label class="check"><input type="checkbox"><span><b>6.</b> En los headers de <code>curl -I</code>, busquen <code>server:</code> y otros que delaten la infraestructura que hay detrás (CDN, proxy, nube).</span></label>
+      <label class="check"><input type="checkbox"><span><b>7.</b> Repitan el punto 6 con <code>https://railway.com</code> y con un sitio uruguayo que conozcan. ¿Qué diferencias encuentran?</span></label>
+    </div>
+  </div>
+</section>
+
+<!-- 30 PRACTICO B -->
+<section class="slide">
+  <div class="kicker">Práctico · Parte B · 25 min · en grupos</div>
+  <h2>Diseñá la infra del bot de la <span class="hl">pizzería</span> 🍕</h2>
+  <p class="lead" style="margin-bottom:14px">La pizzería del barrio quiere un bot de WhatsApp que tome pedidos. Tienen poco presupuesto y nadie que mantenga servidores. ¿Qué modelo elegirías para cada parte?</p>
+  <table class="t design" id="design">
+    <tr><th>Componente</th><th>Tu elección</th><th>¿Por qué? (discútanlo)</th></tr>
+  </table>
+  <div style="display:flex;gap:10px;margin-top:14px">
+    <button class="btn-reveal" style="margin:0" onclick="designCheck()">Comparar con la propuesta del docente</button>
+  </div>
+</section>
+
+<!-- 31 PRACTICO C -->
+<section class="slide">
+  <div class="kicker">Práctico · Parte C · 10 min</div>
+  <h2>Dejá listas tus <span class="hl">cuentas</span> para el curso</h2>
+  <div class="bar"><div id="labbarC"></div></div>
+  <p class="small" id="labtxtC">0 de 4 completadas</p>
+  <div id="labC" style="margin-top:10px;max-width:900px">
+    <label class="check"><input type="checkbox"><span><b>1.</b> Cuenta de <b>GitHub</b> creada (o recuperada), con la verificación en dos pasos activada.</span></label>
+    <label class="check"><input type="checkbox"><span><b>2.</b> Crear la cuenta de <b>Railway</b> iniciando sesión con GitHub. Comprobar que el trial quedó activo y que la cuenta no aparece como "limitada".</span></label>
+    <label class="check"><input type="checkbox"><span><b>3.</b> Dentro de Railway, crear un proyecto vacío. Mirar el panel: ¿qué te deja configurar? ¿Qué no? Relacionalo con PaaS.</span></label>
+    <label class="check"><input type="checkbox"><span><b>4.</b> Pasarle al docente tu usuario de GitHub.</span></label>
+  </div>
+  <div class="callout"><p>¿Por qué ahora? Si la verificación de alguna cuenta falla, mejor descubrirlo hoy que el día del primer deploy.</p></div>
+</section>
+
+<!-- 32 ENTREGABLE -->
+<section class="slide">
+  <div class="kicker">Entregable 1 · en parejas · entrega jueves 3/12, 18:15</div>
+  <h2>¿Dónde desplegarías el <span class="hl">bot de la pizzería</span>?</h2>
+  <p class="lead" style="margin-bottom:18px">Investiguen <b>3 proveedores reales</b>, compárenlos con los mismos criterios y recomienden uno. Es lo que hace un equipo de infraestructura antes de elegir dónde correr algo.</p>
+  <div class="grid g3" style="margin-bottom:16px">
+    <div class="card pri"><span class="tag">Proveedor 1 · hiperescala</span><h3>Uno de los gigantes</h3><p>AWS, Azure o Google Cloud.</p></div>
+    <div class="card pri"><span class="tag">Proveedor 2 · IaaS simple</span><h3>Una VM sin vueltas</h3><p>DigitalOcean, Hetzner, Linode/Akamai u Oracle Cloud.</p></div>
+    <div class="card acc"><span class="tag acc">Proveedor 3 · PaaS</span><h3>Subir y listo</h3><p>Railway, Render, Fly.io u otra PaaS que elijan.</p></div>
+  </div>
+  <div class="grid g2">
+    <div><h3>Qué comparar (para los tres)</h3><ul class="clean">
+      <li>Qué modelo ofrece (IaaS, PaaS…) y qué gestionás vos</li>
+      <li>Región más cercana a Uruguay</li>
+      <li>Plan gratuito o trial: límites y si pide tarjeta</li>
+      <li>Costo mensual de la opción más chica para tener el bot <b>24/7</b></li>
+      <li>Pasos para ir de un repo de GitHub a una URL pública</li>
+      <li>Base de datos administrada: ¿la tiene? ¿cuánto cuesta?</li></ul></div>
+    <div><h3>Cómo se entrega</h3><ul class="clean">
+      <li>Un repo público en GitHub con un <code>README.md</code> que siga la plantilla</li>
+      <li>Tabla comparativa + recomendación justificada (máximo 1 página de texto)</li>
+      <li><b>Cada dato con su fuente y la fecha de consulta</b>: los precios cambian</li>
+      <li>Se entrega el link al repo</li></ul></div>
+  </div>
+</section>
+
+<!-- 33 RUBRICA -->
+<section class="slide">
+  <div class="kicker">Entregable 1 · cómo se evalúa</div>
+  <h2>Rúbrica <span class="hl">(10 puntos)</span></h2>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+    <table class="t rub">
+      <tr><th>Criterio</th><th>Pts</th><th>Qué se espera</th></tr>
+      <tr><td>Tabla completa</td><td>3</td><td>Los tres proveedores con todos los criterios, sin celdas vacías ni "no encontré"</td></tr>
+      <tr><td>Datos verificables</td><td>2</td><td>Cada dato con su fuente oficial (la página del proveedor) y fecha de consulta</td></tr>
+      <tr><td>Modelos de servicio</td><td>2</td><td>Explican bien qué queda a cargo de ustedes y qué del proveedor en cada caso</td></tr>
+      <tr><td>Recomendación</td><td>2</td><td>Eligen uno para la pizzería y lo justifican con costo, esfuerzo de mantenimiento y riesgos</td></tr>
+      <tr><td>Entrega en GitHub</td><td>1</td><td>Repo público, README prolijo en Markdown y link entregado en fecha</td></tr>
+    </table>
+    <div>
+      <div class="callout" style="margin-top:0"><p>🤖 <b>Sobre la IA:</b> pueden usarla para investigar, pero los precios y los planes gratuitos cambian seguido y la IA suele dar datos viejos. <b>Todo dato sin fuente oficial no suma.</b></p></div>
+      <div class="callout"><p>💡 <b>Pista:</b> el costo de "24/7" no es el mismo que el del plan gratuito. Muchos planes gratuitos apagan el servicio cuando no tiene tráfico. ¿Le sirve eso a un bot que tiene que responder pedidos?</p></div>
+      <div class="callout"><p>🎤 El jueves, dos o tres parejas presentan su recomendación en 3 minutos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 34 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>La nube son <span class="hl">computadoras</span><br>de otros… bien administradas</h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean"><li>Infraestructura física, redes y el viaje de un request</li><li>Virtualización y las 5 características de cloud</li><li>IaaS, PaaS, SaaS y quién se hace cargo de qué</li></ul></div>
+    <div class="card acc"><h3>➡️ Mañana · Martes 1/12</h3><ul class="clean"><li>Qué es DevOps y por qué existe</li><li>Linux para operaciones: la terminal de verdad</li><li>Nuestra primera mini-app corriendo: <b>pulso</b></li></ul></div>
+  </div>
+  <p class="small" style="margin-top:22px">📝 Entregable 1: jueves 3/12, 18:15. 📌 Para mañana: WSL2 instalado (<code>wsl --install -d Ubuntu</code> en PowerShell como administrador) o una VM con Ubuntu.</p>
+</section>
+
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 1 · Fundamentos</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(cur+1));
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+show((parseInt(location.hash.slice(1))||1)-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* viaje de un request */
+const jsteps=[
+ [[],'Escribís <code>https://mibot.up.railway.app</code> en el navegador y apretás Enter. ¿Qué pasa en el próximo medio segundo?'],
+ [['nav','dns'],'<b>1. DNS.</b> El navegador no sabe dónde queda "mibot.up.railway.app", así que le pregunta al servidor DNS: ¿qué IP tiene este nombre?'],
+ [['dns','nav'],'<b>2. Respuesta.</b> El DNS responde con una dirección IP. El navegador la guarda un rato (caché) para no tener que preguntar en cada request.'],
+ [['nav','net','lb'],'<b>3. Conexión.</b> El navegador abre una conexión TCP a esa IP en el <b>puerto 443</b> y negocia el cifrado TLS: eso es la S de HTTPS. El paquete atraviesa routers de varios proveedores.'],
+ [['lb','app'],'<b>4. Balanceador.</b> En la nube casi nunca llegás directo al servidor: un balanceador recibe el pedido y lo deriva a una de las instancias de la app que estén sanas.'],
+ [['app','db'],'<b>5. La app trabaja.</b> El código procesa el pedido y, si necesita datos (pedidos, usuarios), consulta la base de datos.'],
+ [['app','lb','net','nav'],'<b>6. Respuesta.</b> La app responde <code>HTTP 200</code> con HTML o JSON, y la respuesta hace el camino inverso. Todo esto suele tardar menos de lo que dura un parpadeo.']
+];
+let js=0;
+function journey(d){
+  js=Math.max(0,Math.min(jsteps.length-1,js+d));
+  const [hot,txt]=jsteps[js];
+  document.querySelectorAll('#journey .node').forEach(n=>n.classList.toggle('hot',hot.includes(n.dataset.n)));
+  document.getElementById('jtext').innerHTML=txt;
+  document.getElementById('jstep').textContent=`Paso ${js} de ${jsteps.length-1}`;
+}
+
+/* responsabilidad compartida */
+const capas=['Datos y accesos','Aplicación','Runtime (Node, PHP…)','Middleware / BD','Sistema operativo','Virtualización','Servidores','Almacenamiento','Red'];
+const modos={
+ onprem:{c:'yyyyyyyyy',t:'<h3>On-premise</h3><p>Todo es tuyo: desde el cable de red hasta la última línea de código. Máximo control y máxima responsabilidad.</p><p class="small" style="margin-top:10px">Ejemplo: la sala de servidores de una empresa.</p>'},
+ iaas:{c:'yyyyypppp',t:'<h3>IaaS</h3><p>El proveedor se ocupa del hardware, la red y la virtualización. Vos recibís una VM "vacía" y te hacés cargo <b>del sistema operativo para arriba</b>: parches, firewall, instalar Node, la app.</p><p class="small" style="margin-top:10px">Ejemplo: una VM en AWS EC2 o un Droplet de DigitalOcean.</p>'},
+ paas:{c:'yyppppppp',t:'<h3>PaaS</h3><p>Subís el código y la plataforma hace el resto: construye, ejecuta, escala y mantiene el servidor y el runtime. Vos respondés por <b>tu aplicación y tus datos</b>.</p><p class="small" style="margin-top:10px">Ejemplo: el bot en Railway. Es lo que vamos a usar en el curso.</p>'},
+ saas:{c:'spppppppp',t:'<h3>SaaS</h3><p>Usás un software terminado. Pero ojo: <b>tus datos y tus accesos siguen siendo tu responsabilidad</b>. Si tu contraseña de Gmail es "1234", Google no tiene la culpa.</p><p class="small" style="margin-top:10px">Ejemplo: Gmail, Google Drive, GitHub.</p>'}
+};
+const nom={y:'vos',s:'compartido',p:'proveedor'};
+function modo(m){
+  document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  const c=modos[m].c;
+  document.getElementById('stack').innerHTML=capas.map((n,i)=>`<div class="${c[i]}"><span>${n}</span><span>${nom[c[i]]}</span></div>`).join('');
+  document.getElementById('modeinfo').innerHTML=modos[m].t;
+}
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>modo(b.dataset.m));
+modo('onprem');
+
+/* juego de clasificación */
+const servicios=[
+ ['Gmail','Correo listo para usar desde el navegador','SaaS'],
+ ['AWS EC2','Máquinas virtuales por hora, elegís el sistema operativo','IaaS'],
+ ['Railway','Conectás el repo y te da la app corriendo con una URL','PaaS'],
+ ['Google Drive','Guardás y compartís archivos','SaaS'],
+ ['DigitalOcean Droplet','Un servidor virtual con Ubuntu al que entrás por SSH','IaaS'],
+ ['Heroku','git push y la plataforma ejecuta tu app','PaaS'],
+ ['Microsoft 365','Word, Excel y Teams en la nube','SaaS'],
+ ['Azure Virtual Machines','VMs de Windows o Linux en la nube de Microsoft','IaaS'],
+ ['Render','Desplegás servicios web desde GitHub','PaaS'],
+ ['Canva','Diseño gráfico desde el navegador','SaaS'],
+ ['Google Compute Engine','Máquinas virtuales en Google Cloud','IaaS'],
+ ['Google App Engine','Subís el código y Google lo ejecuta y escala','PaaS']
+];
+let gi=0,gok=0,gorder=[];
+function gstart(){gorder=servicios.map((s,i)=>i).sort(()=>Math.random()-.5);gi=0;gok=0;gshow()}
+function gshow(){
+  const s=servicios[gorder[gi]];
+  document.getElementById('gprog').textContent=`${gi+1} / ${servicios.length}`;
+  document.getElementById('gname').textContent=s[0];
+  document.getElementById('gdesc').textContent=s[1];
+  document.getElementById('gscore').textContent=`Aciertos: ${gok}`;
+}
+document.querySelectorAll('.gbtns button').forEach(b=>b.onclick=()=>{
+  const s=servicios[gorder[gi]],good=b.dataset.g===s[2];
+  if(good)gok++;
+  const fin=gi===servicios.length-1;
+  Swal.fire({icon:good?'success':'error',title:good?'¡Bien!':`Era ${s[2]}`,text:`${s[0]}: ${s[1]}.`,timer:fin?undefined:1800,showConfirmButton:fin,confirmButtonColor:'#0f6b78'}).then(()=>{
+    if(fin){
+      Swal.fire({icon:'info',title:`${gok} de ${servicios.length}`,text:gok>=10?'¡Excelente! Ya distinguís los modelos de servicio.':'Revisá la diapositiva de responsabilidad compartida y volvé a intentarlo.',confirmButtonText:'Jugar de nuevo',confirmButtonColor:'#0f6b78'}).then(gstart);
+    }else{gi++;gshow()}
+  });
+});
+gstart();
+
+/* diseño de la pizzería */
+const comps=[
+ ['Código fuente del bot','SaaS','GitHub: no tiene sentido montar un servidor Git propio para una pizzería.'],
+ ['Pipeline CI/CD','SaaS','GitHub Actions viene incluido con GitHub y no hay que mantener nada.'],
+ ['El bot (app Node.js)','PaaS','Railway o Render: nadie en la pizzería va a parchear un servidor. Con IaaS habría que administrar Linux.'],
+ ['Base de datos de pedidos','PaaS','Una base de datos administrada (por ejemplo, Postgres en Railway), con backups del proveedor.'],
+ ['Canal de WhatsApp','SaaS','La plataforma de mensajería es de Meta: la consumimos como servicio.'],
+ ['Monitoreo (¿está vivo?)','SaaS','Un servicio externo que pinguee /health y avise por mail. Si el monitor corre en el mismo lugar que el bot, se cae junto con él.']
+];
+const dt=document.getElementById('design');
+comps.forEach((c,i)=>dt.insertAdjacentHTML('beforeend',`<tr><td>${c[0]}</td><td><select data-i="${i}"><option value="">elegí…</option><option>On-premise</option><option>IaaS</option><option>PaaS</option><option>SaaS</option></select></td><td class="why" id="why${i}"></td></tr>`));
+function designCheck(){
+  let ok=0;
+  dt.querySelectorAll('select').forEach(s=>{
+    const c=comps[s.dataset.i],good=s.value===c[1];if(good)ok++;
+    s.classList.toggle('okc',good);s.classList.toggle('noc',!good);
+    document.getElementById('why'+s.dataset.i).innerHTML=`<b>Propuesta: ${c[1]}.</b> ${c[2]}`;
+  });
+  Swal.fire({icon:'info',title:`Coincidieron en ${ok} de ${comps.length}`,html:'<p style="font-size:16px">No hay una única respuesta correcta: lo que importa es <b>el porqué</b>. ¿En qué caso convendría IaaS para el bot? Pista: control total, otras restricciones, o alguien en el equipo que sepa administrar Linux.</p>',confirmButtonColor:'#0f6b78'});
+}
+
+/* checklists extra */
+function mkCheck(id,bar,txt){
+  const cs=[...document.querySelectorAll(`#${id} input`)];
+  const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+    document.getElementById(bar).style.width=(n/cs.length*100)+'%';
+    document.getElementById(txt).textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🎉':'');};
+  cs.forEach(c=>c.addEventListener('change',u));u();
+}
+mkCheck('labA','labbarA','labtxtA');mkCheck('labC','labbarC','labtxtC');
+
+</script>
+</body>
+</html>
