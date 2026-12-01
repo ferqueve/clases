@@ -277,21 +277,21 @@ svg text{font-family:Inter}
 <!-- 12 ENTORNO -->
 <section class="slide">
   <div class="kicker">Entorno de trabajo</div>
-  <h2>Tu Linux para el curso</h2>
+  <h2>Tu <span class="hl">servidor</span> para el curso</h2>
   <div class="grid g2">
     <div>
-      <div class="card pri" style="margin-bottom:14px"><span class="tag">Recomendado en Windows</span><h3>WSL2 + Ubuntu</h3><p>Linux real dentro de Windows. También es la base de Docker Desktop.</p></div>
-      <div class="card"><span class="tag acc">Alternativas</span><p>Una VM con Ubuntu Server en VirtualBox, o Linux instalado de forma nativa.</p></div>
+      <div class="card pri" style="margin-bottom:14px"><span class="tag">Lo que usamos</span><h3>VM con Ubuntu Server en VirtualBox</h3><p>Un servidor Linux de verdad, sin interfaz gráfica, al que entrás por SSH desde Windows. Es lo mismo que una VM en la nube (IaaS), pero en tu PC.</p></div>
+      <div class="card"><span class="tag acc">Guía</span><p>Seguí la <b>práctica paso a paso</b> (<code>practica-vm-ubuntu.html</code>): VirtualBox, instalación de Ubuntu, reenvío de puertos y el primer SSH.</p></div>
     </div>
     <div>
-<pre class="term"><span class="c"># En PowerShell como administrador</span>
-<span class="p">PS&gt;</span> wsl --install -d Ubuntu
-<span class="c"># Reiniciar, crear usuario y contraseña</span>
+<pre class="term"><span class="c"># Desde PowerShell, en Windows</span>
+<span class="p">PS&gt;</span> ssh -p 2222 devops@127.0.0.1
 
-<span class="c"># Ya dentro de Ubuntu:</span>
+<span class="c"># Ya dentro del servidor:</span>
 <span class="p">$</span> sudo apt update &amp;&amp; sudo apt upgrade -y
-<span class="p">$</span> sudo apt install -y curl git nodejs npm tree
+<span class="p">$</span> sudo apt install -y curl git nodejs npm tree htop
 <span class="p">$</span> node -v</pre>
+      <p class="small" style="margin-top:12px">Desde ahora, todos los comandos con <code>$</code> se ejecutan <b>dentro de la VM</b>, por SSH.</p>
     </div>
   </div>
 </section>

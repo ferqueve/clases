@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taller · ¿Dónde vive nuestro bot? SaaS, IaaS y PaaS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --vio:#6b4fb3; --vio-soft:#efeaf8;
+  --ok:#1f9d55; --ok-soft:#e9f7ef; --bad:#d64545; --bad-soft:#fdecec;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.6}
+.layout{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:26px 18px}
+.brand{font-weight:800;color:var(--pri);font-size:15px}.brand span{color:var(--acc)}
+.sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+nav a:hover{background:var(--pri-soft)}
+nav a .n{flex:none;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--pri-soft);color:var(--pri)}
+nav a .t{margin-left:auto;font-size:11px;color:var(--muted);font-weight:700}
+.timer{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.timer .big{font-family:var(--mono);font-size:30px;font-weight:700;color:var(--pri)}
+.timer.alarm .big{color:var(--bad)}
+.timer button{font:600 12px Inter;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:4px 8px;cursor:pointer;margin:2px}
+.timer button:hover{border-color:var(--pri);color:var(--pri)}
+main{padding:36px 52px 90px;max-width:1100px}
+.hero{background:radial-gradient(800px 300px at 90% 0%,var(--pri-soft),transparent),radial-gradient(600px 300px at 0% 100%,var(--acc-soft),transparent),var(--card);border:1px solid var(--line);border-radius:18px;padding:34px 38px;margin-bottom:24px}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:8px}
+h1{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.hl{color:var(--pri)}
+.lead{font-size:18px;color:var(--muted);margin-top:12px;max-width:820px}
+section.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 32px;margin-bottom:22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.04)}
+.shead{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.shead .n{flex:none;width:44px;height:44px;border-radius:12px;color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.n.c0{background:var(--muted)}.n.c1{background:var(--vio)}.n.c2{background:var(--acc)}.n.c3{background:var(--pri)}.n.c4{background:var(--ok)}
+h2{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.time{font-size:12px;font-weight:700;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 10px;margin-left:auto;white-space:nowrap;cursor:pointer}
+.time:hover{border-color:var(--pri);color:var(--pri)}
+h3{font-size:18px;margin:20px 0 8px}
+p{margin:8px 0}
+code{font-family:var(--mono);font-size:.86em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--card)}
+.card h4{font-size:16px;margin-bottom:4px}
+.card p{font-size:15px;margin:4px 0}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--pri-soft);color:var(--pri);margin-bottom:6px;letter-spacing:.03em}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}.tag.vio{background:var(--vio-soft);color:var(--vio)}
+.case{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.case .card{border-top:4px solid var(--pri)}
+.case .card b{display:block;font-size:22px;color:var(--pri);margin:2px 0}
+.note{border-left:4px solid var(--pri);background:var(--pri-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.warn{border-left:4px solid var(--acc);background:var(--acc-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.ask{border:2px dashed var(--vio);background:#fbf9ff;border-radius:12px;padding:14px 18px;margin:14px 0}
+.ask b:first-child{color:var(--vio)}
+label.f{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 4px}
+input[type=text],input[type=number],textarea,select{width:100%;font:500 15px Inter;color:var(--ink);border:2px solid var(--line);border-radius:9px;padding:8px 11px;background:#fff}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--pri)}
+textarea{min-height:80px;resize:vertical}
+table.w{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+table.w th{background:var(--pri-soft);color:var(--pri);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px;text-align:left}
+table.w td{padding:5px;border-bottom:1px solid var(--line);vertical-align:top}
+table.w td:first-child{font-weight:700;padding-left:8px;white-space:nowrap}
+table.w input,table.w select{padding:6px 8px;font-size:14px}
+.btn{display:inline-flex;gap:8px;align-items:center;border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 15px Inter;border-radius:10px;padding:9px 16px;cursor:pointer;margin:6px 6px 0 0}
+.btn:hover{background:var(--pri);color:#fff}
+.btn.acc{border-color:var(--acc);color:var(--acc)}.btn.acc:hover{background:var(--acc);color:#fff}
+.reveal{display:none;margin-top:14px;border:2px solid var(--ok);background:var(--ok-soft);border-radius:12px;padding:16px 20px}
+.reveal.on{display:block}
+.reveal h4{color:var(--ok);margin-bottom:6px}
+.reveal ul{margin:6px 0 6px 20px}
+.reveal li{margin:5px 0;font-size:15px}
+.reveal .date{font-size:12px;color:var(--muted)}
+select.okc{border-color:var(--ok);background:var(--ok-soft)}select.noc{border-color:var(--bad);background:var(--bad-soft)}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.out{background:var(--pri-soft);border-radius:14px;padding:18px 20px}
+.out .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #bfe0e4;font-size:15px}
+.out .row b{font-family:var(--mono)}
+.out .rec{margin-top:12px;font-size:17px;font-weight:800;color:var(--pri)}
+.out .rec small{display:block;font-weight:500;font-size:14px;color:var(--ink);margin-top:4px}
+.rambar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-top:12px;font-size:11px;font-weight:700;color:#fff}
+.rambar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.chk:hover{background:var(--pri-soft)}
+.chk input{margin-top:5px;width:17px;height:17px;accent-color:var(--acc)}
+.vote{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px}
+.vote button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:16px 10px;cursor:pointer;font:700 15px Inter;color:var(--ink)}
+.vote button:hover{border-color:var(--pri)}
+.vote button b{display:block;font-size:30px;color:var(--pri);font-family:var(--mono)}
+.roles .card{border-left:4px solid var(--acc)}
+.foot{font-size:12px;color:var(--muted);margin-top:10px}
+@media (max-width:950px){.layout{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:22px}.g2,.g3,.g4,.case,.calc,.vote{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="brand">Infra<span>&amp;</span>DevOps</div>
+  <div class="sub">Taller · ¿Dónde vive nuestro bot?</div>
+  <nav>
+    <a href="#caso"><span class="n" style="background:var(--muted);color:#fff">📋</span>El caso y los roles<span class="t">10′</span></a>
+    <a href="#e0"><span class="n" style="background:var(--muted);color:#fff">0</span>¿Quién hace qué?<span class="t">15′</span></a>
+    <a href="#e1"><span class="n" style="background:var(--vio);color:#fff">1</span>SaaS<span class="t">20′</span></a>
+    <a href="#e2"><span class="n" style="background:var(--acc);color:#fff">2</span>IaaS: el flavor<span class="t">35′</span></a>
+    <a href="#e3"><span class="n" style="background:var(--pri);color:#fff">3</span>PaaS gratuitas<span class="t">35′</span></a>
+    <a href="#e4"><span class="n" style="background:var(--ok);color:#fff">4</span>Plenario y voto<span class="t">20′</span></a>
+    <a href="#export"><span class="n">📤</span>Exportar informe</a>
+  </nav>
+  <div class="timer" id="timer">
+    <div class="small" style="font-size:12px;color:var(--muted);font-weight:700">⏱️ CRONÓMETRO</div>
+    <div class="big" id="tdisp">00:00</div>
+    <button onclick="tSet(5)">5′</button><button onclick="tSet(10)">10′</button><button onclick="tSet(20)">20′</button><button onclick="tSet(35)">35′</button><br>
+    <button onclick="tToggle()" id="tbtn">▶ Iniciar</button><button onclick="tSet(0)">↺</button>
+  </div>
+  <p class="foot">Tus respuestas se guardan en este navegador. Al final, exportá el informe.</p>
+</aside>
+
+<main>
+<div class="hero">
+  <div class="kicker">Taller en grupos · 2 h 15 min · ustedes investigan, ustedes deciden</div>
+  <h1>¿Dónde <span class="hl">vive</span> nuestro bot?</h1>
+  <p class="lead">Un cliente real nos pide un bot de WhatsApp. Antes de escribir una línea de código hay que decidir <b>dónde va a correr</b>. Van a investigar en línea las tres opciones, hacer números y defender una decisión frente al resto de la clase.</p>
+</div>
+
+<!-- CASO -->
+<section class="st" id="caso">
+  <div class="shead"><div class="n c0">📋</div><h2>El caso</h2><span class="time" onclick="tSet(10)">10 min</span></div>
+  <p>Un comercio de la zona quiere un bot de WhatsApp para que sus clientes hagan pedidos y consultas.</p>
+  <div class="case">
+    <div class="card"><span class="tag">Cliente</span><b>1</b><p>Un solo comercio. No es una plataforma para muchos negocios.</p></div>
+    <div class="card"><span class="tag">Usuarios fijos</span><b>10–20</b><p>Clientes que piden todas las semanas.</p></div>
+    <div class="card"><span class="tag">Eventuales</span><b>10–20 más</b><p>Gente que escribe de vez en cuando o en fechas especiales.</p></div>
+    <div class="card"><span class="tag acc">Presupuesto</span><b>USD 0</b><p>Al principio, gratis. Después, el cliente decide si invierte.</p></div>
+  </div>
+  <div class="warn">📌 <b>Decisión del curso:</b> el proyecto se despliega en <b>PaaS</b>. El objetivo del taller es que <b>entiendan por qué</b>: qué perderíamos y qué ganaríamos con las otras opciones, y cómo dejar prevista la escalabilidad si el negocio crece.</div>
+
+  <h3>Roles del grupo (3 o 4 personas)</h3>
+  <div class="grid g4 roles">
+    <div class="card"><span class="tag acc">🔍 Investigador/a SaaS</span><p>Lidera la estación 1.</p></div>
+    <div class="card"><span class="tag acc">🧮 Investigador/a IaaS</span><p>Lidera la estación 2 y hace los números.</p></div>
+    <div class="card"><span class="tag acc">🚀 Investigador/a PaaS</span><p>Lidera la estación 3.</p></div>
+    <div class="card"><span class="tag acc">😈 Abogado/a del diablo</span><p>Busca la trampa en cada "gratis" y presenta en el plenario.</p></div>
+  </div>
+  <label class="f">Grupo (integrantes)</label>
+  <input type="text" data-k="grupo" placeholder="Ej: Ana Pérez, Juan Gómez, Sofía Díaz">
+</section>
+
+<!-- E0 -->
+<section class="st" id="e0">
+  <div class="shead"><div class="n c0">0</div><h2>Calentamiento: ¿quién hace qué?</h2><span class="time" onclick="tSet(15)">15 min</span></div>
+  <p>Sin buscar en internet. Completen la matriz de responsabilidades, después comparen.</p>
+  <table class="w" id="matrix">
+    <tr><th>Tarea</th><th>SaaS</th><th>IaaS</th><th>PaaS</th></tr>
+  </table>
+  <button class="btn" onclick="checkMatrix()">✓ Comparar con la respuesta</button>
+  <div class="ask"><b>Para discutir en el grupo:</b> ¿en qué fila están más seguros? ¿En cuál dudaron? ¿Hay alguna tarea que, en cualquier modelo, sea <b>siempre</b> de ustedes?</div>
+</section>
+
+<!-- E1 SAAS -->
+<section class="st" id="e1">
+  <div class="shead"><div class="n c1">1</div><h2>SaaS: ¿y si ya existe?</h2><span class="time" onclick="tSet(20)">20 min</span></div>
+  <p>Antes de programar algo, un buen profesional se pregunta: <b>¿esto ya existe como servicio?</b> Busquen en línea plataformas que permitan armar un bot de WhatsApp <b>sin programar</b>.</p>
+  <div class="note">🔎 <b>Búsquedas sugeridas:</b> "chatbot WhatsApp sin código", "plataforma bot WhatsApp Business precios", "WhatsApp Business respuestas automáticas". No se olviden de la propia app <b>WhatsApp Business</b>, que es gratuita: ¿qué puede hacer sola?</div>
+  <table class="w">
+    <tr><th></th><th>Nombre y URL</th><th>Costo mensual / por conversación</th><th>¿Qué NO podés controlar?</th></tr>
+    <tr><td>SaaS 1</td><td><input type="text" data-k="saas1n"></td><td><input type="text" data-k="saas1c"></td><td><input type="text" data-k="saas1x"></td></tr>
+    <tr><td>SaaS 2</td><td><input type="text" data-k="saas2n"></td><td><input type="text" data-k="saas2c"></td><td><input type="text" data-k="saas2x"></td></tr>
+    <tr><td>WhatsApp Business</td><td><input type="text" data-k="saas3n" value="App WhatsApp Business (gratis)"></td><td><input type="text" data-k="saas3c"></td><td><input type="text" data-k="saas3x"></td></tr>
+  </table>
+  <h3>Pros y contras para nuestro cliente</h3>
+  <div class="grid g2">
+    <div><p><b>Marquen lo que aplica a un SaaS:</b></p>
+      <label class="chk"><input type="checkbox" data-k="sp1"><span>Se pone en marcha en horas, sin programar</span></label>
+      <label class="chk"><input type="checkbox" data-k="sp2"><span>No hay servidores que mantener</span></label>
+      <label class="chk"><input type="checkbox" data-k="sp3"><span>La lógica del negocio se puede programar a medida sin límites</span></label>
+      <label class="chk"><input type="checkbox" data-k="sp4"><span>El costo suele crecer con cada conversación o contacto</span></label>
+      <label class="chk"><input type="checkbox" data-k="sp5"><span>Los datos de los clientes quedan en la plataforma del proveedor</span></label>
+      <label class="chk"><input type="checkbox" data-k="sp6"><span>Cambiar de proveedor después es fácil y sin costo</span></label>
+      <button class="btn" onclick="checkSaas()">✓ Revisar</button></div>
+    <div>
+      <label class="f">¿Por qué NO elegimos SaaS para este proyecto? (3–5 líneas)</label>
+      <textarea data-k="saasNo" placeholder="Pensá en: lógica a medida, integración, datos, dependencia del proveedor, costo a futuro… y en el objetivo del curso."></textarea>
+      <div class="ask"><b>😈 Abogado/a del diablo:</b> ¿hay algún caso en que, para <i>este</i> cliente real, un SaaS sea la mejor opción? Escríbanlo también, porque la respuesta honesta a veces es "sí".</div>
+      <textarea data-k="saasSi" placeholder="Sería mejor un SaaS si…"></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- E2 IAAS -->
+<section class="st" id="e2">
+  <div class="shead"><div class="n c2">2</div><h2>IaaS: ¿qué flavor necesitamos?</h2><span class="time" onclick="tSet(35)">35 min</span></div>
+  <p>En IaaS alquilás una VM. Cada proveedor ofrece tamaños predefinidos de CPU y RAM, que se llaman <b>flavors</b>, <i>tipos de instancia</i> o <i>shapes</i>. Si elegís uno demasiado chico, se cae. Si elegís uno demasiado grande, pagás de más. Primero hagan los números.</p>
+
+  <h3>Parte A · Dimensionamiento (10 min)</h3>
+  <div class="calc">
+    <div>
+      <div class="grid g2">
+        <div><label class="f">Clientes fijos</label><input type="number" data-k="cf" value="20" min="0"></div>
+        <div><label class="f">Mensajes por día de cada fijo</label><input type="number" data-k="mf" value="6" min="0"></div>
+        <div><label class="f">Clientes eventuales</label><input type="number" data-k="ce" value="20" min="0"></div>
+        <div><label class="f">Mensajes por día de cada eventual</label><input type="number" data-k="me" value="2" min="0"></div>
+        <div><label class="f">% del tráfico en la hora pico</label><input type="number" data-k="pico" value="40" min="1" max="100"></div>
+        <div><label class="f">Crecimiento a prever (multiplicador)</label><input type="number" data-k="crec" value="5" min="1"></div>
+      </div>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="bdvm" checked><span>La base de datos corre <b>en la misma VM</b> que el bot</span></label>
+    </div>
+    <div class="out" id="out"></div>
+  </div>
+  <div class="ask"><b>Para discutir:</b> ¿el cuello de botella es la CPU o la RAM? ¿Qué pasa con los números si el cliente crece 5 veces? ¿Y 50 veces?</div>
+
+  <h3>Parte B · Investiguen flavors reales (20 min)</h3>
+  <p>Busquen en las páginas oficiales de precios <b>el tipo de instancia más chico que cumpla con la RAM que calcularon</b>. Elijan la región más cercana a Uruguay que exista para cada uno.</p>
+  <table class="w">
+    <tr><th>Proveedor</th><th>Flavor / tipo</th><th>vCPU</th><th>RAM</th><th>USD/mes</th><th>¿Gratis? ¿Cómo y cuánto tiempo?</th><th>Región</th></tr>
+    <tr><td>AWS</td><td><input type="text" data-k="i1f" placeholder="ej. t4g.small"></td><td><input type="text" data-k="i1c"></td><td><input type="text" data-k="i1r"></td><td><input type="text" data-k="i1p"></td><td><input type="text" data-k="i1g"></td><td><input type="text" data-k="i1z"></td></tr>
+    <tr><td>Google Cloud</td><td><input type="text" data-k="i2f" placeholder="ej. e2-micro"></td><td><input type="text" data-k="i2c"></td><td><input type="text" data-k="i2r"></td><td><input type="text" data-k="i2p"></td><td><input type="text" data-k="i2g"></td><td><input type="text" data-k="i2z"></td></tr>
+    <tr><td>Azure</td><td><input type="text" data-k="i3f" placeholder="ej. B1s"></td><td><input type="text" data-k="i3c"></td><td><input type="text" data-k="i3r"></td><td><input type="text" data-k="i3p"></td><td><input type="text" data-k="i3g"></td><td><input type="text" data-k="i3z"></td></tr>
+    <tr><td>Oracle Cloud</td><td><input type="text" data-k="i4f" placeholder="ej. VM.Standard.A1.Flex"></td><td><input type="text" data-k="i4c"></td><td><input type="text" data-k="i4r"></td><td><input type="text" data-k="i4p"></td><td><input type="text" data-k="i4g"></td><td><input type="text" data-k="i4z"></td></tr>
+    <tr><td>DigitalOcean</td><td><input type="text" data-k="i5f" placeholder="ej. Basic 1 GB"></td><td><input type="text" data-k="i5c"></td><td><input type="text" data-k="i5r"></td><td><input type="text" data-k="i5p"></td><td><input type="text" data-k="i5g"></td><td><input type="text" data-k="i5z"></td></tr>
+  </table>
+  <button class="btn acc" onclick="reveal('rv-iaas')">🔓 Notas del docente sobre los planes gratuitos</button>
+  <div class="reveal" id="rv-iaas">
+    <h4>Lo que encontró el docente <span class="date">(verificado el 1/12/2026: ¡vuelvan a verificar!)</span></h4>
+    <ul>
+      <li><b>AWS:</b> desde julio de 2025 ya no hay "12 meses gratis". Las cuentas nuevas reciben créditos: USD 100 al registrarse y hasta USD 100 más por completar actividades. El plan gratuito termina a los 6 meses o cuando se acaban los créditos, lo que pase primero, y ahí <b>la cuenta se cierra</b> si no pasás a pago. Pide tarjeta.</li>
+      <li><b>Google Cloud:</b> incluye <b>1 instancia e2-micro por mes</b> "siempre gratis" (solo en algunas regiones de EE. UU.) y USD 300 de crédito por 90 días para cuentas nuevas. Pide tarjeta.</li>
+      <li><b>Oracle Cloud:</b> tiene el "Always Free" más grande, pero <b>en 2026 lo redujo a la mitad</b>: las instancias Arm (Ampere A1) pasaron a 2 OCPU y 12 GB en total. Además da 2 VMs AMD chicas (1/8 OCPU, 1 GB). Ojo: en muchas regiones es difícil conseguir capacidad para crear la instancia Arm.</li>
+      <li><b>Moraleja:</b> "gratis" en IaaS casi siempre significa <b>gratis por un tiempo, con tarjeta y con letra chica</b>. Los planes cambian sin aviso, como le pasó a Oracle.</li>
+    </ul>
+  </div>
+
+  <h3>Parte C · La decisión (5 min)</h3>
+  <div class="grid g2">
+    <div><label class="f">Flavor para arrancar GRATIS (proveedor + tipo)</label><input type="text" data-k="iaasFree">
+      <label class="f">Flavor recomendado cuando el cliente pague</label><input type="text" data-k="iaasPaid">
+      <label class="f">¿Por qué ese tamaño?</label><textarea data-k="iaasWhy"></textarea></div>
+    <div><p><b>Si eligiéramos IaaS, ¿qué quedaría a cargo de ustedes?</b> Marquen todo lo que aplique:</p>
+      <label class="chk"><input type="checkbox" data-k="it1"><span>Instalar y actualizar Ubuntu (parches de seguridad)</span></label>
+      <label class="chk"><input type="checkbox" data-k="it2"><span>Configurar el firewall y SSH</span></label>
+      <label class="chk"><input type="checkbox" data-k="it3"><span>Instalar Node y mantenerlo actualizado</span></label>
+      <label class="chk"><input type="checkbox" data-k="it4"><span>Certificado HTTPS (que WhatsApp exige)</span></label>
+      <label class="chk"><input type="checkbox" data-k="it5"><span>Backups de la base de datos</span></label>
+      <label class="chk"><input type="checkbox" data-k="it6"><span>Reiniciar el bot si se cae a las 3 AM</span></label>
+      <label class="chk"><input type="checkbox" data-k="it7"><span>Monitorear disco, RAM y CPU</span></label>
+      <p class="foot" id="itcount"></p></div>
+  </div>
+</section>
+
+<!-- E3 PAAS -->
+<section class="st" id="e3">
+  <div class="shead"><div class="n c3">3</div><h2>PaaS: ¿qué hay gratis de verdad?</h2><span class="time" onclick="tSet(35)">35 min</span></div>
+  <p>Este es el modelo que vamos a usar. Investiguen en las páginas oficiales de cada plataforma (precios, documentación, FAQ). Sumen una plataforma más que encuentren ustedes.</p>
+  <div class="note">🔎 Pistas: busquen las palabras <b>free tier</b>, <b>free plan</b>, <b>trial</b>, <b>spin down</b>, <b>sleep</b>, <b>idle</b>, <b>credit card</b>, <b>persistent disk</b> o <b>volume</b>. Las trampas suelen estar en la FAQ, no en la portada.</div>
+  <table class="w" id="paas">
+    <tr><th>Plataforma</th><th>¿Plan gratis?</th><th>¿Pide tarjeta?</th><th>¿Se duerme sin tráfico?</th><th>¿Disco persistente gratis?</th><th>¿BD gratis?</th><th>Notas / límites</th></tr>
+  </table>
+  <button class="btn acc" onclick="reveal('rv-paas')">🔓 Notas del docente sobre PaaS gratuitas</button>
+  <div class="reveal" id="rv-paas">
+    <h4>Lo que encontró el docente <span class="date">(verificado el 1/12/2026: ¡vuelvan a verificar!)</span></h4>
+    <ul>
+      <li><b>Render:</b> tiene servicios web gratis, pero se apagan tras <b>15 minutos sin tráfico</b> y tardan alrededor de <b>1 minuto</b> en volver. El disco es efímero: lo que se escriba se pierde en cada redeploy, reinicio o apagado. También tiene Postgres gratis.</li>
+      <li><b>Railway:</b> las cuentas nuevas tienen un trial de 30 días con USD 5 de crédito. Después pasan al plan Free: USD 1 de uso por mes, <b>sin tarjeta</b>, y los servicios se duermen cuando no tienen actividad.</li>
+      <li><b>Koyeb:</b> 🚩 desde febrero de 2026, las organizaciones nuevas no tienen plan gratuito: deben suscribirse al plan Pro y piden tarjeta. Solo incluye gratis una base Postgres muy chica.</li>
+      <li><b>Fly.io:</b> 🚩 no tiene plan gratuito para cuentas nuevas. Solo un trial de 2 horas de máquina o 7 días, lo que ocurra primero.</li>
+      <li><b>Google Cloud Run</b> (contenedores sin servidor): 2 millones de requests por mes gratis, siempre. Requiere cuenta de Google Cloud con tarjeta.</li>
+      <li><b>Moraleja:</b> muchos artículos que circulan en internet están desactualizados. Si no está en la página oficial, no cuenta.</li>
+    </ul>
+  </div>
+  <h3>Preguntas que tienen que poder responder</h3>
+  <div class="grid g2">
+    <div><label class="f">1. Si la PaaS duerme el bot y un cliente escribe, ¿qué pasa? ¿Cómo lo resolverían?</label><textarea data-k="pq1"></textarea></div>
+    <div><label class="f">2. ¿Dónde guardarían los pedidos si el disco de la PaaS es efímero?</label><textarea data-k="pq2"></textarea></div>
+    <div><label class="f">3. ¿Cómo dejarían <b>prevista la escalabilidad</b> desde el día uno? (Pista: app sin estado, base de datos aparte, variables de entorno, subir de plan sin cambiar código…)</label><textarea data-k="pq3"></textarea></div>
+    <div><label class="f">4. Su elección de PaaS para el proyecto, y su plan B</label><input type="text" data-k="paasPick" placeholder="Elegimos… porque…"><input type="text" data-k="paasB" placeholder="Plan B: …" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- E4 -->
+<section class="st" id="e4">
+  <div class="shead"><div class="n c4">4</div><h2>Plenario: defiendan su decisión</h2><span class="time" onclick="tSet(20)">20 min</span></div>
+  <p>Cada grupo tiene <b>3 minutos</b>: el abogado/a del diablo presenta qué eligieron, la trampa más grande que encontraron en un "gratis" y cómo prevén el crecimiento. Después, votación a mano alzada. El docente carga los votos.</p>
+  <h3>Si el cliente <i>mañana</i> tuviera USD 10 por mes, ¿qué elegirían?</h3>
+  <div class="vote" id="vote">
+    <button data-v="saas"><b>0</b>SaaS de bots</button>
+    <button data-v="iaas"><b>0</b>VM en IaaS</button>
+    <button data-v="paas"><b>0</b>PaaS</button>
+    <button data-v="onprem"><b>0</b>Una PC en el local</button>
+  </div>
+  <button class="btn" style="margin-top:12px" onclick="resetVotes()">↺ Reiniciar votos</button>
+  <div class="ask"><b>Cierre:</b> los tres modelos son válidos. Lo que cambia es <b>quién se hace cargo de qué</b> y <b>cuánto cuesta de verdad</b>, en plata y en horas de trabajo. Para nuestro proyecto elegimos PaaS porque el cliente no tiene quién mantenga un servidor y la lógica es a medida… pero ahora pueden explicarlo con datos.</div>
+</section>
+
+<!-- EXPORT -->
+<section class="st" id="export">
+  <div class="shead"><div class="n" style="background:var(--ink)">📤</div><h2>Exportar el informe del grupo</h2></div>
+  <p>Este botón arma un <b>Markdown</b> con todo lo que completaron. Péguenlo como <code>README.md</code> en un repo de GitHub del grupo y entreguen el link.</p>
+  <button class="btn" onclick="exportMd()">📋 Copiar informe en Markdown</button>
+  <button class="btn acc" onclick="downloadMd()">⬇️ Descargar README.md</button>
+  <button class="btn" style="border-color:var(--bad);color:var(--bad)" onclick="clearAll()">🗑️ Borrar todas las respuestas</button>
+</section>
+</main>
+</div>
+
+<script>
+const KEY='taller-modelos-v1';
+let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* matriz de responsabilidades */
+const tareas=[
+ ['Escribir la lógica del bot','Proveedor','Vos','Vos'],
+ ['Actualizar el sistema operativo','Proveedor','Vos','Proveedor'],
+ ['Instalar y actualizar Node.js','Proveedor','Vos','Proveedor'],
+ ['Hardware y red del data center','Proveedor','Proveedor','Proveedor'],
+ ['Certificado HTTPS','Proveedor','Vos','Proveedor'],
+ ['Escalar cuando crece la demanda','Proveedor','Vos','Compartido'],
+ ['Proteger las contraseñas y los datos de los clientes','Compartido','Compartido','Compartido']
+];
+const mt=document.getElementById('matrix');
+tareas.forEach((t,i)=>mt.insertAdjacentHTML('beforeend',`<tr><td>${t[0]}</td>${[0,1,2].map(j=>`<td><select data-k="m${i}_${j}"><option value="">—</option><option>Vos</option><option>Proveedor</option><option>Compartido</option></select></td>`).join('')}</tr>`));
+function checkMatrix(){
+  let ok=0,tot=0;
+  tareas.forEach((t,i)=>[0,1,2].forEach(j=>{const s=document.querySelector(`[data-k="m${i}_${j}"]`);tot++;const g=s.value===t[j+1];if(g)ok++;s.classList.toggle('okc',g);s.classList.toggle('noc',!g);}));
+  Swal.fire({icon:ok>=tot-3?'success':'info',title:`${ok} de ${tot}`,html:'<p style="font-size:15px">Las celdas en rojo son para discutir. Ojo con "Escalar" en PaaS: la plataforma lo hace posible, pero <b>vos decidís</b> el plan y la cantidad de instancias. Y la seguridad de los datos <b>siempre</b> es compartida.</p>',confirmButtonColor:'#0f6b78'});
+}
+
+/* saas */
+function checkSaas(){
+  const key={sp1:true,sp2:true,sp3:false,sp4:true,sp5:true,sp6:false};let ok=0;
+  Object.entries(key).forEach(([k,v])=>{if(!!S[k]===v)ok++});
+  Swal.fire({icon:ok===6?'success':'info',title:`${ok} de 6 bien`,html:'<p style="font-size:15px">Un SaaS es rápido y no requiere mantenimiento, pero <b>limita la lógica a medida</b>, sus costos suelen crecer por conversación, los datos quedan en la plataforma y <b>migrar después cuesta</b> (lock-in).</p>',confirmButtonColor:'#0f6b78'});
+}
+
+/* paas tabla */
+const paas=['Render','Railway','Koyeb','Fly.io','Google Cloud Run','(otra que encuentren)'];
+const pt=document.getElementById('paas');
+const sel=(k,o)=>`<select data-k="${k}"><option value="">—</option>${o.map(x=>`<option>${x}</option>`).join('')}</select>`;
+paas.forEach((p,i)=>pt.insertAdjacentHTML('beforeend',`<tr><td style="width:150px">${i===5?`<input type="text" data-k="p5name" placeholder="${p}">`:p}</td>
+<td>${sel(`p${i}a`,['Sí','Trial','No'])}</td><td>${sel(`p${i}b`,['Sí','No'])}</td><td>${sel(`p${i}c`,['Sí','No'])}</td><td>${sel(`p${i}d`,['Sí','No'])}</td><td>${sel(`p${i}e`,['Sí','No'])}</td><td><input type="text" data-k="p${i}n"></td></tr>`));
+
+/* bind inputs */
+document.querySelectorAll('[data-k]').forEach(el=>{
+  const k=el.dataset.k;
+  if(S[k]!==undefined){el.type==='checkbox'?el.checked=S[k]:el.value=S[k]}
+  else if(el.type==='checkbox'){S[k]=el.checked}else if(el.value){S[k]=el.value}
+  el.addEventListener('input',()=>{S[k]=el.type==='checkbox'?el.checked:el.value;save();calc();itCount()});
+});
+save();
+
+/* calculadora */
+function calc(){
+  const n=k=>Math.max(0,+S[k]||0);
+  const diario=n('cf')*n('mf')+n('ce')*n('me');
+  const reqDia=diario*2; // webhook entrante + llamada a la API de WhatsApp
+  const picoH=reqDia*n('pico')/100;
+  const rps=picoH/3600;
+  const crec=Math.max(1,n('crec'));
+  const rpsC=rps*crec;
+  const so=350,bot=150,bd=S.bdvm?250:0;
+  const sub=so+bot+bd,marg=Math.round(sub*0.3),tot=sub+marg;
+  let rec,why;
+  if(tot<=1000){rec='1 vCPU compartida · 1 GB RAM';why='Un flavor "micro". Con 2 GB tenés margen para crecer sin migrar.'}
+  else if(tot<=2000){rec='1–2 vCPU · 2 GB RAM';why='Un flavor "small". La RAM es la que manda.'}
+  else{rec='2 vCPU · 4 GB RAM';why='Separar la base de datos en un servicio administrado podría salir más barato.'}
+  const w=x=>(x/2048*100)+'%';
+  document.getElementById('out').innerHTML=`
+   <div class="row"><span>Mensajes por día</span><b>${diario.toLocaleString('es')}</b></div>
+   <div class="row"><span>Requests HTTP por día (≈2 por mensaje)</span><b>${reqDia.toLocaleString('es')}</b></div>
+   <div class="row"><span>Requests en la hora pico</span><b>${Math.round(picoH).toLocaleString('es')}</b></div>
+   <div class="row"><span>Requests por segundo en el pico</span><b>${rps.toFixed(3)}</b></div>
+   <div class="row"><span>…con crecimiento ×${crec}</span><b>${rpsC.toFixed(3)} req/s</b></div>
+   <div class="row"><span>RAM estimada (SO + bot${bd?' + BD':''} + 30% margen)</span><b>${tot} MB</b></div>
+   <div class="rambar"><div style="width:${w(so)};background:#5b6578">SO</div><div style="width:${w(bot)};background:var(--pri)">bot</div>${bd?`<div style="width:${w(bd)};background:var(--acc)">BD</div>`:''}<div style="width:${w(marg)};background:#b3bac6">margen</div></div>
+   <div class="rec">→ ${rec}<small>${why} Una sola vCPU atiende cientos de requests por segundo para un bot así: estamos ${rpsC<1?'<b>muy</b> lejos':'lejos'} del límite.</small></div>`;
+}
+calc();
+function itCount(){const c=['it1','it2','it3','it4','it5','it6','it7'].filter(k=>S[k]).length;document.getElementById('itcount').innerHTML=c?`Marcaron <b>${c}</b> tareas. En PaaS, casi todas las hace la plataforma. Esas horas también cuestan plata.`:''}
+itCount();
+
+/* reveal */
+function reveal(id){
+  Swal.fire({title:'¿Ya investigaron?',text:'Las notas sirven para comparar con lo que encontraron ustedes, no para reemplazar la búsqueda.',icon:'question',showCancelButton:true,confirmButtonText:'Sí, mostrar',cancelButtonText:'Todavía no',confirmButtonColor:'#0f6b78'}).then(r=>{if(r.isConfirmed)document.getElementById(id).classList.add('on')});
+}
+
+/* votación */
+let V={saas:0,iaas:0,paas:0,onprem:0};try{V=JSON.parse(localStorage.getItem(KEY+'-v'))||V}catch(e){}
+function drawV(){document.querySelectorAll('#vote button').forEach(b=>b.querySelector('b').textContent=V[b.dataset.v])}
+document.querySelectorAll('#vote button').forEach(b=>b.onclick=()=>{V[b.dataset.v]++;try{localStorage.setItem(KEY+'-v',JSON.stringify(V))}catch(e){}drawV()});
+function resetVotes(){V={saas:0,iaas:0,paas:0,onprem:0};try{localStorage.setItem(KEY+'-v',JSON.stringify(V))}catch(e){}drawV()}
+drawV();
+
+/* cronómetro */
+let tLeft=0,tRun=null;
+function tShow(){const m=Math.floor(tLeft/60),s=tLeft%60;document.getElementById('tdisp').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;document.getElementById('timer').classList.toggle('alarm',tLeft>0&&tLeft<=60)}
+function tSet(min){clearInterval(tRun);tRun=null;tLeft=min*60;document.getElementById('tbtn').textContent='▶ Iniciar';tShow()}
+function tToggle(){
+  if(tRun){clearInterval(tRun);tRun=null;document.getElementById('tbtn').textContent='▶ Seguir';return}
+  if(tLeft<=0)return;
+  document.getElementById('tbtn').textContent='⏸ Pausa';
+  tRun=setInterval(()=>{tLeft--;tShow();if(tLeft<=0){clearInterval(tRun);tRun=null;document.getElementById('tbtn').textContent='▶ Iniciar';Swal.fire({icon:'info',title:'⏰ ¡Tiempo!',text:'Terminen la idea y pasen a la siguiente estación.',confirmButtonColor:'#0f6b78'})}},1000);
+}
+
+/* exportar */
+function md(){
+  const g=k=>(S[k]||'').toString().trim()||'_(sin completar)_';
+  const yn=k=>S[k]?'x':' ';
+  let t=`# ¿Dónde vive nuestro bot? · Informe del taller\n\n**Grupo:** ${g('grupo')}\n\n`;
+  t+=`## 0. Matriz de responsabilidades\n\n| Tarea | SaaS | IaaS | PaaS |\n|---|---|---|---|\n`;
+  tareas.forEach((x,i)=>t+=`| ${x[0]} | ${S[`m${i}_0`]||'—'} | ${S[`m${i}_1`]||'—'} | ${S[`m${i}_2`]||'—'} |\n`);
+  t+=`\n## 1. SaaS\n\n| | Nombre | Costo | Qué no controlamos |\n|---|---|---|---|\n`;
+  [1,2,3].forEach(i=>t+=`| SaaS ${i} | ${g(`saas${i}n`)} | ${g(`saas${i}c`)} | ${g(`saas${i}x`)} |\n`);
+  t+=`\n**Por qué no SaaS para este proyecto:** ${g('saasNo')}\n\n**Cuándo sí sería mejor un SaaS:** ${g('saasSi')}\n\n`;
+  t+=`## 2. IaaS\n\n**Supuestos:** ${S.cf||0} fijos × ${S.mf||0} msj/día + ${S.ce||0} eventuales × ${S.me||0} msj/día · ${S.pico||0}% en hora pico · crecimiento ×${S.crec||1} · BD en la VM: ${S.bdvm?'sí':'no'}\n\n`;
+  t+=`| Proveedor | Flavor | vCPU | RAM | USD/mes | Gratis | Región |\n|---|---|---|---|---|---|---|\n`;
+  ['AWS','Google Cloud','Azure','Oracle Cloud','DigitalOcean'].forEach((p,i)=>{const j=i+1;t+=`| ${p} | ${g(`i${j}f`)} | ${g(`i${j}c`)} | ${g(`i${j}r`)} | ${g(`i${j}p`)} | ${g(`i${j}g`)} | ${g(`i${j}z`)} |\n`});
+  t+=`\n- **Flavor para arrancar gratis:** ${g('iaasFree')}\n- **Flavor recomendado con presupuesto:** ${g('iaasPaid')}\n- **Justificación:** ${g('iaasWhy')}\n\n**Tareas que quedarían a nuestro cargo en IaaS:**\n`;
+  ['Instalar y actualizar Ubuntu','Firewall y SSH','Instalar y actualizar Node','Certificado HTTPS','Backups de la BD','Reiniciar el bot si se cae','Monitorear recursos'].forEach((x,i)=>t+=`- [${yn('it'+(i+1))}] ${x}\n`);
+  t+=`\n## 3. PaaS gratuitas\n\n| Plataforma | ¿Plan gratis? | ¿Tarjeta? | ¿Se duerme? | ¿Disco persistente? | ¿BD gratis? | Notas |\n|---|---|---|---|---|---|---|\n`;
+  paas.forEach((p,i)=>t+=`| ${i===5?g('p5name'):p} | ${S[`p${i}a`]||'—'} | ${S[`p${i}b`]||'—'} | ${S[`p${i}c`]||'—'} | ${S[`p${i}d`]||'—'} | ${S[`p${i}e`]||'—'} | ${(S[`p${i}n`]||'').trim()} |\n`);
+  t+=`\n1. **Si la PaaS duerme el bot:** ${g('pq1')}\n2. **Dónde guardamos los pedidos:** ${g('pq2')}\n3. **Cómo prevemos la escalabilidad:** ${g('pq3')}\n\n**Elección de PaaS:** ${g('paasPick')}  \n**Plan B:** ${g('paasB')}\n\n## Fuentes\n\n| Dato | URL oficial | Fecha de consulta |\n|---|---|---|\n| | | |\n`;
+  return t;
+}
+function exportMd(){navigator.clipboard.writeText(md()).then(()=>Swal.fire({icon:'success',title:'Copiado',text:'Pegalo como README.md en el repo del grupo y completá la tabla de fuentes.',confirmButtonColor:'#0f6b78'}))}
+function downloadMd(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md()],{type:'text/markdown'}));a.download='README.md';a.click()}
+function clearAll(){Swal.fire({title:'¿Borrar todo?',text:'Se pierden todas las respuestas guardadas en este navegador.',icon:'warning',showCancelButton:true,confirmButtonText:'Sí, borrar',cancelButtonText:'Cancelar',confirmButtonColor:'#d64545'}).then(r=>{if(r.isConfirmed){S={};save();location.reload()}})}
+</script>
+</body>
+</html>
