@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 3 · Linux para operaciones II: SSH, systemd y firewall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Clase 3 de 15</div>
+  <h1>Linux para operaciones II:<br>que <span class="hl">pulso</span> sobreviva sola</h1>
+  <p class="lead" style="margin-top:18px">SSH con claves, redes desde la terminal, systemd y firewall. Al final de la noche, reiniciás el servidor y la app vuelve sola.</p>
+  <div class="meta">
+    <div class="pill">📅 <b>Jueves 3/12</b></div>
+    <div class="pill">🕕 <b>18:15 – 22:30</b></div>
+    <div class="pill">🖥️ Trabajamos en la <b>VM devops-server</b></div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <div class="kicker">Hoy</div>
+  <h2>Agenda de la <span class="hl">noche</span></h2>
+  <div class="agenda">
+    <div class="row"><div class="h">18:15 – 18:35</div><p>Repaso y 💬 debate: ¿cuánto tiempo caído es aceptable?</p></div>
+    <div class="row"><div class="h">18:35 – 19:25</div><p>SSH con claves · 🤔 dilema: "pasame tu clave privada"</p></div>
+    <div class="row"><div class="h">19:25 – 20:00</div><p>Redes desde la terminal · el caso Caliope: NAT frente a puente</p></div>
+    <div class="row break"><div class="h">20:00 – 20:15</div><p>☕ Corte</p></div>
+    <div class="row"><div class="h">20:15 – 21:05</div><p>systemd y journalctl · ⚖️ debate: always frente a on-failure</p></div>
+    <div class="row"><div class="h">21:05 – 21:25</div><p>Firewall con ufw · 😈 abogado del diablo</p></div>
+    <div class="row"><div class="h">21:25 – 22:15</div><p>Práctico: servidor endurecido + la prueba del reinicio</p></div>
+    <div class="row"><div class="h">22:15 – 22:30</div><p>🧱 Muro de aportes y cierre</p></div>
+  </div>
+</section>
+
+<!-- 3 REPASO / PROBLEMA -->
+<section class="slide">
+  <div class="kicker">El problema</div>
+  <h2><code>nohup</code> <span class="hl">no alcanza</span></h2>
+  <p class="lead" style="margin-bottom:20px">En la clase 2 dejamos a pulso corriendo con <code>nohup node app/server.js &amp;</code>. Hagamos tres preguntas incómodas:</p>
+  <div class="grid g3">
+    <div class="card acc"><span class="tag acc">Pregunta 1</span><h3>🔄 ¿Y si se reinicia el servidor?</h3><p>Un corte de luz o una actualización del kernel. Al volver, nadie levanta la app: queda caída hasta que alguien se dé cuenta.</p></div>
+    <div class="card acc"><span class="tag acc">Pregunta 2</span><h3>💥 ¿Y si la app se cae a las 3 AM?</h3><p>Un error no capturado, un <code>kill -9</code>, falta de memoria… El proceso muere y nadie lo vuelve a arrancar.</p></div>
+    <div class="card acc"><span class="tag acc">Pregunta 3</span><h3>🔐 ¿Quién puede entrar?</h3><p>Cualquiera que adivine la contraseña de <code>devops</code>. Y todos los puertos están abiertos.</p></div>
+  </div>
+  <div class="callout"><p>Hoy resolvemos las tres: <b>systemd</b> para las preguntas 1 y 2, y <b>SSH con claves + firewall</b> para la 3.</p></div>
+</section>
+
+<!-- DEBATE 1 -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 8 minutos</div>
+  <div class="debate">
+    <div class="prompt">El bot de la pizzería se cae un viernes a las 21:00. <span class="hl">¿Cuánto tiempo caído es aceptable?</span></div>
+    <div class="dyn"><span class="t">⏱️ 1′ pensar solos</span><span class="t">⏱️ 2′ en parejas</span><span>🗣️ puesta en común</span><span>✋ votación</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="caida">
+        <button>Unos segundos: tiene que volver solo</button>
+        <button>Hasta 15 minutos, alguien lo arregla</button>
+        <button>Un par de horas, no es tan grave</button>
+        <button>Hasta el lunes: es una pizzería, no un banco</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>¿Cuántos pedidos se pierden un viernes a la noche en una hora?</li>
+          <li>¿Quién se entera de que se cayó? ¿El dueño, un cliente enojado, ustedes?</li>
+          <li>¿Cuesta lo mismo tener el bot caído un martes a las 10 de la mañana?</li>
+          <li>¿Alguna vez les pasó algo así en un trabajo o con una app que usan?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>No hay una respuesta única: depende del <b>costo de estar caído</b> para ese negocio y ese horario.</li>
+          <li>Eso tiene nombre: <b>disponibilidad</b> o <b>SLA</b>. Un 99% mensual permite unas 7 horas caído por mes; un 99,9%, unos 43 minutos.</li>
+          <li>Si nadie tiene que estar mirando para que el bot vuelva, la respuesta es <b>automatizar</b>. Eso es systemd, y es lo que vemos hoy.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 SSH CLAVES -->
+<section class="slide">
+  <div class="kicker">SSH con claves</div>
+  <h2>Un <span class="hl">candado</span> y una <span class="hl">llave</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="keys">
+        <div class="kbox pub"><div class="ico">🔓</div><div><b>Clave pública</b> <code>id_ed25519.pub</code><p>Es el candado. Se puede copiar a todos los servidores donde quieras entrar. Si alguien la ve, no pasa nada.</p></div></div>
+        <div class="kbox priv"><div class="ico">🔑</div><div><b>Clave privada</b> <code>id_ed25519</code><p>Es la llave. <b>Nunca sale de tu PC</b>: no se manda por mail, no se sube a GitHub y no se comparte.</p></div></div>
+      </div>
+    </div>
+    <div>
+      <ul class="clean">
+        <li>El servidor guarda tu <b>clave pública</b> en <code>~/.ssh/authorized_keys</code>.</li>
+        <li>Cuando te conectás, el servidor te plantea un desafío que solo se puede resolver con la <b>clave privada</b>.</li>
+        <li>Tu PC lo resuelve <b>sin mandar la clave</b>: viaja la prueba de que la tenés, no la llave.</li>
+        <li>Así nadie puede adivinarla: no hay contraseña que probar.</li>
+      </ul>
+      <div class="callout"><p>Es lo mismo que vas a hacer con GitHub, con servidores en la nube y con los secretos de un pipeline de CI/CD.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 GENERAR -->
+<section class="slide">
+  <div class="kicker">Paso 1 · en Windows</div>
+  <h2>Generá tu par de <span class="hl">claves</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c"># PowerShell, en tu PC</span>
+<span class="p">PS&gt;</span> ssh-keygen -t ed25519 -C "tu-mail@ejemplo.com"
+<span class="o">Enter file in which to save the key (C:\Users\vos/.ssh/id_ed25519):</span>
+<span class="c"># Enter para aceptar la ruta</span>
+<span class="o">Enter passphrase (empty for no passphrase):</span>
+<span class="c"># una frase que proteja la llave (recomendado)</span>
+
+<span class="p">PS&gt;</span> ls $HOME\.ssh
+<span class="o">id_ed25519      ← privada 🔑 (no se toca)</span>
+<span class="o">id_ed25519.pub  ← pública 🔓</span>
+<span class="o">known_hosts</span></pre>
+    <div>
+      <ul class="clean">
+        <li><b>ed25519</b> es el algoritmo moderno recomendado: claves cortas, rápidas y seguras.</li>
+        <li><code>-C</code> es un comentario para reconocer la clave después. Suele ser tu mail o el nombre de tu PC.</li>
+        <li>La <b>passphrase</b> cifra la clave privada en tu disco. Si te roban la notebook, no alcanza con copiar el archivo.</li>
+        <li>Si ya tenés una clave <code>id_ed25519</code> (por ejemplo, de GitHub), <b>no la pises</b>: usá esa.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6 COPIAR -->
+<section class="slide">
+  <div class="kicker">Paso 2 · llevar el candado al servidor</div>
+  <h2>Copiá la clave <span class="hl">pública</span> a la VM</h2>
+<pre class="term"><span class="c"># PowerShell: lee tu clave pública y la agrega al final de authorized_keys en la VM</span>
+<span class="p">PS&gt;</span> type $HOME\.ssh\id_ed25519.pub | ssh -p 2222 devops@127.0.0.1 "mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys"
+<span class="c"># Te pide la contraseña por última vez</span>
+
+<span class="p">PS&gt;</span> ssh -p 2222 devops@127.0.0.1
+<span class="c"># Entra sin pedir contraseña (o pide la passphrase de TU clave, que no es lo mismo)</span></pre>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card"><h3>📂 <code>~/.ssh</code> → 700</h3><p>Solo el dueño puede entrar a la carpeta. Lo vimos en la clase 2.</p></div>
+    <div class="card"><h3>📄 <code>authorized_keys</code> → 600</h3><p>Solo el dueño lo lee y lo modifica.</p></div>
+    <div class="card acc"><h3>⚠️ Si los permisos son más abiertos…</h3><p>SSH <b>ignora la clave</b> por seguridad, y no siempre avisa por qué. Es un error clásico.</p></div>
+  </div>
+  <p class="small" style="margin-top:12px">En Linux y macOS existe <code>ssh-copy-id</code>, que hace todo esto en un solo comando. En Windows no viene, por eso armamos la versión "a mano".</p>
+</section>
+
+<!-- 7 CONFIG -->
+<section class="slide">
+  <div class="kicker">Paso 3 · comodidad</div>
+  <h2>Un <span class="hl">alias</span>: <code>ssh devops</code></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c"># PowerShell: agrega el alias al archivo config</span>
+<span class="p">PS&gt;</span> @"
+Host devops
+    HostName 127.0.0.1
+    Port 2222
+    User devops
+    IdentityFile ~/.ssh/id_ed25519
+"@ | Add-Content $HOME\.ssh\config
+
+<span class="p">PS&gt;</span> ssh devops
+<span class="o">devops@devops-server:~$</span></pre>
+    <div>
+      <ul class="clean">
+        <li>El archivo <code>~/.ssh/config</code> guarda cómo conectarse a cada servidor.</li>
+        <li>También lo usan <code>scp</code>, <code>git</code> y VS Code Remote-SSH: <code>scp server.js devops:~/</code></li>
+        <li>Con 10 servidores, nadie se acuerda de IPs y puertos. Se acuerda de nombres.</li>
+      </ul>
+      <div class="callout"><p>💡 Si ya tenés un archivo <code>config</code>, <code>Add-Content</code> agrega al final sin borrar lo que había.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 HARDENING -->
+<section class="slide">
+  <div class="kicker">Paso 4 · endurecer el servidor</div>
+  <h2>Prohibí las <span class="hl">contraseñas</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c"># En la VM: un archivo propio en el directorio de configuración</span>
+<span class="p">$</span> sudo nano /etc/ssh/sshd_config.d/10-curso.conf
+
+  PasswordAuthentication no
+  PermitRootLogin no
+
+<span class="p">$</span> sudo sshd -t      <span class="c"># sin salida = OK</span>
+<span class="p">$</span> sudo systemctl restart ssh
+
+<span class="c"># Desde OTRA terminal de Windows, forzando contraseña:</span>
+<span class="p">PS&gt;</span> ssh -o PubkeyAuthentication=no devops
+<span class="o">devops@127.0.0.1: Permission denied (publickey).</span>  <span class="c"># ✅</span></pre>
+    <div>
+      <div class="callout" style="margin-top:0;border-left-color:#d64545;background:#fdecec"><p>🚨 <b>Regla de oro:</b> antes de tocar la configuración de SSH, dejá <b>otra sesión abierta</b>. Si te equivocás, es tu salvavidas. En la nube, sin consola física, quedarte afuera puede significar perder el servidor.</p></div>
+      <ul class="clean" style="margin-top:14px">
+        <li>¿Por qué un archivo aparte y no editar <code>sshd_config</code>? Porque las actualizaciones de Ubuntu no lo pisan, y queda claro qué cambiaste vos.</li>
+        <li>¿Por qué <code>10-</code>? Los archivos se leen en orden alfabético y, en sshd, <b>gana el primer valor</b> que aparece.</li>
+        <li><code>sshd -t</code> antes de reiniciar: <b>nunca</b> reinicies un servicio crítico sin validar la configuración.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- DEBATE 2 -->
+<section class="slide">
+  <div class="kicker">🤔 Dilema · 6 minutos</div>
+  <div class="debate">
+    <div class="prompt">Un compañero de grupo te escribe: <span class="hl">"Pasame tu clave privada así entro al servidor del proyecto"</span>. ¿Qué hacés?</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos de 3</span><span>🗣️ cada grupo defiende una opción</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="clave">
+        <button>Se la paso por WhatsApp, es de confianza</button>
+        <button>Le paso la contraseña del usuario devops</button>
+        <button>Le pido su clave pública y la agrego a authorized_keys</button>
+        <button>Creamos un usuario aparte para él en el servidor</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>Si después el compañero deja el grupo, ¿cómo le sacás el acceso en cada caso?</li>
+          <li>Si alguien rompe algo en el servidor, ¿se puede saber quién fue?</li>
+          <li>¿Qué tienen en común este dilema y "compartir la cuenta de Netflix"?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>La clave privada <b>identifica a una persona</b>. Si la compartís, ya no sabés quién hizo qué.</li>
+          <li>Cada persona agrega <b>su propia clave pública</b>. Para sacarle el acceso a alguien, borrás <b>una línea</b> de <code>authorized_keys</code>.</li>
+          <li>Las opciones 3 y 4 son las correctas. La 4 es aún mejor, porque cada uno tiene su usuario y sus permisos.</li>
+          <li>Es lo mismo que hacen GitHub y las nubes: cada persona entra con sus propias credenciales, nunca con unas compartidas.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="0" data-exp="En el servidor solo va la clave pública, dentro de authorized_keys. La privada nunca sale de tu PC: si alguien la obtiene, puede entrar como si fueras vos.">
+    <div class="q">¿Qué archivo copiás a la VM para entrar sin contraseña?</div>
+    <div class="opts">
+      <button class="opt"><code>id_ed25519.pub</code></button>
+      <button class="opt"><code>id_ed25519</code>, porque es la que realmente te identifica ante el servidor</button>
+      <button class="opt">Los dos, para que el servidor pueda comparar ambas claves</button>
+      <button class="opt"><code>known_hosts</code>, que es donde Windows guarda los servidores conocidos</button>
+    </div></div></section>
+
+<!-- 10 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="2" data-exp="Primero se valida con sshd -t y siempre se deja otra sesión abierta. Si la configuración nueva te deja afuera, esa sesión es la única forma de arreglarlo sin consola física.">
+    <div class="q">Vas a desactivar las contraseñas en un servidor en la nube. ¿Qué hacés <b>antes</b> de reiniciar SSH?</div>
+    <div class="opts">
+      <button class="opt">Nada: si algo sale mal, siempre se puede entrar con la contraseña</button>
+      <button class="opt">Cerrar todas las sesiones, así el cambio se aplica limpio para todos los usuarios</button>
+      <button class="opt">Validar con <code>sshd -t</code> y dejar otra sesión abierta</button>
+      <button class="opt">Borrar <code>authorized_keys</code></button>
+    </div></div></section>
+
+<!-- 11 REDES -->
+<section class="slide">
+  <div class="kicker">Redes desde la terminal</div>
+  <h2>¿Quién <span class="hl">escucha</span> en qué puerto?</h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> ip -br a                <span class="c"># interfaces e IPs, en resumen</span>
+<span class="o">lo       UNKNOWN  127.0.0.1/8</span>
+<span class="o">enp0s3   UP       10.0.2.15/24</span>
+
+<span class="p">$</span> ip route                <span class="c"># ¿por dónde salgo a internet?</span>
+<span class="o">default via 10.0.2.2 dev enp0s3</span>
+
+<span class="p">$</span> sudo ss -tlnp           <span class="c"># sockets TCP en escucha ⭐</span>
+<span class="o">State  Local Address:Port  Process</span>
+<span class="o">LISTEN 0.0.0.0:22          systemd ("ssh.socket")</span>
+<span class="o">LISTEN *:3000              node (pid 1234)</span>
+
+<span class="p">$</span> curl -v localhost:3000/health</pre>
+    <table class="t">
+      <tr><th>Flag de ss</th><th>Significa</th></tr>
+      <tr><td>-t</td><td>Solo TCP</td></tr>
+      <tr><td>-l</td><td>Solo los que están escuchando (LISTEN)</td></tr>
+      <tr><td>-n</td><td>Números, sin traducir a nombres (más rápido)</td></tr>
+      <tr><td>-p</td><td>Qué proceso es (necesita sudo)</td></tr>
+    </table>
+  </div>
+  <p class="small" style="margin-top:14px">Recordá: <code>10.0.2.2</code> es VirtualBox haciendo de router (NAT), y <code>10.0.2.15</code> es tu VM.</p>
+</section>
+
+<!-- 12 BIND -->
+<section class="slide">
+  <div class="kicker">El detalle que rompe deploys</div>
+  <h2><code>127.0.0.1</code> frente a <code>0.0.0.0</code></h2>
+  <div class="grid g2">
+    <div class="card pri"><span class="tag">127.0.0.1 · localhost</span><h3>"Solo desde esta máquina"</h3><p>El proceso acepta conexiones que vienen de la propia VM. Desde Windows, por el reenvío de puertos, <b>no llega</b>.</p><p class="small" style="margin-top:8px">Útil para una base de datos que solo usa la app local.</p></div>
+    <div class="card acc"><span class="tag acc">0.0.0.0 · todas las interfaces</span><h3>"Desde cualquier lado"</h3><p>El proceso acepta conexiones por cualquier interfaz. Es lo que necesita un servidor web. En <code>ss</code>, también aparece como <code>*</code> o <code>[::]</code>.</p><p class="small" style="margin-top:8px">pulso escucha así: por eso la viste desde el navegador.</p></div>
+  </div>
+  <div class="callout"><p>🐳 Spoiler de Docker y de las PaaS: "la app arranca pero no responde" muchas veces es una app escuchando en <code>127.0.0.1</code> dentro del contenedor. Fijate siempre la columna <b>Local Address</b> de <code>ss</code>.</p></div>
+</section>
+
+<!-- CALIOPE -->
+<section class="slide">
+  <div class="kicker">Un caso real: la wifi de la UCU</div>
+  <h2>¿Por qué <span class="hl">NAT</span> y no modo puente?</h2>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+    <div>
+      <table class="t netcmp">
+        <tr><th>Modo de red en VirtualBox</th><th>La VM sale a internet</th><th>Se entra desde Windows</th><th>Funciona en Caliope</th></tr>
+        <tr><td>🌉 Puente (bridge)<br><span class="small">la VM aparece en la red como un equipo más y pide su propia IP</span></td><td class="y">Sí</td><td class="y">Sí, directo</td><td class="n">❌ No le da IP</td></tr>
+        <tr class="us"><td>🔁 NAT + reenvío de puertos<br><span class="small">la VM sale "escondida" detrás de tu PC</span></td><td class="y">Sí</td><td class="y">Sí, por los puertos reenviados</td><td class="y">✅ Sí</td></tr>
+        <tr><td>🏠 Solo anfitrión (host-only)<br><span class="small">una red privada entre tu PC y la VM</span></td><td class="n">No</td><td class="y">Sí, directo</td><td class="y">✅ Sí (sin internet)</td></tr>
+      </table>
+      <p class="small" style="margin-top:10px">Con puente, la VM le pide una IP al DHCP de la red como si fuera otra computadora. En <b>Caliope</b>, la wifi de la UCU, ese pedido no prospera y la VM queda sin red. Por eso, en la guía usamos <b>NAT con reenvío de puertos</b>: la red solo ve tu notebook.</p>
+    </div>
+    <div class="debate">
+      <div class="dyn"><span class="t">⏱️ 3′ en parejas</span><span>🗣️ puesta en común</span></div>
+      <h3 style="font-size:20px">¿Por qué creen que la red de la universidad no le da IP a una VM?</h3>
+      <div class="votes" data-id="caliope">
+        <button>Es un error de configuración</button>
+        <button>Es una decisión de seguridad</button>
+        <button>Es para no quedarse sin direcciones IP</button>
+        <button>Un poco de todo</button>
+      </div>
+      <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Posibles razones</button>
+      <div class="ideas"><h3>Razones típicas en una red institucional</h3><ul>
+        <li>Se registra o autentica cada dispositivo. Una VM tiene otra dirección MAC y la red no la conoce.</li>
+        <li>Se limita la cantidad de dispositivos por usuario.</li>
+        <li>Se evita que alguien monte <b>servidores no autorizados</b> dentro de la red del campus.</li>
+        <li>Muchas redes wifi no permiten, por diseño, varias direcciones MAC detrás de un mismo cliente.</li>
+        <li>💡 Lección: en infraestructura, <b>la red siempre tiene la última palabra</b>. En la nube pasa lo mismo con las VPC y los security groups.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 QUIZ 3 -->
+<section class="slide"><div class="kicker">Quiz rápido · 3</div>
+  <div class="quiz" data-answer="3" data-exp="ss -tlnp lista los sockets TCP en escucha con el proceso dueño. Si el puerto 3000 aparece ocupado por otro proceso, ahí ves cuál es y su PID.">
+    <div class="q">pulso no arranca: <code>Error: listen EADDRINUSE :::3000</code>. ¿Qué comando te dice <b>quién</b> está usando el puerto?</div>
+    <div class="opts">
+      <button class="opt"><code>ip -br a</code>, que muestra las interfaces de red y sus direcciones</button>
+      <button class="opt"><code>ping localhost</code></button>
+      <button class="opt"><code>curl localhost:3000</code>, que se conecta y te devuelve el nombre del proceso</button>
+      <button class="opt"><code>sudo ss -tlnp</code></button>
+    </div></div></section>
+
+<!-- 14 SYSTEMD -->
+<section class="slide">
+  <div class="kicker">systemd</div>
+  <h2>El que <span class="hl">arranca todo</span>: PID 1</h2>
+  <div class="grid g2">
+    <div>
+      <ul class="clean">
+        <li><b>systemd</b> es el primer proceso que arranca el kernel (PID 1). De él dependen todos los demás.</li>
+        <li>Administra <b>unidades</b> (units). La más común es el <b>servicio</b> (<code>.service</code>): un programa que tiene que estar siempre corriendo.</li>
+        <li>Decide <b>qué arranca al encender</b>, en qué orden y qué hacer si algo se cae.</li>
+        <li>Guarda los logs de todos los servicios en el <b>journal</b>.</li>
+      </ul>
+<pre class="term" style="margin-top:12px"><span class="p">$</span> ps -p 1 -o pid,comm
+<span class="o">  PID COMMAND</span>
+<span class="o">    1 systemd</span>
+<span class="p">$</span> systemctl list-units --type=service --state=running</pre>
+    </div>
+    <table class="t">
+      <tr><th>Comando</th><th>Hace</th></tr>
+      <tr><td>systemctl start X</td><td>Arranca ahora</td></tr>
+      <tr><td>systemctl stop X</td><td>Detiene (manda SIGTERM)</td></tr>
+      <tr><td>systemctl restart X</td><td>stop + start</td></tr>
+      <tr><td>systemctl status X</td><td>Estado y últimas líneas del log</td></tr>
+      <tr><td>systemctl enable X</td><td>Que arranque <b>al encender</b></td></tr>
+      <tr><td>systemctl enable --now X</td><td>enable + start, en un paso</td></tr>
+      <tr><td>systemctl daemon-reload</td><td>Releer los archivos de unidades</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 15 UNIT FILE -->
+<section class="slide">
+  <div class="kicker">Anatomía de un servicio</div>
+  <h2><code>/etc/systemd/system/<span class="hl">pulso.service</span></code></h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr">
+<pre class="term"><span class="k">[Unit]</span>
+Description=pulso - mini-app del curso
+After=network-online.target
+Wants=network-online.target
+
+<span class="k">[Service]</span>
+Type=simple
+User=devops
+WorkingDirectory=/home/devops/devops/pulso
+Environment=PORT=3000
+Environment=APP_NAME=pulso
+ExecStart=/usr/bin/node app/server.js
+Restart=on-failure
+RestartSec=3
+
+<span class="k">[Install]</span>
+WantedBy=multi-user.target</pre>
+    <table class="t">
+      <tr><th>Línea</th><th>Para qué</th></tr>
+      <tr><td>After / Wants</td><td>Arrancar después de que haya red</td></tr>
+      <tr><td>User</td><td>Correr como <code>devops</code>, <b>nunca como root</b></td></tr>
+      <tr><td>WorkingDirectory</td><td>Desde qué carpeta se ejecuta</td></tr>
+      <tr><td>Environment</td><td>La configuración, fuera del código (12-factor)</td></tr>
+      <tr><td>ExecStart</td><td>El comando, con <b>ruta absoluta</b></td></tr>
+      <tr><td>Restart</td><td>Qué hacer si el proceso termina</td></tr>
+      <tr><td>WantedBy</td><td>Dónde se "engancha" al hacer <code>enable</code></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 16 BUILDER -->
+<section class="slide">
+  <div class="kicker">Interactivo</div>
+  <h2>Armá tu <span class="hl">unit file</span></h2>
+  <div class="grid" style="grid-template-columns:1fr 1.15fr">
+    <div class="builder" id="builder">
+      <label>Nombre del servicio<input id="b-name" value="pulso"></label>
+      <label>Usuario<input id="b-user" value="devops"></label>
+      <label>Carpeta de trabajo<input id="b-dir" value="/home/devops/devops/pulso"></label>
+      <label>Comando<input id="b-cmd" value="/usr/bin/node app/server.js"></label>
+      <label>Puerto (PORT)<input id="b-port" value="3000"></label>
+      <label>Política de reinicio
+        <select id="b-restart"><option value="on-failure" selected>on-failure</option><option value="always">always</option><option value="no">no</option></select></label>
+      <div class="bwarn" id="b-warn"></div>
+    </div>
+    <div>
+<pre class="term" id="b-out" style="font-size:13.5px"></pre>
+      <p class="small" style="margin-top:8px" id="b-path"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 17 CICLO -->
+<section class="slide">
+  <div class="kicker">Del archivo al servicio</div>
+  <h2>El ciclo de vida de un <span class="hl">servicio</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> which node                         <span class="c"># ¿la ruta es /usr/bin/node?</span>
+<span class="p">$</span> sudo nano /etc/systemd/system/pulso.service
+<span class="p">$</span> sudo systemctl daemon-reload        <span class="c"># "leé los archivos de nuevo"</span>
+<span class="p">$</span> sudo systemctl enable --now pulso   <span class="c"># al encender + ahora</span>
+<span class="p">$</span> systemctl status pulso
+<span class="o">● pulso.service - pulso - mini-app del curso</span>
+<span class="o">     Loaded: loaded (/etc/systemd/system/pulso.service; <b style="color:#7ee0a1">enabled</b>)</span>
+<span class="o">     Active: <b style="color:#7ee0a1">active (running)</b> since …</span>
+<span class="o">   Main PID: 2345 (node)</span>
+<span class="p">$</span> curl localhost:3000/info</pre>
+    <div>
+      <div class="flow">
+        <div><b>📝 Editás</b> el archivo .service</div><span>↓</span>
+        <div><b>🔄 daemon-reload</b><small>sin esto, systemd sigue usando la versión vieja</small></div><span>↓</span>
+        <div><b>📌 enable</b><small>crea el enlace para que arranque al encender</small></div><span>↓</span>
+        <div><b>▶️ start</b><small>lo arranca ahora</small></div>
+      </div>
+      <div class="callout"><p><b>enabled</b> ≠ <b>active</b>. "enabled" significa que arranca al encender. "active" significa que está corriendo ahora. Un servicio puede estar en cualquiera de las 4 combinaciones.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 JOURNAL -->
+<section class="slide">
+  <div class="kicker">Logs</div>
+  <h2><code>journalctl</code>: los logs <span class="hl">de todo</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> journalctl -u pulso              <span class="c"># todo el log de pulso</span>
+<span class="p">$</span> journalctl -u pulso -f           <span class="c"># en vivo (como tail -f) ⭐</span>
+<span class="p">$</span> journalctl -u pulso -n 20        <span class="c"># últimas 20 líneas</span>
+<span class="p">$</span> journalctl -u pulso --since "10 min ago"
+<span class="p">$</span> journalctl -u pulso -p err       <span class="c"># solo errores (stderr)</span>
+<span class="p">$</span> journalctl -b                    <span class="c"># todo desde el último arranque</span>
+<span class="p">$</span> journalctl -u ssh --since today  <span class="c"># ¿quién entró hoy?</span></pre>
+    <div>
+      <ul class="clean">
+        <li>¿Se acuerdan de que pulso escribe sus logs en <b>stdout</b> y sus errores en <b>stderr</b>? systemd los captura solo, sin <code>&gt; app.log</code>.</li>
+        <li>Cada línea queda con fecha, servicio y PID.</li>
+        <li>Así trabajan también Docker (<code>docker logs</code>) y las PaaS (la pestaña "Logs" de Railway).</li>
+      </ul>
+      <div class="callout"><p>Regla 12-factor: <b>la app no maneja archivos de log</b>. Escribe en stdout y la plataforma se encarga del resto.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 RESTART -->
+<section class="slide">
+  <div class="kicker">El experimento de la noche</div>
+  <h2>Matala y mirá cómo <span class="hl">vuelve</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c"># Terminal 1: logs en vivo</span>
+<span class="p">$</span> journalctl -u pulso -f
+
+<span class="c"># Terminal 2: la matamos "por las malas"</span>
+<span class="p">$</span> systemctl show -p MainPID pulso
+<span class="o">MainPID=2345</span>
+<span class="p">$</span> sudo kill -9 2345
+<span class="c"># Terminal 1:</span>
+<span class="o">pulso.service: Main process exited, status=9/KILL</span>
+<span class="o">pulso.service: Scheduled restart job…</span>
+<span class="o">… [INFO] pulso escuchando en puerto 3000 (PID 2398)</span></pre>
+    <table class="t">
+      <tr><th>Cómo termina</th><th>on-failure</th><th>always</th></tr>
+      <tr><td>kill -9 (SIGKILL)</td><td>🔁 reinicia</td><td>🔁 reinicia</td></tr>
+      <tr><td>la app tira un error</td><td>🔁 reinicia</td><td>🔁 reinicia</td></tr>
+      <tr><td>kill -15 → exit(0)</td><td>⏹️ queda parada</td><td>🔁 reinicia</td></tr>
+      <tr><td>systemctl stop</td><td>⏹️ queda parada</td><td>⏹️ queda parada</td></tr>
+    </table>
+  </div>
+  <div class="callout"><p>¿Por qué con <code>kill -15</code> y <b>on-failure</b> no vuelve? Porque pulso <b>maneja SIGTERM</b> y sale con código 0: para systemd, eso no es una falla. Es lo que programamos en la clase 2.</p></div>
+</section>
+
+<!-- DEBATE 3 -->
+<section class="slide">
+  <div class="kicker">⚖️ Debate en dos bandos · 8 minutos</div>
+  <div class="debate">
+    <div class="prompt">Para el bot del proyecto, ¿<span class="hl">Restart=always</span> o <span class="hl">Restart=on-failure</span>?</div>
+    <div class="dyn"><span class="t">⏱️ 3′ preparar argumentos</span><span>🗣️ 1′ por bando</span><span>🔁 réplica</span><span>✋ voto final</span></div>
+    <div class="sides">
+      <div class="side a"><h3>Bando A · <code>always</code></h3><p>"Un bot de pedidos tiene que estar <b>siempre</b> vivo, pase lo que pase. Si alguien lo para por error, que vuelva."</p></div>
+      <div class="side b"><h3>Bando B · <code>on-failure</code></h3><p>"Si alguien lo detuvo bien, por algo fue. Reiniciar a ciegas puede <b>esconder problemas</b>."</p></div>
+    </div>
+    <div class="grid g2">
+      <div class="votes" data-id="restart"><button>always</button><button>on-failure</button><button>Depende (y sé explicar de qué)</button></div>
+      <div>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Preguntas para tensionar</button>
+        <div class="ideas"><h3>Si el debate se estanca</h3><ul>
+          <li>¿Qué pasa si el bot tiene un bug que lo tira <b>cada 2 segundos</b>? (Investiguen <code>StartLimitBurst</code>.)</li>
+          <li>Si systemd lo levanta solo, ¿<b>quién se entera</b> de que se cayó? ¿Importa enterarse?</li>
+          <li>¿Un reinicio automático arregla un problema o solo lo tapa?</li>
+          <li>Spoiler: en Docker y Kubernetes vamos a tener exactamente la misma discusión.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 QUIZ 4 -->
+<section class="slide"><div class="kicker">Quiz rápido · 4</div>
+  <div class="quiz" data-answer="1" data-exp="start lo arranca ahora, pero solo enable crea el enlace para que arranque al encender. enable --now hace las dos cosas.">
+    <div class="q">Hiciste <code>sudo systemctl start pulso</code>, anda perfecto… y después de <code>sudo reboot</code> no está corriendo. ¿Qué faltó?</div>
+    <div class="opts">
+      <button class="opt"><code>daemon-reload</code>, para que systemd vuelva a leer el archivo después del reinicio</button>
+      <button class="opt"><code>enable</code></button>
+      <button class="opt">Poner <code>Restart=always</code>, que también hace que el servicio arranque al encender</button>
+      <button class="opt">Correrlo como root</button>
+    </div></div></section>
+
+<!-- 21 QUIZ 5 -->
+<section class="slide"><div class="kicker">Quiz rápido · 5</div>
+  <div class="quiz" data-answer="2" data-exp="Con Restart=on-failure, una salida limpia (código 0) no se considera falla. pulso maneja SIGTERM y termina con exit(0), así que systemd la deja parada.">
+    <div class="q">pulso tiene <code>Restart=on-failure</code>. Le mandás <code>kill -15</code>. ¿Qué pasa?</div>
+    <div class="opts">
+      <button class="opt">systemd la reinicia a los 3 segundos, igual que con <code>kill -9</code></button>
+      <button class="opt">El servidor entero se reinicia</button>
+      <button class="opt">Cierra prolijamente y queda parada</button>
+      <button class="opt">No le pasa nada: los servicios de systemd ignoran las señales que mandan los usuarios</button>
+    </div></div></section>
+
+<!-- 22 FIREWALL -->
+<section class="slide">
+  <div class="kicker">Firewall</div>
+  <h2>Cerrá todo. <span class="hl">Abrí lo justo.</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="layers2">
+        <div class="ly"><b>🌐 Internet / tu Windows</b></div>
+        <div class="ly nat"><b>VirtualBox NAT</b><small>solo pasan 2222→22 y 3000→3000</small></div>
+        <div class="ly fw"><b>🧱 ufw (firewall de la VM)</b><small>decide qué puertos aceptan conexiones</small></div>
+        <div class="ly app"><b>Servicios</b><small>ssh :22 · pulso :3000</small></div>
+      </div>
+    </div>
+    <div>
+      <ul class="clean">
+        <li><b>Defensa en capas:</b> cada capa asume que la anterior puede fallar.</li>
+        <li>Hoy el NAT de VirtualBox nos protege. En la nube, tu VM tiene IP pública y <b>el firewall es lo único</b> que hay entre ella e internet.</li>
+        <li><b>ufw</b> (<i>Uncomplicated Firewall</i>) es la forma simple de manejar el firewall en Ubuntu.</li>
+        <li>Política recomendada: <b>denegar todo lo que entra</b> y permitir solo lo necesario.</li>
+      </ul>
+      <div class="callout"><p>En AWS se llaman <b>Security Groups</b>, en GCP <b>firewall rules</b>, en Azure <b>NSG</b>. El concepto es el mismo.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 23 UFW -->
+<section class="slide">
+  <div class="kicker">ufw en la práctica</div>
+  <h2>El orden <span class="hl">importa</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> sudo ufw status                  <span class="c"># inactive</span>
+<span class="p">$</span> sudo ufw default deny incoming
+<span class="p">$</span> sudo ufw default allow outgoing
+<span class="p">$</span> sudo ufw allow OpenSSH           <span class="c"># ⚠️ ANTES de activar</span>
+<span class="p">$</span> sudo ufw allow 3000/tcp comment 'pulso'
+<span class="p">$</span> sudo ufw enable
+<span class="o">Command may disrupt existing ssh connections. Proceed? y</span>
+<span class="p">$</span> sudo ufw status numbered
+<span class="o">[ 1] OpenSSH      ALLOW IN  Anywhere</span>
+<span class="o">[ 2] 3000/tcp     ALLOW IN  Anywhere   # pulso</span>
+
+<span class="p">$</span> sudo ufw delete 2                <span class="c"># borrar la regla 2</span></pre>
+    <div>
+      <div class="callout" style="margin-top:0;border-left-color:#d64545;background:#fdecec"><p>🚨 Si activás ufw <b>sin</b> haber permitido SSH, cortás tu propia conexión. En la VM tenés la consola de VirtualBox para arreglarlo. En la nube, muchas veces no.</p></div>
+      <ul class="clean" style="margin-top:14px">
+        <li><code>OpenSSH</code> es un <b>perfil</b>: ufw sabe que es el puerto 22/tcp. Probá <code>sudo ufw app list</code>.</li>
+        <li>Usá <code>comment</code> en las reglas: dentro de 6 meses no te vas a acordar para qué abriste el 3000.</li>
+        <li>Experimento: borrá la regla de pulso y recargá el navegador. Después volvé a crearla.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- DEBATE 4 -->
+<section class="slide">
+  <div class="kicker">😈 Abogado del diablo · 6 minutos</div>
+  <div class="debate">
+    <div class="prompt">"Mi VM está detrás del NAT de VirtualBox. <span class="hl">El firewall no me sirve para nada.</span>"</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>🗣️ cada grupo da 1 argumento a favor y 1 en contra</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="firewall"><button>De acuerdo: hoy no hace falta</button><button>En desacuerdo: siempre hace falta</button><button>Hoy no, pero en la nube sí</button></div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>¿Qué cambia cuando esta misma VM pasa a tener una <b>IP pública</b> en la nube?</li>
+          <li>Si mañana alguien agrega por error un reenvío de puertos de más, ¿qué te protege?</li>
+          <li>En una PaaS no hay ufw. ¿Entonces quién cumple ese rol?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li><b>Defensa en capas:</b> cada capa asume que la anterior puede fallar. El NAT no fue diseñado como mecanismo de seguridad.</li>
+          <li>Lo que practicás en la VM es lo que vas a hacer en la nube, donde un puerto abierto queda expuesto a <b>todo internet</b>.</li>
+          <li>En PaaS, el firewall lo maneja la plataforma: solo expone el puerto HTTP de tu app. Es parte de lo que "te dan hecho".</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 24 QUIZ 6 -->
+<section class="slide"><div class="kicker">Quiz rápido · 6</div>
+  <div class="quiz" data-answer="0" data-exp="Con la política deny incoming, ufw bloquea todo lo que no está permitido. Como no hay regla para el 22, la sesión SSH se corta. Por eso, allow OpenSSH siempre va antes de enable.">
+    <div class="q">Por SSH ejecutás <code>sudo ufw default deny incoming</code> y <code>sudo ufw enable</code>, sin ninguna regla más. ¿Qué pasa?</div>
+    <div class="opts">
+      <button class="opt">Te quedás sin SSH</button>
+      <button class="opt">Nada, porque ufw nunca bloquea las conexiones que ya estaban abiertas</button>
+      <button class="opt">Se bloquea solo pulso, porque SSH está permitido por defecto en Ubuntu</button>
+      <button class="opt">ufw no se activa hasta que crees al menos una regla</button>
+    </div></div></section>
+
+<!-- 25 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico · 21:25 – 22:15</div>
+  <h2>Servidor <span class="hl">endurecido</span> + pulso como servicio</h2>
+  <div class="bar"><div id="labbar3"></div></div>
+  <p class="small" id="labtxt3">0 de 12 completadas</p>
+  <div class="grid g2" style="margin-top:10px" id="lab3">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> <b>Snapshot</b> de la VM antes de empezar: <code>antes-clase3</code>. Es tu botón de deshacer.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Generar la clave <code>ed25519</code> en Windows (o reusar la que tengas).</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> Copiar la clave pública a la VM y entrar <b>sin contraseña</b>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> Crear el alias en <code>~/.ssh/config</code> y entrar con <code>ssh devops</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> Con otra sesión abierta: desactivar contraseñas y root, validar con <code>sshd -t</code> y reiniciar SSH. Comprobar el <code>Permission denied (publickey)</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>6.</b> Con <code>sudo ss -tlnp</code>, anotar qué procesos escuchan y en qué direcciones.</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>7.</b> Crear <code>pulso.service</code> (podés usar el armador interactivo), y después <code>daemon-reload</code> + <code>enable --now</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> Ver <code>localhost:3000/info</code> desde el navegador de Windows. ¿Qué usuario y qué PID aparecen?</span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> Con <code>journalctl -u pulso -f</code> abierto: <code>kill -9</code> → ¿vuelve? <code>kill -15</code> → ¿vuelve? Explicá la diferencia.</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> Configurar ufw: deny incoming, allow OpenSSH, allow 3000/tcp con comentario, enable.</span></label>
+      <label class="check"><input type="checkbox"><span><b>11.</b> Borrar la regla del 3000 → el navegador no carga. Volver a crearla → carga.</span></label>
+      <label class="check"><input type="checkbox"><span><b>12.</b> 🏆 <b>La prueba del reinicio:</b> <code>sudo reboot</code>, esperá un minuto y recargá el navegador <b>sin tocar nada</b>. ¿pulso está viva?</span></label>
+    </div>
+  </div>
+</section>
+
+<!-- 26 EVIDENCIA -->
+<section class="slide">
+  <div class="kicker">Evidencia del práctico</div>
+  <h2>¿Cómo demostrás que <span class="hl">funciona</span>?</h2>
+  <div class="grid g2">
+<pre class="term"><span class="c"># Después del reinicio, por SSH (ssh devops):</span>
+<span class="p">$</span> uptime                                  <span class="c"># que se vea que reinició hace poco</span>
+<span class="p">$</span> systemctl is-enabled pulso; systemctl is-active pulso
+<span class="o">enabled</span>
+<span class="o">active</span>
+<span class="p">$</span> sudo ufw status numbered
+<span class="p">$</span> sudo sshd -T | grep -Ei 'passwordauth|permitroot'
+<span class="o">permitrootlogin no</span>
+<span class="o">passwordauthentication no</span>
+<span class="p">$</span> journalctl -u pulso -b -n 5</pre>
+    <div>
+      <p style="margin-bottom:12px">Entregá <b>una captura</b> con la salida de estos comandos y, al lado, el navegador con <code>localhost:3000/info</code>.</p>
+      <div class="card pri"><h3>✅ Lo que tiene que verse</h3><ul class="clean">
+        <li>El servidor reinició hace pocos minutos</li>
+        <li>pulso: <b>enabled</b> y <b>active</b>, sin que nadie la haya levantado a mano</li>
+        <li>Firewall activo con 2 reglas comentadas</li>
+        <li>SSH sin contraseñas y sin root</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 27 DESAFIOS -->
+<section class="slide">
+  <div class="kicker">Si te sobra tiempo</div>
+  <h2>Desafíos <span class="hl">extra</span></h2>
+  <div class="grid g3">
+    <div class="card acc"><span class="tag acc">Desafío A</span><h3>⏱️ Timer de health check</h3><p>Convertí <code>check.sh</code> en un <b>servicio + timer de systemd</b> que corra cada minuto. Su salida tiene que verse en <code>journalctl -u pulso-check</code>.</p><p class="small">Pistas: <code>Type=oneshot</code>, <code>OnCalendar=minutely</code>, <code>systemctl list-timers</code>.</p></div>
+    <div class="card acc"><span class="tag acc">Desafío B</span><h3>👯 Dos instancias</h3><p>Creá <code>pulso-b.service</code> en el puerto 3001 con otro <code>APP_NAME</code>. Abrí el puerto en ufw y agregá el reenvío en VirtualBox. ¿Ves las dos desde Windows?</p></div>
+    <div class="card acc"><span class="tag acc">Desafío C</span><h3>🔐 Fail2ban</h3><p>Investigá qué hace <code>fail2ban</code> y por qué se usa en servidores con SSH expuesto a internet. ¿Haría falta si solo se puede entrar con claves? Justificá.</p></div>
+  </div>
+</section>
+
+<!-- MURO -->
+<section class="slide">
+  <div class="kicker">🧱 Muro de aportes · 10 minutos</div>
+  <h2>Antes de irnos, <span class="hl">ustedes</span> tienen la palabra</h2>
+  <div class="wall">
+    <div class="wcol" data-id="costo"><h3>😓 Lo que más me costó hoy</h3><div class="add"><input placeholder="Escribí y Enter…"><button>+</button></div><div class="notes"></div></div>
+    <div class="wcol" data-id="real"><h3>💼 Lo usaría en un trabajo real para…</h3><div class="add"><input placeholder="Escribí y Enter…"><button>+</button></div><div class="notes"></div></div>
+    <div class="wcol" data-id="duda"><h3>❓ Me quedé con la duda de…</h3><div class="add"><input placeholder="Escribí y Enter…"><button>+</button></div><div class="notes"></div></div>
+  </div>
+  <p class="small" style="margin-top:10px">Un representante por grupo pasa y escribe. Doble clic en una nota para borrarla. Las dudas son el punto de partida de la próxima clase.</p>
+</section>
+
+<!-- 28 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>pulso ya es un <span class="hl">servicio</span>:<br>arranca, se cura y se protege</h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean"><li>SSH con claves y sin contraseñas</li><li><code>ss</code>, puertos y 127.0.0.1 frente a 0.0.0.0</li><li>systemd, journalctl y políticas de reinicio</li><li>Firewall: cerrar todo, abrir lo justo</li></ul></div>
+    <div class="card acc"><h3>➡️ Próxima clase</h3><ul class="clean"><li>De la VM al <b>contenedor</b>: ¿por qué Docker?</li><li>Imágenes, contenedores y <code>Dockerfile</code></li><li>pulso dentro de un contenedor</li></ul></div>
+  </div>
+  <p class="small" style="margin-top:22px">📌 Antes de la próxima clase: snapshot <code>fin-clase3</code> de la VM, con todo funcionando.</p>
+</section>
+
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 3</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(cur+1));
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+show((parseInt(location.hash.slice(1))||1)-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* armador de unit file */
+function bUpd(){
+  const v=id=>document.getElementById(id).value.trim();
+  const name=v('b-name')||'servicio',user=v('b-user'),dir=v('b-dir'),cmd=v('b-cmd'),port=v('b-port'),rs=v('b-restart');
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  let t=`<span class="k">[Unit]</span>\nDescription=${esc(name)}\nAfter=network-online.target\nWants=network-online.target\n\n<span class="k">[Service]</span>\nType=simple\n`;
+  if(user)t+=`User=${esc(user)}\n`;
+  if(dir)t+=`WorkingDirectory=${esc(dir)}\n`;
+  if(port)t+=`Environment=PORT=${esc(port)}\n`;
+  t+=`Environment=APP_NAME=${esc(name)}\nExecStart=${esc(cmd)}\nRestart=${rs}\n`;
+  if(rs!=='no')t+=`RestartSec=3\n`;
+  t+=`\n<span class="k">[Install]</span>\nWantedBy=multi-user.target`;
+  const out=document.getElementById('b-out');
+  const btn=out.querySelector('.copy');out.innerHTML=t;if(btn)out.appendChild(btn);
+  document.getElementById('b-path').innerHTML=`Guardalo como <code>/etc/systemd/system/${esc(name)}.service</code> y después: <code>sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now ${esc(name)}</code>`;
+  const w=[];
+  if(!user||user==='root')w.push('🚨 Sin <code>User=</code> (o con root), la app corre como <b>root</b>. Si alguien la vulnera, controla todo el servidor.');
+  if(cmd&&!cmd.startsWith('/'))w.push('⚠️ <code>ExecStart</code> necesita una <b>ruta absoluta</b>. Averiguala con <code>which node</code>.');
+  if(dir&&!dir.startsWith('/'))w.push('⚠️ <code>WorkingDirectory</code> tiene que ser una ruta absoluta.');
+  if(port&&(+port<1024))w.push('⚠️ Los puertos menores a 1024 requieren privilegios de root. Usá uno alto (3000, 8080…).');
+  if(rs==='no')w.push('⚠️ Con <code>Restart=no</code>, si la app se cae, queda caída.');
+  if(rs==='always')w.push('💡 Con <code>always</code> vuelve incluso con <code>kill -15</code>. Solo <code>systemctl stop</code> la deja parada.');
+  document.getElementById('b-warn').innerHTML=w.length?w.map(x=>`<div>${x}</div>`).join(''):'<div class="ok">✅ Se ve bien: usuario sin privilegios, rutas absolutas y reinicio ante fallas.</div>';
+}
+document.querySelectorAll('#builder input,#builder select').forEach(e=>e.addEventListener('input',bUpd));
+bUpd();
+
+/* votaciones de los debates */
+const VK='clase3-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* muro de aportes */
+const WK='clase3-muro';let WW={};try{WW=JSON.parse(localStorage.getItem(WK)||'{}')}catch(e){WW={}}
+function wSave(){try{localStorage.setItem(WK,JSON.stringify(WW))}catch(e){}}
+document.querySelectorAll('.wcol').forEach(c=>{
+  const id=c.dataset.id,inp=c.querySelector('input'),box=c.querySelector('.notes');WW[id]=WW[id]||[];
+  const draw=()=>{box.innerHTML='';WW[id].forEach((t,i)=>{const n=document.createElement('div');n.className='note';n.textContent=t;n.title='Doble clic para borrar';n.ondblclick=()=>{WW[id].splice(i,1);wSave();draw()};box.appendChild(n)})};
+  const add=()=>{const t=inp.value.trim();if(!t)return;WW[id].push(t);inp.value='';wSave();draw()};
+  c.querySelector('.add button').onclick=add;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.stopPropagation();add()}});
+  draw();
+});
+
+/* checklist del práctico */
+(function(){
+  const cs=[...document.querySelectorAll('#lab3 input')];
+  const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+    document.getElementById('labbar3').style.width=(n/cs.length*100)+'%';
+    document.getElementById('labtxt3').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🏆 ¡Sobrevivió al reinicio!':'');};
+  cs.forEach(c=>c.addEventListener('change',u));u();
+})();
+
+</script>
+</body>
+</html>
