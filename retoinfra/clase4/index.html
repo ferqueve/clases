@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 4 · De la VM al contenedor: Docker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Clase 4 de 15 · cierre de la semana 1</div>
+  <h1>De la VM al <span class="hl">contenedor</span> 🐳</h1>
+  <p class="lead" style="margin-top:18px">Toda la semana preparamos un servidor para que pulso funcione. Hoy la metemos en una caja que funciona igual en cualquier lado.</p>
+  <div class="meta">
+    <div class="pill">📅 <b>Viernes 4/12</b></div>
+    <div class="pill">⏱️ <b>Clase corta</b></div>
+    <div class="pill">🖥️ En la <b>VM devops-server</b></div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <div class="kicker">Hoy</div>
+  <h2>Una clase <span class="hl">corta</span></h2>
+  <div class="agenda">
+    <div class="row"><div class="h">15 min</div><p>Repaso de la semana y 💬 debate: "en mi máquina funciona"</p></div>
+    <div class="row"><div class="h">25 min</div><p>Contenedores frente a VMs · imágenes · comandos básicos</p></div>
+    <div class="row"><div class="h">15 min</div><p>El Dockerfile de pulso y la sorpresa del PID 1</p></div>
+    <div class="row"><div class="h">45 min</div><p>Práctico: pulso en un contenedor</p></div>
+    <div class="row"><div class="h">10 min</div><p>🧱 Muro de cierre de la semana</p></div>
+  </div>
+</section>
+
+<!-- 3 REPASO SEMANA -->
+<section class="slide">
+  <div class="kicker">Lo que hicimos esta semana</div>
+  <h2>Todo lo que hizo falta para que pulso <span class="hl">corra</span></h2>
+  <div class="timeline">
+    <div class="step"><div class="w">LUNES</div><h3>Cloud</h3><p class="small">Dónde vive el software: IaaS, PaaS y SaaS.</p></div>
+    <div class="step"><div class="w">MARTES</div><h3>Linux</h3><p class="small">Archivos, permisos, procesos y señales.</p></div>
+    <div class="step"><div class="w">MIÉRCOLES</div><h3>La VM</h3><p class="small">Ubuntu Server, NAT y reenvío de puertos.</p></div>
+    <div class="step"><div class="w">JUEVES</div><h3>Operación</h3><p class="small">SSH con claves, systemd y firewall.</p></div>
+    <div class="step final"><div class="w">HOY</div><h3>🐳 Docker</h3><p class="small">Empaquetar todo eso.</p></div>
+  </div>
+  <div class="callout"><p>Hagan la lista en voz alta: <b>¿qué tuvieron que instalar y configurar a mano</b> para que pulso funcione en su VM? Node, una versión concreta, un usuario, una carpeta, variables de entorno, el servicio… Ahora imaginen repetirlo en 20 servidores.</p></div>
+</section>
+
+<!-- 4 DEBATE -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 6 minutos</div>
+  <div class="debate">
+    <div class="prompt">"<span class="hl">En mi máquina funciona.</span>" ¿Por qué algo anda en tu PC y en el servidor no?</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en parejas</span><span>🗣️ cada pareja aporta una causa</span><span>✋ votación</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="mimaquina">
+        <button>Otra versión de Node o de una librería</button>
+        <button>Falta una variable de entorno o un archivo de configuración</button>
+        <button>Otro sistema operativo (Windows frente a Linux)</button>
+        <button>Permisos, rutas o usuario distintos</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>¿Les pasó en algún trabajo práctico o en un trabajo real? ¿Cómo lo resolvieron?</li>
+          <li>¿Cuál de esas causas vimos aparecer esta semana en la VM?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>Todas las opciones son reales, y casi siempre la causa es <b>una diferencia de entorno</b>.</li>
+          <li>La idea de los contenedores: <b>empaquetar la app junto con su entorno</b> (runtime, librerías, configuración por defecto) y llevar esa caja tal cual a cualquier servidor.</li>
+          <li>Si la caja funciona en tu máquina, funciona en la VM, en el pipeline de CI y en la PaaS.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 VM VS CONTENEDOR -->
+<section class="slide">
+  <div class="kicker">La diferencia clave</div>
+  <h2>VM frente a <span class="hl">contenedor</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="vcmp">
+        <div class="col"><h3>🖥️ Máquinas virtuales</h3>
+          <div class="b app">App A</div><div class="b app">App B</div>
+          <div class="b os">SO invitado</div><div class="b os">SO invitado</div>
+          <div class="b wide hyp">Hipervisor</div><div class="b wide hw">SO anfitrión + hardware</div></div>
+        <div class="col"><h3>🐳 Contenedores</h3>
+          <div class="b app">App A</div><div class="b app">App B</div>
+          <div class="b lib">libs</div><div class="b lib">libs</div>
+          <div class="b wide eng">Docker Engine</div><div class="b wide hw">SO anfitrión (kernel Linux) + hardware</div></div>
+      </div>
+    </div>
+    <table class="t">
+      <tr><th></th><th>VM</th><th>Contenedor</th></tr>
+      <tr><td>Qué virtualiza</td><td>El hardware</td><td>El sistema operativo</td></tr>
+      <tr><td>Kernel</td><td>Uno propio</td><td>Comparte el del anfitrión</td></tr>
+      <tr><td>Arranque</td><td>Minutos</td><td>Segundos o menos</td></tr>
+      <tr><td>Tamaño</td><td>Gigas</td><td>Megas</td></tr>
+      <tr><td>Aislamiento</td><td>Muy fuerte</td><td>Fuerte, pero menor</td></tr>
+    </table>
+  </div>
+  <div class="callout"><p>¿Se acuerdan de la clase 2? Un contenedor es, en esencia, <b>un proceso Linux aislado</b>: tiene su propia vista de archivos, red y procesos, pero comparte el kernel.</p></div>
+</section>
+
+<!-- 6 IMAGEN VS CONTENEDOR -->
+<section class="slide">
+  <div class="kicker">Dos palabras que se confunden</div>
+  <h2><span class="hl">Imagen</span> frente a <span class="hl">contenedor</span></h2>
+  <div class="grid g3">
+    <div class="card pri"><span class="tag">Imagen</span><h3>📦 La receta congelada</h3><p>Un paquete de solo lectura: sistema base, runtime, tu código y el comando de arranque. Se construye una vez y se comparte.</p><p class="small"><code>node:22-alpine</code>, <code>nginx</code>, <code>pulso:1.0</code></p></div>
+    <div class="card acc"><span class="tag acc">Contenedor</span><h3>🏃 La imagen corriendo</h3><p>Una instancia viva de una imagen. De una misma imagen podés levantar 1 o 50 contenedores.</p><p class="small"><code>docker run pulso:1.0</code></p></div>
+    <div class="card"><span class="tag">Registry</span><h3>🏬 El depósito</h3><p>Donde se guardan y comparten las imágenes. Docker Hub es el público. GitHub tiene el suyo (GHCR).</p><p class="small"><code>docker pull</code> / <code>docker push</code></p></div>
+  </div>
+  <div class="callout"><p>Para programadores: la <b>imagen</b> es la <b>clase</b> y el <b>contenedor</b> es el <b>objeto</b>. Una clase, muchas instancias.</p></div>
+</section>
+
+<!-- 7 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="2" data-exp="Los contenedores comparten el kernel del anfitrión; no traen uno propio. Por eso arrancan en segundos y pesan megas, y por eso un contenedor Linux necesita un kernel Linux debajo (en Windows, Docker Desktop usa WSL2).">
+    <div class="q">¿Por qué un contenedor arranca mucho más rápido que una VM?</div>
+    <div class="opts">
+      <button class="opt">Porque Docker usa un hardware especial, distinto del de las máquinas virtuales</button>
+      <button class="opt">Porque los contenedores no tienen sistema de archivos propio</button>
+      <button class="opt">Porque no arranca un sistema operativo completo: comparte el kernel</button>
+      <button class="opt">Porque corre en la nube</button>
+    </div></div></section>
+
+<!-- 8 COMANDOS -->
+<section class="slide">
+  <div class="kicker">Los comandos de todos los días</div>
+  <h2>Docker en <span class="hl">8 comandos</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> docker run hello-world          <span class="c"># ¿anda Docker?</span>
+<span class="p">$</span> docker run -d --name web -p 8080:80 nginx
+<span class="p">$</span> docker ps                        <span class="c"># contenedores corriendo</span>
+<span class="p">$</span> docker ps -a                     <span class="c"># incluidos los detenidos</span>
+<span class="p">$</span> docker logs -f web               <span class="c"># logs (stdout/stderr)</span>
+<span class="p">$</span> docker exec -it web sh           <span class="c"># entrar al contenedor</span>
+<span class="p">$</span> docker stop web &amp;&amp; docker rm web <span class="c"># parar y borrar</span>
+<span class="p">$</span> docker images                    <span class="c"># imágenes descargadas</span></pre>
+    <div>
+      <table class="t">
+        <tr><th>Flag</th><th>Significa</th></tr>
+        <tr><td>-d</td><td>En segundo plano (detached)</td></tr>
+        <tr><td>--name</td><td>Un nombre para no usar el ID</td></tr>
+        <tr><td>-p 8080:80</td><td><b>puerto del anfitrión : puerto del contenedor</b></td></tr>
+        <tr><td>-e CLAVE=valor</td><td>Variable de entorno</td></tr>
+        <tr><td>-it</td><td>Interactivo, con terminal</td></tr>
+      </table>
+      <div class="callout"><p><code>-p</code> es <b>reenvío de puertos</b>, igual que el NAT de VirtualBox, pero entre la VM y el contenedor.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 DOCKERFILE -->
+<section class="slide">
+  <div class="kicker">La receta de pulso</div>
+  <h2>El <span class="hl">Dockerfile</span></h2>
+  <div class="grid" style="grid-template-columns:1fr 1.1fr">
+<pre class="term"><span class="c"># ~/devops/pulso/Dockerfile</span>
+<span class="k">FROM</span> node:22-alpine
+<span class="k">WORKDIR</span> /app
+<span class="k">COPY</span> app/server.js ./app/server.js
+<span class="k">ENV</span> PORT=3000 APP_NAME=pulso
+<span class="k">EXPOSE</span> 3000
+<span class="k">USER</span> node
+<span class="k">CMD</span> ["node", "app/server.js"]</pre>
+    <table class="t">
+      <tr><th>Instrucción</th><th>Qué hace</th><th>Lo que hicimos a mano</th></tr>
+      <tr><td>FROM</td><td>Imagen base con Node 22 sobre Alpine Linux</td><td><code>apt install nodejs</code></td></tr>
+      <tr><td>WORKDIR</td><td>Carpeta de trabajo</td><td><code>WorkingDirectory=</code></td></tr>
+      <tr><td>COPY</td><td>Mete el código en la imagen</td><td><code>scp server.js</code></td></tr>
+      <tr><td>ENV</td><td>Configuración por defecto</td><td><code>Environment=</code></td></tr>
+      <tr><td>EXPOSE</td><td>Documenta el puerto</td><td>—</td></tr>
+      <tr><td>USER</td><td>No correr como root</td><td><code>User=devops</code></td></tr>
+      <tr><td>CMD</td><td>El comando de arranque</td><td><code>ExecStart=</code></td></tr>
+    </table>
+  </div>
+  <p class="small" style="margin-top:12px">Fíjense en la columna de la derecha: <b>el Dockerfile es lo que hicimos toda la semana, escrito como código</b>. Eso es infraestructura como código.</p>
+</section>
+
+<!-- 10 BUILD RUN -->
+<section class="slide">
+  <div class="kicker">Construir y correr</div>
+  <h2>pulso en una <span class="hl">caja</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> cd ~/devops/pulso
+<span class="p">$</span> docker build -t pulso:1.0 .
+<span class="p">$</span> sudo systemctl stop pulso      <span class="c"># libera el puerto 3000</span>
+<span class="p">$</span> docker run -d --name pulso -p 3000:3000 \
+    -e APP_NAME=pulso-docker pulso:1.0
+<span class="p">$</span> curl localhost:3000/info</pre>
+<pre class="term"><span class="o">{</span>
+<span class="o">  "app": "pulso-docker",</span>
+<span class="o">  "host": "3f9c2a1b7e44",</span>   <span class="c">← ¿?</span>
+<span class="o">  "pid": 1,</span>                <span class="c">← ¡¿PID 1?!</span>
+<span class="o">  "usuario": "node",</span>
+<span class="o">  "node": "v22.x.x",</span>
+<span class="o">  "visitas": 1</span>
+<span class="o">}</span></pre>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>🏷️ host</h3><p>Cada contenedor tiene su propio hostname: por defecto, su ID.</p></div>
+    <div class="card acc"><h3>1️⃣ PID 1</h3><p>Dentro de su caja, pulso es el <b>primer proceso</b>, como systemd en la VM. Solo ve sus propios procesos.</p></div>
+    <div class="card"><h3>📦 node v22</h3><p>Aunque la VM tenga otra versión de Node, el contenedor trae la suya.</p></div>
+  </div>
+</section>
+
+<!-- 11 STOP -->
+<section class="slide">
+  <div class="kicker">Todo se conecta</div>
+  <h2><code>docker stop</code> = <span class="hl">SIGTERM</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> docker stop pulso
+<span class="p">$</span> docker logs pulso
+<span class="o">… [INFO] GET /info</span>
+<span class="o">… [INFO] SIGTERM recibido, cerrando prolijamente...</span>
+<span class="o">… [INFO] Servidor cerrado. ¡Chau!</span></pre>
+    <ul class="clean">
+      <li><code>docker stop</code> manda <b>SIGTERM</b> al PID 1 del contenedor, espera <b>10 segundos</b> y, si sigue vivo, manda <b>SIGKILL</b>.</li>
+      <li>Es exactamente lo que vimos en la clase 2 y con <code>systemctl stop</code> en la clase 3.</li>
+      <li>Los logs salen por <b>stdout</b>, como con journalctl: la app no maneja archivos.</li>
+      <li><code>--restart unless-stopped</code> en <code>docker run</code> cumple el rol de <code>Restart=</code> de systemd.</li>
+    </ul>
+  </div>
+  <div class="callout"><p>Las tres cosas que pedimos a pulso desde el primer día (configuración por entorno, logs a stdout y manejo de SIGTERM) son <b>justo las que necesita un contenedor</b>. Y las que va a necesitar el bot.</p></div>
+</section>
+
+<!-- 12 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="3" data-exp="El formato es puerto_anfitrión:puerto_contenedor. Adentro, pulso escucha en el 3000; afuera, en la VM, se accede por el 8080.">
+    <div class="q">Corrés <code>docker run -d -p 8080:3000 pulso:1.0</code>. Desde la VM, ¿cómo llegás a pulso?</div>
+    <div class="opts">
+      <button class="opt"><code>curl localhost:3000</code>, porque es el puerto en el que escucha pulso</button>
+      <button class="opt">No se puede: hay que entrar al contenedor con <code>docker exec</code></button>
+      <button class="opt"><code>curl localhost:80</code></button>
+      <button class="opt"><code>curl localhost:8080</code></button>
+    </div></div></section>
+
+<!-- 13 QUIZ 3 -->
+<section class="slide"><div class="kicker">Quiz rápido · 3</div>
+  <div class="quiz" data-answer="0" data-exp="La imagen es la plantilla de solo lectura; cada docker run crea un contenedor nuevo a partir de ella. Para cambiar el código hay que reconstruir la imagen con docker build.">
+    <div class="q">Cambiaste el saludo en <code>server.js</code> y reiniciaste el contenedor con <code>docker restart pulso</code>. ¿Por qué sigue mostrando el saludo viejo?</div>
+    <div class="opts">
+      <button class="opt">Porque el código está dentro de la imagen: hay que reconstruirla</button>
+      <button class="opt">Porque Docker guarda en caché las respuestas HTTP de los contenedores durante una hora</button>
+      <button class="opt">Porque falta un <code>systemctl daemon-reload</code></button>
+      <button class="opt">Porque el navegador no actualizó la página</button>
+    </div></div></section>
+
+<!-- 14 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico · 45 minutos</div>
+  <h2>pulso en un <span class="hl">contenedor</span></h2>
+  <div class="bar"><div id="labbar4"></div></div>
+  <p class="small" id="labtxt4">0 de 10 completadas</p>
+  <div class="grid g2" style="margin-top:10px" id="lab4">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> Snapshot de la VM: <code>antes-docker</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Instalar Docker: <code>sudo apt install -y docker.io</code> y sumarte al grupo con <code>sudo usermod -aG docker devops</code>. Salí y volvé a entrar por SSH.</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> <code>docker run hello-world</code>. Leé el mensaje: explica qué acaba de pasar.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> Crear el <code>Dockerfile</code> en <code>~/devops/pulso</code> y construir: <code>docker build -t pulso:1.0 .</code></span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> Parar el servicio (<code>sudo systemctl stop pulso</code>) y correr el contenedor en el puerto 3000.</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>6.</b> Abrir <code>localhost:3000/info</code> en el navegador de Windows. ¿Qué host, usuario y PID aparecen? ¿Por qué?</span></label>
+      <label class="check"><input type="checkbox"><span><b>7.</b> <code>docker logs -f pulso</code> en una terminal, y <code>docker stop pulso</code> en otra. ¿Qué aparece en el log?</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> Levantar <b>dos</b> contenedores más de la misma imagen, con otro <code>APP_NAME</code> y en los puertos 3001 y 3002 de la VM. Probarlos con <code>curl</code> desde la VM.</span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> <code>docker exec -it pulso sh</code> y, adentro, <code>ps</code> y <code>whoami</code>. ¿Qué procesos ves? ¿Y desde la VM, con <code>ps aux | grep node</code>?</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> Comparar tamaños con <code>docker images</code>: ¿cuánto pesa <code>pulso:1.0</code> frente a la VM entera?</span></label>
+    </div>
+  </div>
+  <p class="small" style="margin-top:10px">⚠️ Para terminar, dejá la VM como estaba: <code>docker rm -f $(docker ps -aq)</code> y <code>sudo systemctl start pulso</code>.</p>
+</section>
+
+<!-- 15 MURO -->
+<section class="slide">
+  <div class="kicker">🧱 Muro de cierre de la semana · 10 minutos</div>
+  <h2>Primera semana: <span class="hl">¿cómo estamos?</span></h2>
+  <div class="wall">
+    <div class="wcol" data-id="aprendi"><h3>💡 Lo más útil que aprendí esta semana</h3><div class="add"><input placeholder="Escribí y Enter…"><button>+</button></div><div class="notes"></div></div>
+    <div class="wcol" data-id="costo"><h3>😓 Lo que todavía me cuesta</h3><div class="add"><input placeholder="Escribí y Enter…"><button>+</button></div><div class="notes"></div></div>
+    <div class="wcol" data-id="bot"><h3>🤖 Lo que quiero ver para el bot</h3><div class="add"><input placeholder="Escribí y Enter…"><button>+</button></div><div class="notes"></div></div>
+  </div>
+  <p class="small" style="margin-top:10px">➡️ <b>Semana 2:</b> Docker Compose (pulso + base de datos), Git en equipo, tests y CI/CD con GitHub Actions hasta el deploy en una PaaS. Doble clic en una nota para borrarla.</p>
+</section>
+
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 4</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='clase4-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* muro de aportes */
+const WK='clase4-muro';let WW={};try{WW=JSON.parse(localStorage.getItem(WK)||'{}')}catch(e){WW={}}
+function wSave(){try{localStorage.setItem(WK,JSON.stringify(WW))}catch(e){}}
+document.querySelectorAll('.wcol').forEach(c=>{
+  const id=c.dataset.id,inp=c.querySelector('input'),box=c.querySelector('.notes');WW[id]=WW[id]||[];
+  const draw=()=>{box.innerHTML='';WW[id].forEach((t,i)=>{const n=document.createElement('div');n.className='note';n.textContent=t;n.title='Doble clic para borrar';n.ondblclick=()=>{WW[id].splice(i,1);wSave();draw()};box.appendChild(n)})};
+  const add=()=>{const t=inp.value.trim();if(!t)return;WW[id].push(t);inp.value='';wSave();draw()};
+  c.querySelector('.add button').onclick=add;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.stopPropagation();add()}});
+  draw();
+});
+
+/* checklist del práctico */
+(function(){
+  const cs=[...document.querySelectorAll('#lab4 input')];
+  const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+    document.getElementById('labbar4').style.width=(n/cs.length*100)+'%';
+    document.getElementById('labtxt4').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🐳 ¡pulso contenerizada!':'');};
+  cs.forEach(c=>c.addEventListener('change',u));u();
+})();
+</script>
+</body>
+</html>
