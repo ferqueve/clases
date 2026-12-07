@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 6 · YAML y Docker Compose</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+.cost{display:flex;flex-direction:column;gap:10px;max-width:1000px}
+.cost .cr{display:grid;grid-template-columns:260px 1fr 280px;gap:14px;align-items:center;font-size:17px}
+.cost .cr div{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.cost .cr i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.cost .cr b{font-size:15px;color:var(--pri)}
+.cost .cr.bad b{color:#d64545}.cost .cr.bad i{background:linear-gradient(90deg,var(--acc),#d64545)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.tdd{display:flex;flex-direction:column;gap:10px}
+.tdd div{border-radius:12px;padding:16px 20px;font-size:19px;border:2px solid}
+.tdd small{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+.tdd .r{border-color:#d64545;background:#fdecec}.tdd .g{border-color:#1f9d55;background:#e9f7ef}.tdd .b{border-color:#2851a3;background:#eef3fd}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:24px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 24px;font:800 18px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lbl2{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 10px;border-radius:7px 7px 0 0;background:#e3e7ee;color:#33415c}
+.lbl2.y{background:var(--pri);color:#fff}
+.lbl2+pre.term{border-top-left-radius:0}
+.rule{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.rule>b{flex:none;width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:16px}
+.rule h3{font-size:17px;margin:0}.rule p{font-size:15px;margin:2px 0 0;color:var(--muted)}
+.yv{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yvbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px;min-height:34px}
+.yvbar select{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+#yin{width:100%;height:52vh;font:14px/1.6 'JetBrains Mono',monospace;background:var(--term);color:var(--term-ink);border:0;border-radius:12px;padding:16px;resize:none;tab-size:4;outline:none}
+#yin:focus{box-shadow:0 0 0 3px var(--pri-2)}
+.yout{height:52vh;overflow:auto;margin:0;font:14px/1.6 'JetBrains Mono',monospace;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap}
+.yout.ok{border-color:var(--ok)}.yout.err{border-color:#d64545;background:#fdecec;color:#8a1f1f}
+#ystat.ok{color:var(--ok)}#ystat.err{color:#d64545}
+.yout .s{color:#0f6b78}.yout .n{color:#e8742c;font-weight:700}.yout .b{color:#6b4fb3;font-weight:700}.yout .z{color:#5b6578;font-style:italic}
+table.trap td:first-child{font-family:'JetBrains Mono',monospace;white-space:pre}
+table.trap td:nth-child(2){color:#d64545}
+.net{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbox{border:2px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;font-weight:800;background:var(--card);min-width:150px}
+.nbox small{display:block;font-weight:500;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.nbox.out{border-color:#9db6ec;background:#f3f7ff}
+.nbox.s{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.nbox.db{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+.narrow{font-size:13px;color:var(--muted);font-weight:700}
+.ncont{border:2px dashed var(--pri);border-radius:16px;padding:22px 18px 16px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.nlbl{position:absolute;top:-11px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;font-weight:800;color:var(--pri)}
+.nrow{display:flex;gap:14px}
+</style>
+<script>/* js-yaml 4 (MIT) embebido para funcionar sin internet */
+!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define(["exports"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).jsyaml={})}(this,function(e){"use strict";function t(e){return e&&e.__esModule&&Object.prototype.hasOwnProperty.call(e,"default")?e.default:e}var n,r,i,o,a,l,u,c,s,p,f,d,h,g,m,y,v,b,A,k,w,x,C,S,I,T,O,j,M,F,E,N,L,_,D,U,q,Y,K,R,H,B,P,W,$={},G={},Z={};function V(){if(n)return Z;function e(t){return(e="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(e){return typeof e}:function(e){return e&&"function"==typeof Symbol&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e})(t)}function t(e){return null==e}return n=1,Z.isNothing=t,Z.isObject=function(t){return"object"===e(t)&&null!==t},Z.toArray=function(e){return Array.isArray(e)?e:t(e)?[]:[e]},Z.repeat=function(e,t){for(var n="",r=0;r<t;r+=1)n+=e;return n},Z.isNegativeZero=function(e){return 0===e&&Number.NEGATIVE_INFINITY===1/e},Z.extend=function(e,t){if(t)for(var n=Object.keys(t),r=0,i=n.length;r<i;r+=1){var o=n[r];e[o]=t[o]}return e},Z}function J(){if(i)return r;function e(e,t){var n="",r=e.reason||"(unknown reason)";return e.mark?(e.mark.name&&(n+='in "'+e.mark.name+'" '),n+="("+(e.mark.line+1)+":"+(e.mark.column+1)+")",!t&&e.mark.snippet&&(n+="\n\n"+e.mark.snippet),r+" "+n):r}function t(t,n){Error.call(this),this.name="YAMLException",this.reason=t,this.mark=n,this.message=e(this,!1),Error.captureStackTrace?Error.captureStackTrace(this,this.constructor):this.stack=(new Error).stack||""}return i=1,t.prototype=Object.create(Error.prototype),t.prototype.constructor=t,t.prototype.toString=function(t){return this.name+": "+e(this,t)},r=t}function z(){if(u)return l;u=1;var e=J(),t=["kind","multi","resolve","construct","instanceOf","predicate","represent","representName","defaultStyle","styleAliases"],n=["scalar","sequence","mapping"];return l=function(r,i){var o,a;if(i=i||{},Object.keys(i).forEach(function(n){if(-1===t.indexOf(n))throw new e('Unknown option "'+n+'" is met in definition of "'+r+'" YAML type.')}),this.options=i,this.tag=r,this.kind=i.kind||null,this.resolve=i.resolve||function(){return!0},this.construct=i.construct||function(e){return e},this.instanceOf=i.instanceOf||null,this.predicate=i.predicate||null,this.represent=i.represent||null,this.representName=i.representName||null,this.defaultStyle=i.defaultStyle||null,this.multi=i.multi||!1,this.styleAliases=(o=i.styleAliases||null,a={},null!==o&&Object.keys(o).forEach(function(e){o[e].forEach(function(t){a[String(t)]=e})}),a),-1===n.indexOf(this.kind))throw new e('Unknown kind "'+this.kind+'" is specified for "'+r+'" YAML type.')}}function Q(){if(s)return c;s=1;var e=J(),t=z();function n(e,t){var n=[];return e[t].forEach(function(e){var t=n.length;n.forEach(function(n,r){n.tag===e.tag&&n.kind===e.kind&&n.multi===e.multi&&(t=r)}),n[t]=e}),n}function r(e){return this.extend(e)}return r.prototype.extend=function(i){var o=[],a=[];if(i instanceof t)a.push(i);else if(Array.isArray(i))a=a.concat(i);else{if(!i||!Array.isArray(i.implicit)&&!Array.isArray(i.explicit))throw new e("Schema.extend argument should be a Type, [ Type ], or a schema definition ({ implicit: [...], explicit: [...] })");i.implicit&&(o=o.concat(i.implicit)),i.explicit&&(a=a.concat(i.explicit))}o.forEach(function(n){if(!(n instanceof t))throw new e("Specified list of YAML types (or a single Type object) contains a non-Type object.");if(n.loadKind&&"scalar"!==n.loadKind)throw new e("There is a non-scalar type in the implicit list of a schema. Implicit resolving of such types is not supported.");if(n.multi)throw new e("There is a multi type in the implicit list of a schema. Multi tags can only be listed as explicit.")}),a.forEach(function(n){if(!(n instanceof t))throw new e("Specified list of YAML types (or a single Type object) contains a non-Type object.")});var l=Object.create(r.prototype);return l.implicit=(this.implicit||[]).concat(o),l.explicit=(this.explicit||[]).concat(a),l.compiledImplicit=n(l,"implicit"),l.compiledExplicit=n(l,"explicit"),l.compiledTypeMap=function(){var e={scalar:{},sequence:{},mapping:{},fallback:{},multi:{scalar:[],sequence:[],mapping:[],fallback:[]}};function t(t){t.multi?(e.multi[t.kind].push(t),e.multi.fallback.push(t)):e[t.kind][t.tag]=e.fallback[t.tag]=t}for(var n=0,r=arguments.length;n<r;n+=1)arguments[n].forEach(t);return e}(l.compiledImplicit,l.compiledExplicit),l},c=r}function X(){if(f)return p;f=1;var e=z();return p=new e("tag:yaml.org,2002:str",{kind:"scalar",construct:function(e){return null!==e?e:""}})}function ee(){if(h)return d;h=1;var e=z();return d=new e("tag:yaml.org,2002:seq",{kind:"sequence",construct:function(e){return null!==e?e:[]}})}function te(){if(m)return g;m=1;var e=z();return g=new e("tag:yaml.org,2002:map",{kind:"mapping",construct:function(e){return null!==e?e:{}}})}function ne(){if(v)return y;v=1;var e=Q();return y=new e({explicit:[X(),ee(),te()]})}function re(){if(A)return b;A=1;var e=z();return b=new e("tag:yaml.org,2002:null",{kind:"scalar",resolve:function(e){if(null===e)return!0;var t=e.length;return 1===t&&"~"===e||4===t&&("null"===e||"Null"===e||"NULL"===e)},construct:function(){return null},predicate:function(e){return null===e},represent:{canonical:function(){return"~"},lowercase:function(){return"null"},uppercase:function(){return"NULL"},camelcase:function(){return"Null"},empty:function(){return""}},defaultStyle:"lowercase"})}function ie(){if(w)return k;w=1;var e=z();return k=new e("tag:yaml.org,2002:bool",{kind:"scalar",resolve:function(e){if(null===e)return!1;var t=e.length;return 4===t&&("true"===e||"True"===e||"TRUE"===e)||5===t&&("false"===e||"False"===e||"FALSE"===e)},construct:function(e){return"true"===e||"True"===e||"TRUE"===e},predicate:function(e){return"[object Boolean]"===Object.prototype.toString.call(e)},represent:{lowercase:function(e){return e?"true":"false"},uppercase:function(e){return e?"TRUE":"FALSE"},camelcase:function(e){return e?"True":"False"}},defaultStyle:"lowercase"})}function oe(){if(C)return x;C=1;var e=V(),t=z();function n(e){return e>=48&&e<=57||e>=65&&e<=70||e>=97&&e<=102}function r(e){return e>=48&&e<=55}function i(e){return e>=48&&e<=57}function o(e){var t=e,n=1,r=t[0];if("-"!==r&&"+"!==r||("-"===r&&(n=-1),r=(t=t.slice(1))[0]),"0"===t)return 0;if("0"===r){if("b"===t[1])return n*parseInt(t.slice(2),2);if("x"===t[1])return n*parseInt(t.slice(2),16);if("o"===t[1])return n*parseInt(t.slice(2),8)}return n*parseInt(t,10)}return x=new t("tag:yaml.org,2002:int",{kind:"scalar",resolve:function(e){if(null===e)return!1;var t=e.length,a=0,l=!1;if(!t)return!1;var u=e[a];if("-"!==u&&"+"!==u||(u=e[++a]),"0"===u){if(a+1===t)return!0;if("b"===(u=e[++a])){for(a++;a<t;a++){if("0"!==(u=e[a])&&"1"!==u)return!1;l=!0}return l&&isFinite(o(e))}if("x"===u){for(a++;a<t;a++){if(!n(e.charCodeAt(a)))return!1;l=!0}return l&&isFinite(o(e))}if("o"===u){for(a++;a<t;a++){if(!r(e.charCodeAt(a)))return!1;l=!0}return l&&isFinite(o(e))}}for(;a<t;a++){if(!i(e.charCodeAt(a)))return!1;l=!0}return!!l&&isFinite(o(e))},construct:function(e){return o(e)},predicate:function(t){return"[object Number]"===Object.prototype.toString.call(t)&&t%1==0&&!e.isNegativeZero(t)},represent:{binary:function(e){return e>=0?"0b"+e.toString(2):"-0b"+e.toString(2).slice(1)},octal:function(e){return e>=0?"0o"+e.toString(8):"-0o"+e.toString(8).slice(1)},decimal:function(e){return e.toString(10)},hexadecimal:function(e){return e>=0?"0x"+e.toString(16).toUpperCase():"-0x"+e.toString(16).toUpperCase().slice(1)}},defaultStyle:"decimal",styleAliases:{binary:[2,"bin"],octal:[8,"oct"],decimal:[10,"dec"],hexadecimal:[16,"hex"]}})}function ae(){if(I)return S;I=1;var e=V(),t=z(),n=new RegExp("^(?:[-+]?(?:[0-9]+)(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$"),r=new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");var i=/^[-+]?[0-9]+e/;return S=new t("tag:yaml.org,2002:float",{kind:"scalar",resolve:function(e){return null!==e&&(!!n.test(e)&&(!!isFinite(parseFloat(e,10))||r.test(e)))},construct:function(e){var t=e.toLowerCase(),n="-"===t[0]?-1:1;return"+-".indexOf(t[0])>=0&&(t=t.slice(1)),".inf"===t?1===n?Number.POSITIVE_INFINITY:Number.NEGATIVE_INFINITY:".nan"===t?NaN:n*parseFloat(t,10)},predicate:function(t){return"[object Number]"===Object.prototype.toString.call(t)&&(t%1!=0||e.isNegativeZero(t))},represent:function(t,n){if(isNaN(t))switch(n){case"lowercase":return".nan";case"uppercase":return".NAN";case"camelcase":return".NaN"}else if(Number.POSITIVE_INFINITY===t)switch(n){case"lowercase":return".inf";case"uppercase":return".INF";case"camelcase":return".Inf"}else if(Number.NEGATIVE_INFINITY===t)switch(n){case"lowercase":return"-.inf";case"uppercase":return"-.INF";case"camelcase":return"-.Inf"}else if(e.isNegativeZero(t))return"-0.0";var r=t.toString(10);return i.test(r)?r.replace("e",".e"):r},defaultStyle:"lowercase"})}function le(){return O?T:(O=1,T=ne().extend({implicit:[re(),ie(),oe(),ae()]}))}function ue(){return M?j:(M=1,j=le())}function ce(){if(E)return F;E=1;var e=z(),t=new RegExp("^([0-9][0-9][0-9][0-9])-([0-9][0-9])-([0-9][0-9])$"),n=new RegExp("^([0-9][0-9][0-9][0-9])-([0-9][0-9]?)-([0-9][0-9]?)(?:[Tt]|[ \\t]+)([0-9][0-9]?):([0-9][0-9]):([0-9][0-9])(?:\\.([0-9]*))?(?:[ \\t]*(Z|([-+])([0-9][0-9]?)(?::([0-9][0-9]))?))?$");return F=new e("tag:yaml.org,2002:timestamp",{kind:"scalar",resolve:function(e){return null!==e&&(null!==t.exec(e)||null!==n.exec(e))},construct:function(e){var r=0,i=null,o=t.exec(e);if(null===o&&(o=n.exec(e)),null===o)throw new Error("Date resolve error");var a=+o[1],l=+o[2]-1,u=+o[3];if(!o[4])return new Date(Date.UTC(a,l,u));var c=+o[4],s=+o[5],p=+o[6];if(o[7]){for(r=o[7].slice(0,3);r.length<3;)r+="0";r=+r}o[9]&&(i=6e4*(60*+o[10]+ +(o[11]||0)),"-"===o[9]&&(i=-i));var f=new Date(Date.UTC(a,l,u,c,s,p,r));return i&&f.setTime(f.getTime()-i),f},instanceOf:Date,represent:function(e){return e.toISOString()}})}function se(){if(L)return N;L=1;var e=z();return N=new e("tag:yaml.org,2002:merge",{kind:"scalar",resolve:function(e){return"<<"===e||null===e}})}function pe(){if(D)return _;D=1;var e=z(),t="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=\n\r";return _=new e("tag:yaml.org,2002:binary",{kind:"scalar",resolve:function(e){if(null===e)return!1;for(var n=0,r=e.length,i=t,o=0;o<r;o++){var a=i.indexOf(e.charAt(o));if(!(a>64)){if(a<0)return!1;n+=6}}return n%8==0},construct:function(e){for(var n=e.replace(/[\r\n=]/g,""),r=n.length,i=t,o=0,a=[],l=0;l<r;l++)l%4==0&&l&&(a.push(o>>16&255),a.push(o>>8&255),a.push(255&o)),o=o<<6|i.indexOf(n.charAt(l));var u=r%4*6;return 0===u?(a.push(o>>16&255),a.push(o>>8&255),a.push(255&o)):18===u?(a.push(o>>10&255),a.push(o>>2&255)):12===u&&a.push(o>>4&255),new Uint8Array(a)},predicate:function(e){return"[object Uint8Array]"===Object.prototype.toString.call(e)},represent:function(e){for(var n="",r=0,i=e.length,o=t,a=0;a<i;a++)a%3==0&&a&&(n+=o[r>>18&63],n+=o[r>>12&63],n+=o[r>>6&63],n+=o[63&r]),r=(r<<8)+e[a];var l=i%3;return 0===l?(n+=o[r>>18&63],n+=o[r>>12&63],n+=o[r>>6&63],n+=o[63&r]):2===l?(n+=o[r>>10&63],n+=o[r>>4&63],n+=o[r<<2&63],n+=o[64]):1===l&&(n+=o[r>>2&63],n+=o[r<<4&63],n+=o[64],n+=o[64]),n}})}function fe(){if(q)return U;q=1;var e=z(),t=Object.prototype.hasOwnProperty,n=Object.prototype.toString;return U=new e("tag:yaml.org,2002:omap",{kind:"sequence",resolve:function(e){if(null===e)return!0;for(var r={},i=e,o=0,a=i.length;o<a;o+=1){var l=i[o],u=!1;if("[object Object]"!==n.call(l))return!1;var c=void 0;for(c in l)if(t.call(l,c)){if(u)return!1;u=!0}if(!u)return!1;if(t.call(r,c))return!1;Object.defineProperty(r,c,{value:!0})}return!0},construct:function(e){return null!==e?e:[]}})}function de(){if(K)return Y;K=1;var e=z(),t=Object.prototype.toString;return Y=new e("tag:yaml.org,2002:pairs",{kind:"sequence",resolve:function(e){if(null===e)return!0;for(var n=e,r=new Array(n.length),i=0,o=n.length;i<o;i+=1){var a=n[i];if("[object Object]"!==t.call(a))return!1;var l=Object.keys(a);if(1!==l.length)return!1;r[i]=[l[0],a[l[0]]]}return!0},construct:function(e){if(null===e)return[];for(var t=e,n=new Array(t.length),r=0,i=t.length;r<i;r+=1){var o=t[r],a=Object.keys(o);n[r]=[a[0],o[a[0]]]}return n}})}function he(){if(H)return R;H=1;var e=z(),t=Object.prototype.hasOwnProperty;return R=new e("tag:yaml.org,2002:set",{kind:"mapping",resolve:function(e){if(null===e)return!0;var n=e;for(var r in n)if(t.call(n,r)&&null!==n[r])return!1;return!0},construct:function(e){return null!==e?e:{}}})}function ge(){return P?B:(P=1,B=ue().extend({implicit:[ce(),se()],explicit:[pe(),fe(),de(),he()]}))}function me(){if(W)return G;function e(t){return(e="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(e){return typeof e}:function(e){return e&&"function"==typeof Symbol&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e})(t)}W=1;var t=V(),n=J(),r=function(){if(a)return o;a=1;var e=V();function t(e,t,n,r,i){var o="",a="",l=Math.floor(i/2)-1;return r-t>l&&(t=r-l+(o=" ... ").length),n-r>l&&(n=r+l-(a=" ...").length),{str:o+e.slice(t,n).replace(/\t/g,"→")+a,pos:r-t+o.length}}function n(t,n){return e.repeat(" ",n-t.length)+t}return o=function(r,i){if(i=Object.create(i||null),!r.buffer)return null;i.maxLength||(i.maxLength=79),"number"!=typeof i.indent&&(i.indent=1),"number"!=typeof i.linesBefore&&(i.linesBefore=3),"number"!=typeof i.linesAfter&&(i.linesAfter=2);for(var o,a=/\r?\n|\r|\0/g,l=[0],u=[],c=-1;o=a.exec(r.buffer);)u.push(o.index),l.push(o.index+o[0].length),r.position<=o.index&&c<0&&(c=l.length-2);c<0&&(c=l.length-1);for(var s="",p=Math.min(r.line+i.linesAfter,u.length).toString().length,f=i.maxLength-(i.indent+p+3),d=1;d<=i.linesBefore&&!(c-d<0);d++){var h=t(r.buffer,l[c-d],u[c-d],r.position-(l[c]-l[c-d]),f);s=e.repeat(" ",i.indent)+n((r.line-d+1).toString(),p)+" | "+h.str+"\n"+s}var g=t(r.buffer,l[c],u[c],r.position,f);s+=e.repeat(" ",i.indent)+n((r.line+1).toString(),p)+" | "+g.str+"\n",s+=e.repeat("-",i.indent+p+3+g.pos)+"^\n";for(var m=1;m<=i.linesAfter&&!(c+m>=u.length);m++){var y=t(r.buffer,l[c+m],u[c+m],r.position-(l[c]-l[c+m]),f);s+=e.repeat(" ",i.indent)+n((r.line+m+1).toString(),p)+" | "+y.str+"\n"}return s.replace(/\n$/,"")}}(),i=ge(),l=Object.prototype.hasOwnProperty,u=/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/,c=/[\x85\u2028\u2029]/,s=/[,\[\]{}]/,p=/^(?:!|!!|![0-9A-Za-z-]+!)$/,f=/^(?:!|[^,\[\]{}])(?:%[0-9a-f]{2}|[0-9a-z\-#;/?:@&=+$,_.!~*'()\[\]])*$/i;function d(e){return Object.prototype.toString.call(e)}function h(e){return 10===e||13===e}function g(e){return 9===e||32===e}function m(e){return 9===e||32===e||10===e||13===e}function y(e){return 44===e||91===e||93===e||123===e||125===e}function v(e){if(e>=48&&e<=57)return e-48;var t=32|e;return t>=97&&t<=102?t-97+10:-1}function b(e){return 120===e?2:117===e?4:85===e?8:0}function A(e){return e>=48&&e<=57?e-48:-1}function k(e){switch(e){case 48:return"\0";case 97:return"";case 98:return"\b";case 116:case 9:return"\t";case 110:return"\n";case 118:return"\v";case 102:return"\f";case 114:return"\r";case 101:return"";case 32:return" ";case 34:return'"';case 47:return"/";case 92:return"\\";case 78:return"";case 95:return" ";case 76:return"\u2028";case 80:return"\u2029";default:return""}}function w(e){return e<=65535?String.fromCharCode(e):String.fromCharCode(55296+(e-65536>>10),56320+(e-65536&1023))}function x(e,t,n){"__proto__"===t?Object.defineProperty(e,t,{configurable:!0,enumerable:!0,writable:!0,value:n}):e[t]=n}for(var C=new Array(256),S=new Array(256),I=0;I<256;I++)C[I]=k(I)?1:0,S[I]=k(I);function T(e,t){this.input=e,this.filename=t.filename||null,this.schema=t.schema||i,this.onWarning=t.onWarning||null,this.legacy=t.legacy||!1,this.json=t.json||!1,this.listener=t.listener||null,this.maxDepth="number"==typeof t.maxDepth?t.maxDepth:100,this.maxTotalMergeKeys="number"==typeof t.maxTotalMergeKeys?t.maxTotalMergeKeys:1e4,this.implicitTypes=this.schema.compiledImplicit,this.typeMap=this.schema.compiledTypeMap,this.length=e.length,this.position=0,this.line=0,this.lineStart=0,this.lineIndent=0,this.depth=0,this.totalMergeKeys=0,this.firstTabInLine=-1,this.documents=[],this.anchorMapTransactions=[]}function O(e,t){var i={name:e.filename,buffer:e.input.slice(0,-1),position:e.position,line:e.line,column:e.position-e.lineStart};return i.snippet=r(i),new n(t,i)}function j(e,t){throw O(e,t)}function M(e,t){e.onWarning&&e.onWarning.call(null,O(e,t))}function F(e,t,n){var r=e.anchorMapTransactions;if(0!==r.length){var i=r[r.length-1];l.call(i,t)||(i[t]={existed:l.call(e.anchorMap,t),value:e.anchorMap[t]})}e.anchorMap[t]=n}function E(e){return{position:e.position,line:e.line,lineStart:e.lineStart,lineIndent:e.lineIndent,firstTabInLine:e.firstTabInLine,tag:e.tag,anchor:e.anchor,kind:e.kind,result:e.result}}function N(e,t){e.position=t.position,e.line=t.line,e.lineStart=t.lineStart,e.lineIndent=t.lineIndent,e.firstTabInLine=t.firstTabInLine,e.tag=t.tag,e.anchor=t.anchor,e.kind=t.kind,e.result=t.result}var L={YAML:function(e,t,n){null!==e.version&&j(e,"duplication of %YAML directive"),1!==n.length&&j(e,"YAML directive accepts exactly one argument");var r=/^([0-9]+)\.([0-9]+)$/.exec(n[0]);null===r&&j(e,"ill-formed argument of the YAML directive");var i=parseInt(r[1],10),o=parseInt(r[2],10);1!==i&&j(e,"unacceptable YAML version of the document"),e.version=n[0],e.checkLineBreaks=o<2,1!==o&&2!==o&&M(e,"unsupported YAML version of the document")},TAG:function(e,t,n){var r;2!==n.length&&j(e,"TAG directive accepts exactly two arguments");var i=n[0];r=n[1],p.test(i)||j(e,"ill-formed tag handle (first argument) of the TAG directive"),l.call(e.tagMap,i)&&j(e,'there is a previously declared suffix for "'+i+'" tag handle'),f.test(r)||j(e,"ill-formed tag prefix (second argument) of the TAG directive");try{r=decodeURIComponent(r)}catch(t){j(e,"tag prefix is malformed: "+r)}e.tagMap[i]=r}};function _(e,t,n,r){if(t<n){var i=e.input.slice(t,n);if(r)for(var o=0,a=i.length;o<a;o+=1){var l=i.charCodeAt(o);9===l||l>=32&&l<=1114111||j(e,"expected valid JSON character")}else u.test(i)&&j(e,"the stream contains non-printable characters");e.result+=i}}function D(e){e.totalMergeKeys++,-1!==e.maxTotalMergeKeys&&e.totalMergeKeys>e.maxTotalMergeKeys&&j(e,"merge keys exceeded maxTotalMergeKeys ("+e.maxTotalMergeKeys+")")}function U(e,n,r,i){t.isObject(r)||j(e,"cannot merge mappings; the provided source object is unacceptable"),D(e);for(var o=Object.keys(r),a=0,u=o.length;a<u;a+=1){var c=o[a];D(e),l.call(n,c)||(x(n,c,r[c]),i[c]=!0)}}function q(t,n,r,i,o,a,u,c,s){var p=function(t){if(Array.isArray(t)){for(var n="",r=0;r<t.length;r++){if(20===r||256===n.length)return n+"...";var i=t[r];if(Array.isArray(i))return null;r>0&&(n+=",");var o=256-n.length;if(null==i)i="";else if("object"===e(i)){var a=d(i);"[object Object]"===a?i="[object Object]":"[object Uint8Array]"===a&&(i="[Binary]")}var l=String(i);if(l.length>o)return n+l.slice(0,o)+"...";n+=l}return n}if("object"===e(t)&&null!==t){var u=d(t);if("[object Object]"===u)return"[object Object]";if("[object Uint8Array]"===u)return null}return String(t)}(o);if(null===p&&j(t,Array.isArray(o)?"nested arrays are not supported inside keys":"binary keys are not supported"),o=p,null===n&&(n={}),"tag:yaml.org,2002:merge"===i)if(Array.isArray(a)){a.length>100&&j(t,"abnormal merge sequence size");for(var f=0,h=a.length;f<h;f+=1)U(t,n,a[f],r)}else U(t,n,a,r);else t.json||l.call(r,o)||!l.call(n,o)||(t.line=u||t.line,t.lineStart=c||t.lineStart,t.position=s||t.position,j(t,"duplicated mapping key")),x(n,o,a),delete r[o];return n}function Y(e){var t=e.input.charCodeAt(e.position);10===t?e.position++:13===t?(e.position++,10===e.input.charCodeAt(e.position)&&e.position++):j(e,"a line break is expected"),e.line+=1,e.lineStart=e.position,e.firstTabInLine=-1}function K(e,t,n){for(var r=0,i=e.input.charCodeAt(e.position);0!==i;){for(;g(i);)9===i&&-1===e.firstTabInLine&&(e.firstTabInLine=e.position),i=e.input.charCodeAt(++e.position);if(t&&35===i)do{i=e.input.charCodeAt(++e.position)}while(10!==i&&13!==i&&0!==i);if(!h(i))break;for(Y(e),i=e.input.charCodeAt(e.position),r++,e.lineIndent=0;32===i;)e.lineIndent++,i=e.input.charCodeAt(++e.position)}return-1!==n&&0!==r&&e.lineIndent<n&&M(e,"deficient indentation"),r}function R(e){var t=e.position,n=e.input.charCodeAt(t);return!(45!==n&&46!==n||n!==e.input.charCodeAt(t+1)||n!==e.input.charCodeAt(t+2)||(t+=3,0!==(n=e.input.charCodeAt(t))&&!m(n)))}function H(e,n){1===n?e.result+=" ":n>1&&(e.result+=t.repeat("\n",n-1))}function B(e,t){var n=e.tag,r=e.anchor,i=[],o=!1;if(-1!==e.firstTabInLine)return!1;null!==e.anchor&&F(e,e.anchor,i);for(var a=e.input.charCodeAt(e.position);0!==a&&(-1!==e.firstTabInLine&&(e.position=e.firstTabInLine,j(e,"tab characters must not be used in indentation")),45===a);){if(!m(e.input.charCodeAt(e.position+1)))break;if(o=!0,e.position++,K(e,!0,-1)&&e.lineIndent<=t)i.push(null),a=e.input.charCodeAt(e.position);else{var l=e.line;if(Q(e,t,3,!1,!0),i.push(e.result),K(e,!0,-1),a=e.input.charCodeAt(e.position),(e.line===l||e.lineIndent>t)&&0!==a)j(e,"bad indentation of a sequence entry");else if(e.lineIndent<t)break}}return!!o&&(e.tag=n,e.anchor=r,e.kind="sequence",e.result=i,!0)}function P(e,t,n){var r,i,o,a,l=e.tag,u=e.anchor,c={},s=Object.create(null),p=null,f=null,d=null,h=!1,y=!1;if(-1!==e.firstTabInLine)return!1;null!==e.anchor&&F(e,e.anchor,c);for(var v=e.input.charCodeAt(e.position);0!==v;){h||-1===e.firstTabInLine||(e.position=e.firstTabInLine,j(e,"tab characters must not be used in indentation"));var b=e.input.charCodeAt(e.position+1),A=e.line;if(63!==v&&58!==v||!m(b)){if(i=e.line,o=e.lineStart,a=e.position,!Q(e,n,2,!1,!0))break;if(e.line===A){for(v=e.input.charCodeAt(e.position);g(v);)v=e.input.charCodeAt(++e.position);if(58===v)m(v=e.input.charCodeAt(++e.position))||j(e,"a whitespace character is expected after the key-value separator within a block mapping"),h&&(q(e,c,s,p,f,null,i,o,a),p=f=d=null),y=!0,h=!1,r=!1,p=e.tag,f=e.result;else{if(!y)return e.tag=l,e.anchor=u,!0;j(e,"can not read an implicit mapping pair; a colon is missed")}}else{if(!y)return e.tag=l,e.anchor=u,!0;j(e,"can not read a block mapping entry; a multiline key may not be an implicit key")}}else 63===v?(h&&(q(e,c,s,p,f,null,i,o,a),p=f=d=null),y=!0,h=!0,r=!0):h?(h=!1,r=!0):j(e,"incomplete explicit mapping pair; a key node is missed; or followed by a non-tabulated empty line"),e.position+=1,v=b;if((e.line===A||e.lineIndent>t)&&(h&&(i=e.line,o=e.lineStart,a=e.position),Q(e,t,4,!0,r)&&(h?f=e.result:d=e.result),h||(q(e,c,s,p,f,d,i,o,a),p=f=d=null),K(e,!0,-1),v=e.input.charCodeAt(e.position)),(e.line===A||e.lineIndent>t)&&0!==v)j(e,"bad indentation of a mapping entry");else if(e.lineIndent<t)break}return h&&q(e,c,s,p,f,null,i,o,a),y&&(e.tag=l,e.anchor=u,e.kind="mapping",e.result=c),y}function $(e){var t,n,r=!1,i=!1,o=e.input.charCodeAt(e.position);if(33!==o)return!1;null!==e.tag&&j(e,"duplication of a tag property"),60===(o=e.input.charCodeAt(++e.position))?(r=!0,o=e.input.charCodeAt(++e.position)):33===o?(i=!0,t="!!",o=e.input.charCodeAt(++e.position)):t="!";var a=e.position;if(r){do{o=e.input.charCodeAt(++e.position)}while(0!==o&&62!==o);e.position<e.length?(n=e.input.slice(a,e.position),o=e.input.charCodeAt(++e.position)):j(e,"unexpected end of the stream within a verbatim tag")}else{for(;0!==o&&!m(o);)33===o&&(i?j(e,"tag suffix cannot contain exclamation marks"):(t=e.input.slice(a-1,e.position+1),p.test(t)||j(e,"named tag handle cannot contain such characters"),i=!0,a=e.position+1)),o=e.input.charCodeAt(++e.position);n=e.input.slice(a,e.position),s.test(n)&&j(e,"tag suffix cannot contain flow indicator characters")}n&&!f.test(n)&&j(e,"tag name cannot contain such characters: "+n);try{n=decodeURIComponent(n)}catch(t){j(e,"tag name is malformed: "+n)}return r?e.tag=n:l.call(e.tagMap,t)?e.tag=e.tagMap[t]+n:"!"===t?e.tag="!"+n:"!!"===t?e.tag="tag:yaml.org,2002:"+n:j(e,'undeclared tag handle "'+t+'"'),!0}function Z(e){var t=e.input.charCodeAt(e.position);if(38!==t)return!1;null!==e.anchor&&j(e,"duplication of an anchor property"),t=e.input.charCodeAt(++e.position);for(var n=e.position;0!==t&&!m(t)&&!y(t);)t=e.input.charCodeAt(++e.position);return e.position===n&&j(e,"name of an anchor node must contain at least one character"),e.anchor=e.input.slice(n,e.position),!0}function z(e,t,n,r){var i=E(e);return function(e){e.anchorMapTransactions.push(Object.create(null))}(e),N(e,t),e.tag=null,e.anchor=null,e.kind=null,e.result=null,P(e,n,r)&&"mapping"===e.kind?(function(e){var t=e.anchorMapTransactions.pop(),n=e.anchorMapTransactions;if(0!==n.length)for(var r=n[n.length-1],i=Object.keys(t),o=0,a=i.length;o<a;o+=1){var u=i[o];l.call(r,u)||(r[u]=t[u])}}(e),!0):(function(e){for(var t=e.anchorMapTransactions.pop(),n=Object.keys(t),r=n.length-1;r>=0;r-=1){var i=t[n[r]];i.existed?e.anchorMap[n[r]]=i.value:delete e.anchorMap[n[r]]}}(e),N(e,i),!1)}function Q(e,n,r,i,o){var a,u,c,s,p,f=1,d=!1,k=!1,x=null;e.depth>=e.maxDepth&&j(e,"nesting exceeded maxDepth ("+e.maxDepth+")"),e.depth+=1,null!==e.listener&&e.listener("open",e),e.tag=null,e.anchor=null,e.kind=null,e.result=null;var I=a=u=4===r||3===r;if(i&&K(e,!0,-1)&&(d=!0,e.lineIndent>n?f=1:e.lineIndent===n?f=0:e.lineIndent<n&&(f=-1)),1===f)for(;;){var T=e.input.charCodeAt(e.position),O=E(e);if(d&&(33===T&&null!==e.tag||38===T&&null!==e.anchor))break;if(!$(e)&&!Z(e))break;null===x&&(x=O),K(e,!0,-1)?(d=!0,u=I,e.lineIndent>n?f=1:e.lineIndent===n?f=0:e.lineIndent<n&&(f=-1)):u=!1}if(u&&(u=d||o),1===f||4===r)if(s=1===r||2===r?n:n+1,p=e.position-e.lineStart,1===f)if(u&&(B(e,p)||P(e,p,s))||function(e,t){var n,r,i,o,a,l,u,c,s,p,f,d=!0,h=e.tag,g=e.anchor,y=Object.create(null),v=e.input.charCodeAt(e.position);if(91===v)a=93,c=!1,o=[];else{if(123!==v)return!1;a=125,c=!0,o={}}for(null!==e.anchor&&F(e,e.anchor,o),v=e.input.charCodeAt(++e.position);0!==v;){if(K(e,!0,t),(v=e.input.charCodeAt(e.position))===a)return e.position++,e.tag=h,e.anchor=g,e.kind=c?"mapping":"sequence",e.result=o,!0;d?44===v&&j(e,"expected the node content, but found ','"):j(e,"missed comma between flow collection entries"),f=null,l=u=!1,63===v&&m(e.input.charCodeAt(e.position+1))&&(l=u=!0,e.position++,K(e,!0,t)),n=e.line,r=e.lineStart,i=e.position,Q(e,t,1,!1,!0),p=e.tag,s=e.result,K(e,!0,t),v=e.input.charCodeAt(e.position),!u&&e.line!==n||58!==v||(l=!0,v=e.input.charCodeAt(++e.position),K(e,!0,t),Q(e,t,1,!1,!0),f=e.result),c?q(e,o,y,p,s,f,n,r,i):l?o.push(q(e,null,y,p,s,f,n,r,i)):o.push(s),K(e,!0,t),44===(v=e.input.charCodeAt(e.position))?(d=!0,v=e.input.charCodeAt(++e.position)):d=!1}j(e,"unexpected end of the stream within a flow collection")}(e,s))k=!0;else{var M=e.input.charCodeAt(e.position);null!==x&&I&&!u&&124!==M&&62!==M&&z(e,x,x.position-x.lineStart,s)||a&&function(e,n){var r,i,o=1,a=!1,l=!1,u=n,c=0,s=!1,p=e.input.charCodeAt(e.position);if(124===p)r=!1;else{if(62!==p)return!1;r=!0}for(e.kind="scalar",e.result="";0!==p;)if(43===(p=e.input.charCodeAt(++e.position))||45===p)1===o?o=43===p?3:2:j(e,"repeat of a chomping mode identifier");else{if(!((i=A(p))>=0))break;0===i?j(e,"bad explicit indentation width of a block scalar; it cannot be less than one"):l?j(e,"repeat of an indentation width identifier"):(u=n+i-1,l=!0)}if(g(p)){do{p=e.input.charCodeAt(++e.position)}while(g(p));if(35===p)do{p=e.input.charCodeAt(++e.position)}while(!h(p)&&0!==p)}for(;0!==p;){for(Y(e),e.lineIndent=0,p=e.input.charCodeAt(e.position);(!l||e.lineIndent<u)&&32===p;)e.lineIndent++,p=e.input.charCodeAt(++e.position);if(!l&&e.lineIndent>u&&(u=e.lineIndent),h(p))c++;else{if(l||0!==u||j(e,"missing indentation for block scalar"),e.lineIndent<u){3===o?e.result+=t.repeat("\n",a?1+c:c):1===o&&a&&(e.result+="\n");break}r?g(p)?(s=!0,e.result+=t.repeat("\n",a?1+c:c)):s?(s=!1,e.result+=t.repeat("\n",c+1)):0===c?a&&(e.result+=" "):e.result+=t.repeat("\n",c):e.result+=t.repeat("\n",a?1+c:c),a=!0,l=!0,c=0;for(var f=e.position;!h(p)&&0!==p;)p=e.input.charCodeAt(++e.position);_(e,f,e.position,!1)}}return!0}(e,s)||function(e,t){var n,r,i=e.input.charCodeAt(e.position);if(39!==i)return!1;for(e.kind="scalar",e.result="",e.position++,n=r=e.position;0!==(i=e.input.charCodeAt(e.position));)if(39===i){if(_(e,n,e.position,!0),39!==(i=e.input.charCodeAt(++e.position)))return!0;n=e.position,e.position++,r=e.position}else h(i)?(_(e,n,r,!0),H(e,K(e,!1,t)),n=r=e.position):e.position===e.lineStart&&R(e)?j(e,"unexpected end of the document within a single quoted scalar"):(e.position++,g(i)||(r=e.position));j(e,"unexpected end of the stream within a single quoted scalar")}(e,s)||function(e,t){var n,r,i,o=e.input.charCodeAt(e.position);if(34!==o)return!1;for(e.kind="scalar",e.result="",e.position++,n=r=e.position;0!==(o=e.input.charCodeAt(e.position));){if(34===o)return _(e,n,e.position,!0),e.position++,!0;if(92===o){if(_(e,n,e.position,!0),h(o=e.input.charCodeAt(++e.position)))K(e,!1,t);else if(o<256&&C[o])e.result+=S[o],e.position++;else if((i=b(o))>0){for(var a=i,l=0;a>0;a--)(i=v(o=e.input.charCodeAt(++e.position)))>=0?l=(l<<4)+i:j(e,"expected hexadecimal character");e.result+=w(l),e.position++}else j(e,"unknown escape sequence");n=r=e.position}else h(o)?(_(e,n,r,!0),H(e,K(e,!1,t)),n=r=e.position):e.position===e.lineStart&&R(e)?j(e,"unexpected end of the document within a double quoted scalar"):(e.position++,g(o)||(r=e.position))}j(e,"unexpected end of the stream within a double quoted scalar")}(e,s)?k=!0:!function(e){var t=e.input.charCodeAt(e.position);if(42!==t)return!1;t=e.input.charCodeAt(++e.position);for(var n=e.position;0!==t&&!m(t)&&!y(t);)t=e.input.charCodeAt(++e.position);e.position===n&&j(e,"name of an alias node must contain at least one character");var r=e.input.slice(n,e.position);return l.call(e.anchorMap,r)||j(e,'unidentified alias "'+r+'"'),e.result=e.anchorMap[r],K(e,!0,-1),!0}(e)?function(e,t,n){var r,i,o,a,l,u,c=e.kind,s=e.result,p=e.input.charCodeAt(e.position);if(m(p)||y(p)||35===p||38===p||42===p||33===p||124===p||62===p||39===p||34===p||37===p||64===p||96===p)return!1;if(63===p||45===p){var f=e.input.charCodeAt(e.position+1);if(m(f)||n&&y(f))return!1}for(e.kind="scalar",e.result="",r=i=e.position,o=!1;0!==p;){if(58===p){var d=e.input.charCodeAt(e.position+1);if(m(d)||n&&y(d))break}else if(35===p){if(m(e.input.charCodeAt(e.position-1)))break}else{if(e.position===e.lineStart&&R(e)||n&&y(p))break;if(h(p)){if(a=e.line,l=e.lineStart,u=e.lineIndent,K(e,!1,-1),e.lineIndent>=t){o=!0,p=e.input.charCodeAt(e.position);continue}e.position=i,e.line=a,e.lineStart=l,e.lineIndent=u;break}}o&&(_(e,r,i,!1),H(e,e.line-a),r=i=e.position,o=!1),g(p)||(i=e.position+1),p=e.input.charCodeAt(++e.position)}return _(e,r,i,!1),!!e.result||(e.kind=c,e.result=s,!1)}(e,s,1===r)&&(k=!0,null===e.tag&&(e.tag="?")):(k=!0,null===e.tag&&null===e.anchor||j(e,"alias node should not have any properties")),null!==e.anchor&&F(e,e.anchor,e.result)}else 0===f&&(k=u&&B(e,p));if(null===e.tag)null!==e.anchor&&F(e,e.anchor,e.result);else if("?"===e.tag){null!==e.result&&"scalar"!==e.kind&&j(e,'unacceptable node kind for !<?> tag; it should be "scalar", not "'+e.kind+'"');for(var N=0,L=e.implicitTypes.length;N<L;N+=1)if((c=e.implicitTypes[N]).resolve(e.result)){e.result=c.construct(e.result),e.tag=c.tag,null!==e.anchor&&F(e,e.anchor,e.result);break}}else if("!"!==e.tag){if(l.call(e.typeMap[e.kind||"fallback"],e.tag))c=e.typeMap[e.kind||"fallback"][e.tag];else{c=null;for(var D=e.typeMap.multi[e.kind||"fallback"],U=0,W=D.length;U<W;U+=1)if(e.tag.slice(0,D[U].tag.length)===D[U].tag){c=D[U];break}}c||j(e,"unknown tag !<"+e.tag+">"),null!==e.result&&c.kind!==e.kind&&j(e,"unacceptable node kind for !<"+e.tag+'> tag; it should be "'+c.kind+'", not "'+e.kind+'"'),c.resolve(e.result,e.tag)?(e.result=c.construct(e.result,e.tag),null!==e.anchor&&F(e,e.anchor,e.result)):j(e,"cannot resolve a node with !<"+e.tag+"> explicit tag")}return null!==e.listener&&e.listener("close",e),e.depth-=1,null!==e.tag||null!==e.anchor||k}function X(e){var t,n=e.position,r=!1;for(e.version=null,e.checkLineBreaks=e.legacy,e.tagMap=Object.create(null),e.anchorMap=Object.create(null);0!==(t=e.input.charCodeAt(e.position))&&(K(e,!0,-1),t=e.input.charCodeAt(e.position),!(e.lineIndent>0||37!==t));){r=!0,t=e.input.charCodeAt(++e.position);for(var i=e.position;0!==t&&!m(t);)t=e.input.charCodeAt(++e.position);var o=e.input.slice(i,e.position),a=[];for(o.length<1&&j(e,"directive name must not be less than one character in length");0!==t;){for(;g(t);)t=e.input.charCodeAt(++e.position);if(35===t){do{t=e.input.charCodeAt(++e.position)}while(0!==t&&!h(t));break}if(h(t))break;for(i=e.position;0!==t&&!m(t);)t=e.input.charCodeAt(++e.position);a.push(e.input.slice(i,e.position))}0!==t&&Y(e),l.call(L,o)?L[o](e,o,a):M(e,'unknown document directive "'+o+'"')}K(e,!0,-1),0===e.lineIndent&&45===e.input.charCodeAt(e.position)&&45===e.input.charCodeAt(e.position+1)&&45===e.input.charCodeAt(e.position+2)?(e.position+=3,K(e,!0,-1)):r&&j(e,"directives end mark is expected"),Q(e,e.lineIndent-1,4,!1,!0),K(e,!0,-1),e.checkLineBreaks&&c.test(e.input.slice(n,e.position))&&M(e,"non-ASCII line breaks are interpreted as content"),e.documents.push(e.result),e.position===e.lineStart&&R(e)?46===e.input.charCodeAt(e.position)&&(e.position+=3,K(e,!0,-1)):e.position<e.length-1&&j(e,"end of the stream or a document separator is expected")}function ee(e,t){t=t||{},0!==(e=String(e)).length&&(10!==e.charCodeAt(e.length-1)&&13!==e.charCodeAt(e.length-1)&&(e+="\n"),65279===e.charCodeAt(0)&&(e=e.slice(1)));var n=new T(e,t),r=e.indexOf("\0");for(-1!==r&&(n.position=r,j(n,"null byte is not allowed in input")),n.input+="\0";32===n.input.charCodeAt(n.position);)n.lineIndent+=1,n.position+=1;for(;n.position<n.length-1;)X(n);return n.documents}return G.loadAll=function(t,n,r){null!==n&&"object"===e(n)&&void 0===r&&(r=n,n=null);var i=ee(t,r);if("function"!=typeof n)return i;for(var o=0,a=i.length;o<a;o+=1)n(i[o])},G.load=function(e,t){var r=ee(e,t);if(0!==r.length){if(1===r.length)return r[0];throw new n("expected a single document in the stream, but found more")}},G}var ye,ve,be={};function Ae(){if(ye)return be;function e(t){return(e="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(e){return typeof e}:function(e){return e&&"function"==typeof Symbol&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e})(t)}ye=1;var t=V(),n=J(),r=ge(),i=Object.prototype.toString,o=Object.prototype.hasOwnProperty,a=65279,l={0:"\\0",7:"\\a",8:"\\b",9:"\\t",10:"\\n",11:"\\v",12:"\\f",13:"\\r",27:"\\e",34:'\\"',92:"\\\\",133:"\\N",160:"\\_",8232:"\\L",8233:"\\P"},u=["y","Y","yes","Yes","YES","on","On","ON","n","N","no","No","NO","off","Off","OFF"],c=/^[-+]?[0-9_]+(?::[0-9_]+)+(?:\.[0-9_]*)?$/;function s(e){var r,i,o=e.toString(16).toUpperCase();if(e<=255)r="x",i=2;else if(e<=65535)r="u",i=4;else{if(!(e<=4294967295))throw new n("code point within a string may not be greater than 0xFFFFFFFF");r="U",i=8}return"\\"+r+t.repeat("0",i-o.length)+o}function p(e){this.schema=e.schema||r,this.indent=Math.max(1,e.indent||2),this.noArrayIndent=e.noArrayIndent||!1,this.skipInvalid=e.skipInvalid||!1,this.flowLevel=t.isNothing(e.flowLevel)?-1:e.flowLevel,this.styleMap=function(e,t){if(null===t)return{};for(var n={},r=Object.keys(t),i=0,a=r.length;i<a;i+=1){var l=r[i],u=String(t[l]);"!!"===l.slice(0,2)&&(l="tag:yaml.org,2002:"+l.slice(2));var c=e.compiledTypeMap.fallback[l];c&&o.call(c.styleAliases,u)&&(u=c.styleAliases[u]),n[l]=u}return n}(this.schema,e.styles||null),this.sortKeys=e.sortKeys||!1,this.lineWidth=e.lineWidth||80,this.noRefs=e.noRefs||!1,this.noCompatMode=e.noCompatMode||!1,this.condenseFlow=e.condenseFlow||!1,this.quotingType='"'===e.quotingType?2:1,this.forceQuotes=e.forceQuotes||!1,this.replacer="function"==typeof e.replacer?e.replacer:null,this.implicitTypes=this.schema.compiledImplicit,this.explicitTypes=this.schema.compiledExplicit,this.tag=null,this.result="",this.duplicates=[],this.usedDuplicates=null}function f(e,n){for(var r=t.repeat(" ",n),i=0,o="",a=e.length;i<a;){var l=void 0,u=e.indexOf("\n",i);-1===u?(l=e.slice(i),i=a):(l=e.slice(i,u+1),i=u+1),l.length&&"\n"!==l&&(o+=r),o+=l}return o}function d(e,n){return"\n"+t.repeat(" ",e.indent*n)}function h(e){return 32===e||9===e}function g(e){return e>=32&&e<=126||e>=161&&e<=55295&&8232!==e&&8233!==e||e>=57344&&e<=65533&&e!==a||e>=65536&&e<=1114111}function m(e){return g(e)&&e!==a&&13!==e&&10!==e}function y(e,t,n){var r=m(e),i=r&&!h(e);return(n?r:r&&44!==e&&91!==e&&93!==e&&123!==e&&125!==e)&&35!==e&&!(58===t&&!i)||m(t)&&!h(t)&&35===e||58===t&&i}function v(e,t){var n,r=e.charCodeAt(t);return r>=55296&&r<=56319&&t+1<e.length&&(n=e.charCodeAt(t+1))>=56320&&n<=57343?1024*(r-55296)+n-56320+65536:r}function b(e){return/^\n* /.test(e)}function A(e,t,n,r,i,o,l,u){var c,s,p=0,f=null,d=!1,m=!1,A=-1!==r,k=-1,w=g(s=v(e,0))&&s!==a&&!h(s)&&45!==s&&63!==s&&58!==s&&44!==s&&91!==s&&93!==s&&123!==s&&125!==s&&35!==s&&38!==s&&42!==s&&33!==s&&124!==s&&61!==s&&62!==s&&39!==s&&34!==s&&37!==s&&64!==s&&96!==s&&function(e){return!h(e)&&58!==e}(v(e,e.length-1));if(t||l)for(c=0;c<e.length;p>=65536?c+=2:c++){if(!g(p=v(e,c)))return 5;w=w&&y(p,f,u),f=p}else{for(c=0;c<e.length;p>=65536?c+=2:c++){if(10===(p=v(e,c)))d=!0,A&&(m=m||c-k-1>r&&" "!==e[k+1],k=c);else if(!g(p))return 5;w=w&&y(p,f,u),f=p}m=m||A&&c-k-1>r&&" "!==e[k+1]}return d||m?n>9&&b(e)?5:l?2===o?5:2:m?4:3:!w||l||i(e)?2===o?5:2:1}function k(e,t,r,i,o){e.dump=function(){if(0===t.length)return 2===e.quotingType?'""':"''";if(!e.noCompatMode&&(-1!==u.indexOf(t)||c.test(t)))return 2===e.quotingType?'"'+t+'"':"'"+t+"'";var a=e.indent*Math.max(1,r),p=-1===e.lineWidth?-1:Math.max(Math.min(e.lineWidth,40),e.lineWidth-a),d=i||e.flowLevel>-1&&r>=e.flowLevel;switch(A(t,d,e.indent,p,function(t){return function(e,t){for(var n=0,r=e.implicitTypes.length;n<r;n+=1)if(e.implicitTypes[n].resolve(t))return!0;return!1}(e,t)},e.quotingType,e.forceQuotes&&!i,o)){case 1:return t;case 2:return"'"+t.replace(/'/g,"''")+"'";case 3:return"|"+w(t,e.indent)+x(f(t,a));case 4:return">"+w(t,e.indent)+x(f(function(e,t){var n,r,i=/(\n+)([^\n]*)/g,o=(l=e.indexOf("\n"),l=-1!==l?l:e.length,i.lastIndex=l,C(e.slice(0,l),t)),a="\n"===e[0]||" "===e[0];var l;for(;r=i.exec(e);){var u=r[1],c=r[2];n=" "===c[0],o+=u+(a||n||""===c?"":"\n")+C(c,t),a=n}return o}(t,p),a));case 5:return'"'+function(e){for(var t="",n=0,r=0;r<e.length;n>=65536?r+=2:r++){n=v(e,r);var i=l[n];!i&&g(n)?(t+=e[r],n>=65536&&(t+=e[r+1])):t+=i||s(n)}return t}(t)+'"';default:throw new n("impossible error: invalid scalar style")}}()}function w(e,t){var n=b(e)?String(t):"",r="\n"===e[e.length-1];return n+(r&&("\n"===e[e.length-2]||"\n"===e)?"+":r?"":"-")+"\n"}function x(e){return"\n"===e[e.length-1]?e.slice(0,-1):e}function C(e,t){if(""===e||" "===e[0])return e;for(var n,r,i=/ [^ ]/g,o=0,a=0,l=0,u="";n=i.exec(e);)(l=n.index)-o>t&&(r=a>o?a:l,u+="\n"+e.slice(o,r),o=r+1),a=l;return u+="\n",e.length-o>t&&a>o?u+=e.slice(o,a)+"\n"+e.slice(a+1):u+=e.slice(o),u.slice(1)}function S(e,t,n,r){for(var i="",o=e.tag,a=0,l=n.length;a<l;a+=1){var u=n[a];e.replacer&&(u=e.replacer.call(n,String(a),u)),(T(e,t+1,u,!0,!0,!1,!0)||void 0===u&&T(e,t+1,null,!0,!0,!1,!0))&&(r&&""===i||(i+=d(e,t)),e.dump&&10===e.dump.charCodeAt(0)?i+="-":i+="- ",i+=e.dump)}e.tag=o,e.dump=i||"[]"}function I(t,r,a){for(var l=a?t.explicitTypes:t.implicitTypes,u=0,c=l.length;u<c;u+=1){var s=l[u];if((s.instanceOf||s.predicate)&&(!s.instanceOf||"object"===e(r)&&r instanceof s.instanceOf)&&(!s.predicate||s.predicate(r))){if(a?s.multi&&s.representName?t.tag=s.representName(r):t.tag=s.tag:t.tag="?",s.represent){var p=t.styleMap[s.tag]||s.defaultStyle,f=void 0;if("[object Function]"===i.call(s.represent))f=s.represent(r,p);else{if(!o.call(s.represent,p))throw new n("!<"+s.tag+'> tag resolver accepts not "'+p+'" style');f=s.represent[p](r,p)}t.dump=f}return!0}}return!1}function T(e,t,r,o,a,l,u){e.tag=null,e.dump=r,I(e,r,!1)||I(e,r,!0);var c=i.call(e.dump),s=o;o&&(o=e.flowLevel<0||e.flowLevel>t);var p,f,h="[object Object]"===c||"[object Array]"===c;if(h&&(f=-1!==(p=e.duplicates.indexOf(r))),(null!==e.tag&&"?"!==e.tag||f||2!==e.indent&&t>0)&&(a=!1),f&&e.usedDuplicates[p])e.dump="*ref_"+p;else{if(h&&f&&!e.usedDuplicates[p]&&(e.usedDuplicates[p]=!0),"[object Object]"===c)o&&0!==Object.keys(e.dump).length?(!function(e,t,r,i){var o="",a=e.tag,l=Object.keys(r);if(!0===e.sortKeys)l.sort();else if("function"==typeof e.sortKeys)l.sort(e.sortKeys);else if(e.sortKeys)throw new n("sortKeys must be a boolean or a function");for(var u=0,c=l.length;u<c;u+=1){var s="";i&&""===o||(s+=d(e,t));var p=l[u],f=r[p];if(e.replacer&&(f=e.replacer.call(r,p,f)),T(e,t+1,p,!0,!0,!0)){var h=null!==e.tag&&"?"!==e.tag||e.dump&&e.dump.length>1024;h&&(e.dump&&10===e.dump.charCodeAt(0)?s+="?":s+="? "),s+=e.dump,h&&(s+=d(e,t)),T(e,t+1,f,!0,h)&&(e.dump&&10===e.dump.charCodeAt(0)?s+=":":s+=": ",o+=s+=e.dump)}}e.tag=a,e.dump=o||"{}"}(e,t,e.dump,a),f&&(e.dump="&ref_"+p+e.dump)):(!function(e,t,n){for(var r="",i=e.tag,o=Object.keys(n),a=0,l=o.length;a<l;a+=1){var u="";""!==r&&(u+=", "),e.condenseFlow&&(u+='"');var c=o[a],s=n[c];e.replacer&&(s=e.replacer.call(n,c,s)),T(e,t,c,!1,!1)&&(e.dump.length>1024&&(u+="? "),u+=e.dump+(e.condenseFlow?'"':"")+":"+(e.condenseFlow?"":" "),T(e,t,s,!1,!1)&&(r+=u+=e.dump))}e.tag=i,e.dump="{"+r+"}"}(e,t,e.dump),f&&(e.dump="&ref_"+p+" "+e.dump));else if("[object Array]"===c)o&&0!==e.dump.length?(e.noArrayIndent&&!u&&t>0?S(e,t-1,e.dump,a):S(e,t,e.dump,a),f&&(e.dump="&ref_"+p+e.dump)):(!function(e,t,n){for(var r="",i=e.tag,o=0,a=n.length;o<a;o+=1){var l=n[o];e.replacer&&(l=e.replacer.call(n,String(o),l)),(T(e,t,l,!1,!1)||void 0===l&&T(e,t,null,!1,!1))&&(""!==r&&(r+=","+(e.condenseFlow?"":" ")),r+=e.dump)}e.tag=i,e.dump="["+r+"]"}(e,t,e.dump),f&&(e.dump="&ref_"+p+" "+e.dump));else{if("[object String]"!==c){if("[object Undefined]"===c)return!1;if(e.skipInvalid)return!1;throw new n("unacceptable kind of an object to dump "+c)}"?"!==e.tag&&k(e,e.dump,t,l,s)}if(null!==e.tag&&"?"!==e.tag){var g=encodeURI("!"===e.tag[0]?e.tag.slice(1):e.tag).replace(/!/g,"%21");g="!"===e.tag[0]?"!"+g:"tag:yaml.org,2002:"===g.slice(0,18)?"!!"+g.slice(18):"!<"+g+">",e.dump=g+" "+e.dump}}return!0}function O(e,t){var n=[],r=[];j(e,n,r);for(var i=r.length,o=0;o<i;o+=1)t.duplicates.push(n[r[o]]);t.usedDuplicates=new Array(i)}function j(t,n,r){if(null!==t&&"object"===e(t)){var i=n.indexOf(t);if(-1!==i)-1===r.indexOf(i)&&r.push(i);else if(n.push(t),Array.isArray(t))for(var o=0,a=t.length;o<a;o+=1)j(t[o],n,r);else for(var l=Object.keys(t),u=0,c=l.length;u<c;u+=1)j(t[l[u]],n,r)}}return be.dump=function(e,t){var n=new p(t=t||{});n.noRefs||O(e,n);var r=e;return n.replacer&&(r=n.replacer.call({"":r},"",r)),T(n,0,r,!0,!0)?n.dump+"\n":""},be}var ke=t(function(){if(ve)return $;ve=1;var e=me(),t=Ae();function n(e,t){return function(){throw new Error("Function yaml."+e+" is removed in js-yaml 4. Use yaml."+t+" instead, which is now safe by default.")}}return $.Type=z(),$.Schema=Q(),$.FAILSAFE_SCHEMA=ne(),$.JSON_SCHEMA=le(),$.CORE_SCHEMA=ue(),$.DEFAULT_SCHEMA=ge(),$.load=e.load,$.loadAll=e.loadAll,$.dump=t.dump,$.YAMLException=J(),$.types={binary:pe(),float:ae(),map:te(),null:re(),pairs:de(),set:he(),timestamp:ce(),bool:ie(),int:oe(),merge:se(),omap:fe(),seq:ee(),str:X()},$.safeLoad=n("safeLoad","load"),$.safeLoadAll=n("safeLoadAll","loadAll"),$.safeDump=n("safeDump","dump"),$}()),we=ke.Type,xe=ke.Schema,Ce=ke.FAILSAFE_SCHEMA,Se=ke.JSON_SCHEMA,Ie=ke.CORE_SCHEMA,Te=ke.DEFAULT_SCHEMA,Oe=ke.load,je=ke.loadAll,Me=ke.dump,Fe=ke.YAMLException,Ee=ke.types,Ne=ke.safeLoad,Le=ke.safeLoadAll,_e=ke.safeDump;e.CORE_SCHEMA=Ie,e.DEFAULT_SCHEMA=Te,e.FAILSAFE_SCHEMA=Ce,e.JSON_SCHEMA=Se,e.Schema=xe,e.Type=we,e.YAMLException=Fe,e.default=ke,e.dump=Me,e.load=Oe,e.loadAll=je,e.safeDump=_e,e.safeLoad=Ne,e.safeLoadAll=Le,e.types=Ee,Object.defineProperty(e,"__esModule",{value:!0})});
+//# sourceMappingURL=js-yaml.min.js.map
+
+</script>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Clase 6 de 15 · Semana 2</div>
+  <h1><span class="hl">YAML</span> y Docker <span class="hl">Compose</span></h1>
+  <p class="lead" style="margin-top:18px">Primero, el idioma en el que se escribe casi toda la infraestructura moderna. Después lo usamos para levantar pulso, una base de datos y un panel con un solo comando.</p>
+  <div class="meta">
+    <div class="pill">📅 <b>Martes 8/12</b></div>
+    <div class="pill">🕕 <b>18:15 – 22:30</b></div>
+    <div class="pill">🖥️ En la <b>VM devops-server</b></div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <div class="kicker">Hoy</div>
+  <h2>Agenda de la <span class="hl">noche</span></h2>
+  <div class="agenda">
+    <div class="row"><div class="h">18:15 – 19:00</div><p>YAML: sintaxis, trampas, 🧪 validador en vivo y 🔍 "encontrá el error"</p></div>
+    <div class="row"><div class="h">19:00 – 20:00</div><p>Docker Compose: servicios, red interna, variables y healthchecks</p></div>
+    <div class="row break"><div class="h">20:00 – 20:15</div><p>☕ Corte</p></div>
+    <div class="row"><div class="h">20:15 – 20:45</div><p>Volúmenes, secretos en <code>.env</code> · 💬 debate: ¿base de datos en un contenedor?</p></div>
+    <div class="row"><div class="h">20:45 – 22:20</div><p>Práctico: pulso + Postgres + Adminer con un solo comando</p></div>
+    <div class="row"><div class="h">22:20 – 22:30</div><p>Cierre y adelanto: GitHub Actions</p></div>
+  </div>
+</section>
+
+<!-- 3 QUE ES YAML -->
+<section class="slide">
+  <div class="kicker">YAML</div>
+  <h2>El idioma de la <span class="hl">infraestructura</span></h2>
+  <p class="lead" style="margin-bottom:20px">YAML (<i>YAML Ain't Markup Language</i>) es un formato de texto para escribir <b>datos y configuración</b> pensado para que lo lean personas. No es un lenguaje de programación: no tiene <code>if</code> ni bucles, solo describe datos.</p>
+  <div class="grid g4">
+    <div class="card pri"><h3>🐳 Docker Compose</h3><p><code>docker-compose.yml</code>: <b>hoy</b></p></div>
+    <div class="card pri"><h3>⚙️ GitHub Actions</h3><p><code>.github/workflows/*.yml</code>: <b>mañana</b></p></div>
+    <div class="card pri"><h3>☸️ Kubernetes</h3><p>Manifiestos de despliegue: <b>semana 3</b></p></div>
+    <div class="card"><h3>📜 Y más…</h3><p>Ansible, OpenAPI, configuración de linters y de muchas herramientas</p></div>
+  </div>
+  <div class="callout"><p>En DevOps se escribe más YAML que código. Y un espacio de más puede <b>romper un pipeline entero</b>, así que vale la pena dominarlo.</p></div>
+</section>
+
+<!-- 4 YAML VS JSON -->
+<section class="slide">
+  <div class="kicker">El puente: ya conocen JSON</div>
+  <h2>El mismo pedido, <span class="hl">dos formatos</span></h2>
+  <div class="grid g2">
+    <div><div class="lbl2">JSON</div>
+<pre class="term">{
+  "cliente": "Ana",
+  "telefono": "099123456",
+  "delivery": true,
+  "items": [
+    { "gusto": "muzza", "cantidad": 2 },
+    { "gusto": "fugazzeta", "cantidad": 1 }
+  ],
+  "nota": null
+}</pre></div>
+    <div><div class="lbl2 y">YAML</div>
+<pre class="term"><span class="c"># Pedido de la pizzería</span>
+cliente: Ana
+telefono: "099123456"
+delivery: true
+items:
+  - gusto: muzza
+    cantidad: 2
+  - gusto: fugazzeta
+    cantidad: 1
+nota: null</pre></div>
+  </div>
+  <div class="callout"><p>Sin llaves, sin corchetes y sin comas: <b>la estructura la da la indentación</b>. Además, YAML acepta comentarios con <code>#</code>, y JSON no. Dato curioso: todo JSON válido también es YAML válido.</p></div>
+</section>
+
+<!-- 5 REGLAS -->
+<section class="slide">
+  <div class="kicker">Lo esencial</div>
+  <h2>Las <span class="hl">5 reglas</span> de YAML</h2>
+  <div class="grid g2">
+    <div>
+      <div class="rule"><b>1</b><div><h3>clave: valor</h3><p>Siempre con <b>un espacio después de los dos puntos</b>. <code>nombre:pulso</code> no es un par clave-valor.</p></div></div>
+      <div class="rule"><b>2</b><div><h3>Indentación con espacios</h3><p>Lo usual son <b>2 espacios</b>. <b>Nunca tabs</b>: están prohibidos y el error confunde.</p></div></div>
+      <div class="rule"><b>3</b><div><h3>Listas con guion</h3><p><code>- elemento</code>: un guion, un espacio y el valor.</p></div></div>
+      <div class="rule"><b>4</b><div><h3>Comentarios con #</h3><p>Todo lo que sigue a <code>#</code> se ignora.</p></div></div>
+      <div class="rule"><b>5</b><div><h3>Mismo nivel = misma columna</h3><p>Los hermanos tienen que alinearse exactamente.</p></div></div>
+    </div>
+<pre class="term"><span class="c"># Un diccionario (objeto)</span>
+servicio:
+  nombre: pulso
+  puerto: 3000
+
+<span class="c"># Una lista</span>
+puertos:
+  - "3000:3000"
+  - "8080:8080"
+
+<span class="c"># Lista de objetos (lo más común)</span>
+pasos:
+  - nombre: Checkout
+    usa: actions/checkout@v4
+  - nombre: Tests
+    ejecuta: npm test
+
+<span class="c"># Lista en una línea (estilo JSON)</span>
+ramas: [main, develop]</pre>
+  </div>
+</section>
+
+<!-- 6 TIPOS Y MULTILINEA -->
+<section class="slide">
+  <div class="kicker">Tipos de datos y textos largos</div>
+  <h2>YAML <span class="hl">adivina</span> el tipo… y a veces se equivoca</h2>
+  <div class="grid g2">
+<pre class="term">texto: hola mundo        <span class="c"># string (sin comillas)</span>
+texto2: "hola: mundo"    <span class="c"># comillas si hay símbolos</span>
+numero: 3000             <span class="c"># entero</span>
+decimal: 3.14            <span class="c"># número con decimales</span>
+activo: true             <span class="c"># booleano</span>
+nada: null               <span class="c"># nulo (también ~)</span>
+
+<span class="c"># | conserva los saltos de línea</span>
+script: |
+  npm ci
+  npm test
+  echo "listo"
+
+<span class="c"># &gt; une todo en una línea</span>
+descripcion: &gt;
+  Bot de pedidos
+  para la pizzería</pre>
+    <div>
+      <ul class="clean">
+        <li>Sin comillas, YAML <b>intenta adivinar</b>: si parece número, es número; si parece booleano, es booleano.</li>
+        <li><b>Regla práctica:</b> ante la duda, <b>poné comillas</b>. Un string entre comillas siempre es string.</li>
+        <li>El <code>|</code> es clave en GitHub Actions: es como se escriben varios comandos seguidos en un paso <code>run:</code>.</li>
+      </ul>
+      <div class="callout"><p>En el validador de la próxima diapositiva van a ver exactamente qué tipo "adivinó" YAML para cada valor.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 VALIDADOR -->
+<section class="slide">
+  <div class="kicker">🧪 Validador en vivo</div>
+  <h2>Escribí YAML, mirá cómo lo <span class="hl">lee la máquina</span></h2>
+  <div class="yv">
+    <div>
+      <div class="yvbar"><span>YAML</span>
+        <select id="yex"><option value="">Cargar ejemplo…</option><option value="pedido">Pedido de la pizzería</option><option value="trampas">⚠️ Las trampas</option><option value="compose">docker-compose.yml</option><option value="actions">Workflow de GitHub Actions</option><option value="roto">💥 Un YAML roto</option></select></div>
+      <textarea id="yin" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <div class="yvbar"><span id="ystat">JSON resultante</span></div>
+      <pre id="yout" class="yout"></pre>
+    </div>
+  </div>
+  <p class="small" style="margin-top:8px">Probá: cambiá 2 espacios por 3, sacá unas comillas, poné una tab (en este cuadro, Tab inserta una tab real). Fijate en qué línea dice el error.</p>
+</section>
+
+<!-- 8 TRAMPAS -->
+<section class="slide">
+  <div class="kicker">Las trampas clásicas</div>
+  <h2>Lo que escribiste <span class="hl">≠</span> lo que YAML entendió</h2>
+  <table class="t trap">
+    <tr><th>Escribís</th><th>YAML entiende</th><th>¿Por qué?</th><th>Solución</th></tr>
+    <tr><td>version: 3.10</td><td><b>3.1</b> (número)</td><td>Parece un decimal, y en un decimal el cero final no cuenta</td><td><code>version: "3.10"</code></td></tr>
+    <tr><td>telefono: 099123456</td><td><b>99123456</b></td><td>Parece un entero y se pierde el 0 inicial</td><td><code>telefono: "099123456"</code></td></tr>
+    <tr><td>mensaje: Hola: bienvenido</td><td><b>💥 error</b></td><td>El segundo <code>: </code> parece otra clave</td><td><code>mensaje: "Hola: bienvenido"</code></td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;⇥ puerto: 3000</td><td><b>💥 error</b></td><td>Hay una tab en la indentación</td><td>Configurá el editor: "insertar espacios"</td></tr>
+    <tr><td>activo: no</td><td><b>depende del lector</b> 😬</td><td>En YAML 1.1, <code>yes/no/on/off</code> son booleanos. En YAML 1.2 son texto.</td><td><code>true</code>/<code>false</code> o comillas</td></tr>
+  </table>
+  <div class="callout"><p>🇳🇴 La última es famosa: se la conoce como <b>"el problema de Noruega"</b>, porque el código de país <code>NO</code> se leía como <code>false</code>. Moraleja: <b>los strings importantes, siempre entre comillas</b>.</p></div>
+</section>
+
+<!-- 9 ENCONTRA ERROR 1 -->
+<section class="slide"><div class="kicker">🔍 Encontrá el error · 1</div>
+  <div class="quiz" data-answer="2" data-exp="La línea de 'image' tiene 3 espacios y 'ports' tiene 4, así que no quedan alineadas como hermanas dentro de 'web'. Todas las claves del mismo nivel tienen que empezar en la misma columna.">
+    <div class="q">Este <code>docker-compose.yml</code> no arranca. ¿Dónde está el problema?</div>
+<pre class="term" style="margin-bottom:16px">services:
+  web:
+   image: nginx
+    ports:
+      - "8080:80"</pre>
+    <div class="opts">
+      <button class="opt">Falta la línea <code>version: "3"</code> al principio del archivo, que es obligatoria</button>
+      <button class="opt">El puerto tiene que ir sin comillas</button>
+      <button class="opt"><code>image</code> y <code>ports</code> no tienen la misma indentación</button>
+      <button class="opt"><code>services</code> va en singular</button>
+    </div></div></section>
+
+<!-- 10 ENCONTRA ERROR 2 -->
+<section class="slide"><div class="kicker">🔍 Encontrá el error · 2</div>
+  <div class="quiz" data-answer="0" data-exp="Sin el espacio después del guion, '-npm test' no es un elemento de lista: YAML lo lee como el texto '-npm test'. Lista = guion + espacio + valor.">
+    <div class="q">Este fragmento de un workflow no se comporta como se esperaba. ¿Por qué?</div>
+<pre class="term" style="margin-bottom:16px">comandos:
+  - npm ci
+  -npm test
+  - npm run build</pre>
+    <div class="opts">
+      <button class="opt">Falta el espacio después del guion en <code>-npm test</code></button>
+      <button class="opt">Las listas en YAML tienen que ir entre corchetes, como en JSON</button>
+      <button class="opt"><code>npm ci</code> tiene que estar entre comillas porque tiene un espacio</button>
+      <button class="opt">No se pueden tener más de dos elementos</button>
+    </div></div></section>
+
+<!-- 11 ENCONTRA ERROR 3 -->
+<section class="slide"><div class="kicker">🔍 Encontrá el error · 3</div>
+  <div class="quiz" data-answer="3" data-exp="El token no da error de sintaxis: el problema es de seguridad. Un secreto escrito en un YAML que se sube al repo queda publicado. Va en una variable de entorno, un archivo .env ignorado por Git o GitHub Secrets.">
+    <div class="q">Este archivo es YAML válido y funciona perfecto. ¿Qué tiene de malo?</div>
+<pre class="term" style="margin-bottom:16px">services:
+  bot:
+    build: .
+    environment:
+      WHATSAPP_TOKEN: "EAAG8xK2...q9Z"
+      PORT: "3000"</pre>
+    <div class="opts">
+      <button class="opt">Las variables de entorno deben ir como lista, con guiones, y no como diccionario</button>
+      <button class="opt"><code>PORT</code> tiene que ser un número, sin comillas</button>
+      <button class="opt"><code>build: .</code> no es válido</button>
+      <button class="opt">El token queda escrito en el repo</button>
+    </div></div></section>
+
+<!-- 12 ENCONTRA ERROR 4 -->
+<section class="slide"><div class="kicker">🔍 Encontrá el error · 4</div>
+  <div class="quiz" data-answer="1" data-exp="Sin comillas, 22.10 se lee como el número 22.1. Las versiones casi siempre van entre comillas: '22.10'. Es la misma trampa que 3.10.">
+    <div class="q">Un workflow pide Node <code>22.10</code>, pero los logs muestran que instaló otra versión. ¿Por qué?</div>
+<pre class="term" style="margin-bottom:16px">- uses: actions/setup-node@v4
+  with:
+    node-version: 22.10</pre>
+    <div class="opts">
+      <button class="opt">Porque <code>with</code> tiene que estar al mismo nivel que <code>uses</code>, sin el guion</button>
+      <button class="opt">YAML leyó <code>22.10</code> como el número <code>22.1</code></button>
+      <button class="opt">Porque GitHub siempre instala la última versión e ignora <code>node-version</code></button>
+      <button class="opt">El <code>@v4</code> tendría que ser <code>@latest</code></button>
+    </div></div></section>
+
+<!-- 13 COMPOSE PROBLEMA -->
+<section class="slide">
+  <div class="kicker">Docker Compose</div>
+  <h2>Del <code>docker run</code> eterno al <span class="hl">archivo</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c"># Sin Compose: tres comandos, en orden y a mano</span>
+<span class="p">$</span> docker network create pizzeria
+<span class="p">$</span> docker volume create datos
+<span class="p">$</span> docker run -d --name db --network pizzeria \
+    -e POSTGRES_USER=pizzeria -e POSTGRES_PASSWORD=secreto \
+    -e POSTGRES_DB=pedidos -v datos:/var/lib/postgresql/data \
+    postgres:17-alpine
+<span class="p">$</span> docker build -t pulso:1.0 .
+<span class="p">$</span> docker run -d --name pulso --network pizzeria \
+    -p 3000:3000 -e APP_NAME=pulso pulso:1.0
+<span class="p">$</span> docker run -d --name adminer --network pizzeria \
+    -p 8080:8080 adminer</pre>
+    <div>
+      <ul class="clean">
+        <li>Hay que acordarse del orden, de los nombres y de cada flag.</li>
+        <li>No queda registrado en ningún lado: ¿cómo lo levanta otra persona del equipo?</li>
+        <li><b>Docker Compose</b> describe todo eso en un archivo YAML que va en el repo.</li>
+      </ul>
+<pre class="term" style="margin-top:12px"><span class="p">$</span> docker compose up -d     <span class="c"># todo arriba</span>
+<span class="p">$</span> docker compose down      <span class="c"># todo abajo</span></pre>
+      <div class="callout"><p>Otra vez <b>infraestructura como código</b>: el entorno completo se versiona y se revisa en un PR, como cualquier otro archivo.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 COMPOSE ANOTADO -->
+<section class="slide">
+  <div class="kicker">El archivo</div>
+  <h2><code>docker-compose.yml</code> <span class="hl">anotado</span></h2>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr">
+<pre class="term" style="font-size:11.5px;line-height:1.42;padding-top:30px">services:
+  pulso:
+    build: .                     <span class="c"># construye con nuestro Dockerfile</span>
+    ports:
+      - "3000:3000"
+    environment:
+      APP_NAME: pulso-compose
+      DB_HOST: db                <span class="c"># ← el NOMBRE del servicio</span>
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine    <span class="c"># imagen ya hecha</span>
+    environment:
+      POSTGRES_USER: pizzeria
+      POSTGRES_PASSWORD: ${DB_PASSWORD}   <span class="c"># sale del .env</span>
+      POSTGRES_DB: pedidos
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pizzeria -d pedidos"]
+      interval: 5s
+      retries: 5
+
+  adminer:
+    image: adminer
+    ports:
+      - "8080:8080"
+
+volumes:
+  datos:</pre>
+    <table class="t" style="font-size:14px">
+      <tr><th>Clave</th><th>Para qué</th></tr>
+      <tr><td>services</td><td>Cada contenedor del sistema</td></tr>
+      <tr><td>build / image</td><td>Construir desde un Dockerfile o usar una imagen existente</td></tr>
+      <tr><td>ports</td><td>El <code>-p</code> de siempre, anfitrión:contenedor</td></tr>
+      <tr><td>environment</td><td>Variables de entorno (12-factor)</td></tr>
+      <tr><td>depends_on</td><td>Orden de arranque. Con <code>service_healthy</code>, espera a que la BD esté lista de verdad</td></tr>
+      <tr><td>healthcheck</td><td>Cómo sabe Docker si el servicio está sano</td></tr>
+      <tr><td>volumes</td><td>Datos que sobreviven al contenedor</td></tr>
+      <tr><td>restart</td><td>El <code>Restart=</code> de systemd</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 15 RED INTERNA -->
+<section class="slide">
+  <div class="kicker">La magia de la red</div>
+  <h2>Los servicios se encuentran por <span class="hl">nombre</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="net">
+        <div class="nbox out">🪟 Windows / VM<small>localhost:3000 · localhost:8080</small></div>
+        <div class="narrow">⇣ solo los <code>ports</code> publicados</div>
+        <div class="ncont">
+          <div class="nlbl">red interna de Compose</div>
+          <div class="nrow"><div class="nbox s">pulso<small>:3000</small></div><div class="nbox s">adminer<small>:8080</small></div></div>
+          <div class="narrow">⇣ <code>db:5432</code></div>
+          <div class="nrow"><div class="nbox s db">db<small>:5432 · sin ports</small></div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <ul class="clean">
+        <li>Compose crea una <b>red privada</b> para el proyecto, con su propio DNS.</li>
+        <li>Desde pulso, la base de datos está en <code>db:5432</code>. El nombre del servicio funciona como nombre de host.</li>
+        <li><b>db no publica puertos</b>: desde afuera no se puede llegar a ella. Solo la ven los otros servicios.</li>
+        <li>Es la misma idea que <code>127.0.0.1</code> frente a <code>0.0.0.0</code>, y que el firewall de la clase 3: <b>exponer solo lo necesario</b>.</li>
+      </ul>
+<pre class="term" style="margin-top:10px"><span class="p">$</span> docker compose exec pulso nslookup db
+<span class="o">Name:   db</span>
+<span class="o">Address: 172.18.0.2</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- 16 COMANDOS COMPOSE -->
+<section class="slide">
+  <div class="kicker">El día a día</div>
+  <h2>Compose en <span class="hl">8 comandos</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="p">$</span> docker compose config          <span class="c"># valida el YAML ⭐</span>
+<span class="p">$</span> docker compose up -d --build   <span class="c"># construye y levanta</span>
+<span class="p">$</span> docker compose ps              <span class="c"># estado (healthy?)</span>
+<span class="p">$</span> docker compose logs -f pulso   <span class="c"># logs de un servicio</span>
+<span class="p">$</span> docker compose exec db psql -U pizzeria -d pedidos
+<span class="p">$</span> docker compose restart pulso
+<span class="p">$</span> docker compose down            <span class="c"># borra contenedores y red</span>
+<span class="p">$</span> docker compose down -v         <span class="c"># …y TAMBIÉN los volúmenes ⚠️</span></pre>
+    <div>
+      <div class="callout" style="margin-top:0"><p>⭐ <code>docker compose config</code> lee el YAML, reemplaza las variables y muestra el resultado final. Si hay un error de sintaxis, te dice <b>en qué línea</b>. Usalo <b>siempre</b> antes de <code>up</code>.</p></div>
+      <div class="callout" style="border-left-color:#d64545;background:#fdecec"><p>🚨 <code>down -v</code> borra los volúmenes, es decir, <b>la base de datos entera</b>. En el práctico lo vamos a hacer a propósito para entenderlo. En producción, jamás.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 SECRETOS ENV -->
+<section class="slide">
+  <div class="kicker">Secretos fuera del YAML</div>
+  <h2>El archivo <code>.env</code> y su <span class="hl">ejemplo</span></h2>
+  <div class="grid g3">
+<pre class="term"><span class="c"># .env  ← NO va al repo</span>
+DB_PASSWORD=una-clave-larga-y-rara</pre>
+<pre class="term"><span class="c"># .env.example  ← SÍ va al repo</span>
+DB_PASSWORD=cambiame</pre>
+<pre class="term"><span class="c"># .gitignore</span>
+.env</pre>
+  </div>
+  <ul class="clean" style="margin-top:18px">
+    <li>Compose lee automáticamente el <code>.env</code> que está junto al YAML y reemplaza cada <code>${DB_PASSWORD}</code>.</li>
+    <li>El <code>.env.example</code> le dice al equipo <b>qué variables existen</b>, sin revelar ningún valor real.</li>
+    <li>Quien clona el repo hace <code>cp .env.example .env</code> y completa sus propios valores.</li>
+  </ul>
+  <div class="callout"><p>Es la misma regla de ayer: un secreto nunca va al repo. Mañana, en GitHub Actions, el <code>.env</code> se reemplaza por <b>GitHub Secrets</b>; el jueves, por las <b>variables de la PaaS</b>.</p></div>
+</section>
+
+<!-- 18 DEBATE -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 8 minutos</div>
+  <div class="debate">
+    <div class="prompt">Para el bot en producción: ¿la <span class="hl">base de datos en un contenedor</span>, al lado del bot?</div>
+    <div class="dyn"><span class="t">⏱️ 3′ en grupos</span><span>🗣️ un argumento por grupo</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="bdcont">
+        <button>Sí: Compose en una VM, todo junto y simple</button>
+        <button>No: una base administrada por la PaaS o la nube</button>
+        <button>En desarrollo sí, en producción no</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>¿Quién hace los <b>backups</b> en cada caso? ¿Quién prueba que se puedan restaurar?</li>
+          <li>Si la VM se rompe, ¿qué pasa con los pedidos de los últimos 3 meses?</li>
+          <li>Acuérdense del taller: ¿qué ofrecían gratis las PaaS que investigaron?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>Para <b>desarrollo y tests</b>, Compose con la BD en un contenedor es ideal: todo el equipo tiene el mismo entorno en segundos.</li>
+          <li>En <b>producción</b>, el estado (los datos) es lo más difícil de operar: backups, actualizaciones, réplicas. Por eso muchas veces se delega en una <b>base administrada</b>.</li>
+          <li>Es la misma lógica de PaaS frente a IaaS del taller: <b>¿quién se hace cargo de qué?</b></li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 QUIZ -->
+<section class="slide"><div class="kicker">Quiz rápido · Compose</div>
+  <div class="quiz" data-answer="2" data-exp="Dentro de la red de Compose, cada servicio se resuelve por su nombre. pulso llega a la base de datos en db:5432. localhost, dentro del contenedor de pulso, es el propio contenedor de pulso.">
+    <div class="q">Desde el código de pulso, ¿cómo te conectás a la base de datos del <code>docker-compose.yml</code>?</div>
+    <div class="opts">
+      <button class="opt"><code>localhost:5432</code>, porque todos los contenedores corren en la misma VM</button>
+      <button class="opt">Con la IP del contenedor, que se consulta con <code>docker inspect</code> en cada arranque</button>
+      <button class="opt"><code>db:5432</code></button>
+      <button class="opt">No se puede: db no publica puertos</button>
+    </div></div></section>
+
+<!-- 20 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico · 20:45 – 22:20</div>
+  <h2>Todo el entorno con <span class="hl">un comando</span></h2>
+  <div class="bar"><div id="labbar6"></div></div>
+  <p class="small" id="labtxt6">0 de 12 completadas</p>
+  <div class="grid g2" style="margin-top:8px" id="lab6">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> En el repo del grupo, crear la rama <code>feat/compose</code>. Instalar Compose: <code>sudo apt install -y docker-compose-v2</code> y verificar con <code>docker compose version</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Liberar el puerto 3000: <code>sudo systemctl stop pulso</code> (y <code>disable</code>, si ya no la van a usar como servicio).</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> Crear <code>docker-compose.yml</code> (diapositiva 14), <code>.env</code>, <code>.env.example</code> y agregar <code>.env</code> al <code>.gitignore</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> <code>docker compose config</code>: ¿aparece la contraseña reemplazada? Romper la indentación a propósito y leer el error.</span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> <code>docker compose up -d --build</code> y <code>docker compose ps</code> hasta ver <b>healthy</b> en db.</span></label>
+      <label class="check"><input type="checkbox"><span><b>6.</b> <code>localhost:3000/info</code> desde Windows. ¿Qué <code>host</code> aparece?</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>7.</b> Adminer por <b>túnel SSH</b>, sin abrir puertos nuevos. Desde PowerShell: <code>ssh -L 8080:localhost:8080 devops</code>. Abrir <code>localhost:8080</code>: servidor <code>db</code>, usuario <code>pizzeria</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> En Adminer o con <code>docker compose exec db psql …</code>, crear la tabla <code>pedidos</code> e insertar 3 pedidos (SQL a la derecha).</span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> <code>docker compose down</code> y <code>up -d</code>: ¿siguen los pedidos? ¿Por qué?</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> <code>docker compose down -v</code> y <code>up -d</code>: ¿y ahora? Explicá la diferencia.</span></label>
+      <label class="check"><input type="checkbox"><span><b>11.</b> <code>docker compose exec pulso nslookup db</code>, y probar <code>curl localhost:5432</code> desde la VM. ¿Por qué no responde?</span></label>
+      <label class="check"><input type="checkbox"><span><b>12.</b> Commit (sin el <code>.env</code>!), push y PR con revisión. Verificá en GitHub que el <code>.env</code> no aparezca.</span></label>
+    </div>
+  </div>
+</section>
+
+<!-- 21 SQL Y TUNEL -->
+<section class="slide">
+  <div class="kicker">Material del práctico</div>
+  <h2>El SQL y el <span class="hl">túnel</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c">-- Paso 8 · en Adminer (SQL command) o en psql</span>
+CREATE TABLE pedidos (
+  id        SERIAL PRIMARY KEY,
+  cliente   TEXT NOT NULL,
+  telefono  TEXT NOT NULL,   <span class="c">-- TEXT: ¡que no pierda el 0!</span>
+  detalle   TEXT NOT NULL,
+  total     INTEGER NOT NULL,
+  creado    TIMESTAMP DEFAULT now()
+);
+
+INSERT INTO pedidos (cliente, telefono, detalle, total) VALUES
+  ('Ana',   '099123456', '2 muzza, 1 fugazzeta', 1250),
+  ('Bruno', '098555111', '1 napolitana',          480),
+  ('Carla', '091777000', '3 muzza',              1200);
+
+SELECT * FROM pedidos;</pre>
+    <div>
+      <h3>🚇 ¿Qué hace el túnel SSH?</h3>
+<pre class="term"><span class="p">PS&gt;</span> ssh -L 8080:localhost:8080 devops</pre>
+      <ul class="clean" style="margin-top:12px">
+        <li>Abre el puerto 8080 <b>en tu Windows</b> y lo lleva, cifrado dentro de la conexión SSH, al puerto 8080 <b>de la VM</b>.</li>
+        <li>No hace falta tocar VirtualBox ni ufw: solo usamos la "puerta" del 22, que ya estaba abierta.</li>
+        <li>Así se accede en el mundo real a paneles de administración y bases de datos que <b>no deben estar expuestos a internet</b>.</li>
+      </ul>
+      <div class="callout"><p>Mientras la sesión SSH esté abierta, el túnel funciona. Si cerrás la terminal, se cierra.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 22 DESAFIOS -->
+<section class="slide">
+  <div class="kicker">Si te sobra tiempo</div>
+  <h2>Desafíos <span class="hl">extra</span></h2>
+  <div class="grid g3">
+    <div class="card acc"><span class="tag acc">Desafío A</span><h3>❤️ Healthcheck para pulso</h3><p>Agregá un <code>healthcheck</code> al servicio pulso que consulte <code>/health</code> con <code>wget -qO- http://localhost:3000/health</code>. Comprobá que <code>docker compose ps</code> lo muestre <b>healthy</b>.</p></div>
+    <div class="card acc"><span class="tag acc">Desafío B</span><h3>🌱 Datos iniciales</h3><p>Guardá el SQL del paso 8 en <code>db/init.sql</code> y montalo en <code>/docker-entrypoint-initdb.d/</code>. Después de un <code>down -v</code> y un <code>up</code>, ¿la tabla aparece sola?</p></div>
+    <div class="card acc"><span class="tag acc">Desafío C</span><h3>🔍 YAML de otros</h3><p>Buscá en GitHub un <code>docker-compose.yml</code> de un proyecto conocido. Explicá cada servicio en el README de tu grupo y marcá algo que harías distinto.</p></div>
+  </div>
+</section>
+
+<!-- 23 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>Ya hablamos <span class="hl">YAML</span>:<br>mañana se lo damos a una máquina</h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean"><li>YAML: indentación, listas, tipos y trampas</li><li>Compose: servicios, red interna por nombre y healthchecks</li><li>Volúmenes, <code>down</code> frente a <code>down -v</code></li><li><code>.env</code> fuera del repo, <code>.env.example</code> adentro</li></ul></div>
+    <div class="card acc"><h3>➡️ Mañana · Miércoles 9/12</h3><ul class="clean"><li><b>GitHub Actions</b>: el primer workflow en YAML</li><li>Los tests de pulso corriendo solos en cada PR</li><li><code>main</code> protegida: sin verde no hay merge</li></ul></div>
+  </div>
+</section>
+
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 6</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='clase6-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* muro de aportes */
+const WK='clase6-muro';let WW={};try{WW=JSON.parse(localStorage.getItem(WK)||'{}')}catch(e){WW={}}
+function wSave(){try{localStorage.setItem(WK,JSON.stringify(WW))}catch(e){}}
+document.querySelectorAll('.wcol').forEach(c=>{
+  const id=c.dataset.id,inp=c.querySelector('input'),box=c.querySelector('.notes');WW[id]=WW[id]||[];
+  const draw=()=>{box.innerHTML='';WW[id].forEach((t,i)=>{const n=document.createElement('div');n.className='note';n.textContent=t;n.title='Doble clic para borrar';n.ondblclick=()=>{WW[id].splice(i,1);wSave();draw()};box.appendChild(n)})};
+  const add=()=>{const t=inp.value.trim();if(!t)return;WW[id].push(t);inp.value='';wSave();draw()};
+  c.querySelector('.add button').onclick=add;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.stopPropagation();add()}});
+  draw();
+});
+
+/* validador YAML */
+const YEX={"pedido": "# Pedido de la pizzería\ncliente: Ana\ntelefono: \"099123456\"\ndelivery: true\nitems:\n  - gusto: muzza\n    cantidad: 2\n  - gusto: fugazzeta\n    cantidad: 1\nnota: null\n", "trampas": "# ¿Qué tipo \"adivina\" YAML para cada valor?\nversion: 3.10\nversion_ok: \"3.10\"\ntelefono: 099123456\ntelefono_ok: \"099123456\"\nactivo: no\nhora: 20:30\nprecio: 1e3\nvacio: ~\n", "compose": "services:\n  pulso:\n    build: .\n    ports:\n      - \"3000:3000\"\n    environment:\n      APP_NAME: pulso-compose\n      DB_HOST: db\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: postgres:17-alpine\n    environment:\n      POSTGRES_USER: pizzeria\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n      POSTGRES_DB: pedidos\n    volumes:\n      - datos:/var/lib/postgresql/data\nvolumes:\n  datos:\n", "actions": "name: CI pulso\non:\n  push:\n    branches: [main]\n  pull_request:\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: \"22\"\n      - name: Tests\n        run: |\n          node --version\n          npm test\n", "roto": "services:\n  web:\n   image: nginx\n    ports:\n      - \"8080:80\"\n"};
+const yin=document.getElementById('yin'),yout=document.getElementById('yout'),ystat=document.getElementById('ystat');
+function yHi(j){return j.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi,(m,str,colon,bool)=>{
+  if(str)return colon?str+colon:'<span class="s">'+str+'</span>';
+  if(bool)return '<span class="b">'+m+'</span>';
+  if(m==='null')return '<span class="z">null</span>';
+  return '<span class="n">'+m+'</span>';})}
+function yRun(){
+  if(typeof jsyaml==='undefined'){yout.textContent='No se pudo cargar el lector de YAML.';return}
+  try{const v=jsyaml.load(yin.value);yout.className='yout ok';ystat.className='ok';ystat.textContent='✅ YAML válido · JSON resultante';
+    yout.innerHTML=v===undefined?'<span class="z">(vacío)</span>':yHi(JSON.stringify(v,null,2));}
+  catch(e){yout.className='yout err';ystat.className='err';ystat.textContent='💥 Error de sintaxis';
+    const l=e.mark?`Línea ${e.mark.line+1}, columna ${e.mark.column+1}\n\n`:'';
+    yout.textContent=l+(e.reason||e.message)+(e.mark&&e.mark.snippet?'\n\n'+e.mark.snippet:'');}
+}
+yin.addEventListener('input',yRun);
+yin.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Tab'){e.preventDefault();const s=yin.selectionStart;yin.value=yin.value.slice(0,s)+'\t'+yin.value.slice(yin.selectionEnd);yin.selectionStart=yin.selectionEnd=s+1;yRun()}});
+document.getElementById('yex').addEventListener('change',e=>{if(e.target.value){yin.value=YEX[e.target.value];yRun()}});
+yin.value=YEX.pedido;yRun();
+
+/* checklist del práctico */
+(function(){
+  const cs=[...document.querySelectorAll('#lab6 input')];
+  const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+    document.getElementById('labbar6').style.width=(n/cs.length*100)+'%';
+    document.getElementById('labtxt6').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🐳 ¡Todo arriba con un comando!':'');};
+  cs.forEach(c=>c.addEventListener('change',u));u();
+})();
+</script>
+</body>
+</html>
