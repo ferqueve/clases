@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 8 · Entrega continua a Railway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+.cost{display:flex;flex-direction:column;gap:10px;max-width:1000px}
+.cost .cr{display:grid;grid-template-columns:260px 1fr 280px;gap:14px;align-items:center;font-size:17px}
+.cost .cr div{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.cost .cr i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.cost .cr b{font-size:15px;color:var(--pri)}
+.cost .cr.bad b{color:#d64545}.cost .cr.bad i{background:linear-gradient(90deg,var(--acc),#d64545)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.tdd{display:flex;flex-direction:column;gap:10px}
+.tdd div{border-radius:12px;padding:16px 20px;font-size:19px;border:2px solid}
+.tdd small{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+.tdd .r{border-color:#d64545;background:#fdecec}.tdd .g{border-color:#1f9d55;background:#e9f7ef}.tdd .b{border-color:#2851a3;background:#eef3fd}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:24px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 24px;font:800 18px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lbl2{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 10px;border-radius:7px 7px 0 0;background:#e3e7ee;color:#33415c}
+.lbl2.y{background:var(--pri);color:#fff}
+.lbl2+pre.term{border-top-left-radius:0}
+.rule{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.rule>b{flex:none;width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:16px}
+.rule h3{font-size:17px;margin:0}.rule p{font-size:15px;margin:2px 0 0;color:var(--muted)}
+.yv{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yvbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px;min-height:34px}
+.yvbar select{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+#yin{width:100%;height:52vh;font:14px/1.6 'JetBrains Mono',monospace;background:var(--term);color:var(--term-ink);border:0;border-radius:12px;padding:16px;resize:none;tab-size:4;outline:none}
+#yin:focus{box-shadow:0 0 0 3px var(--pri-2)}
+.yout{height:52vh;overflow:auto;margin:0;font:14px/1.6 'JetBrains Mono',monospace;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap}
+.yout.ok{border-color:var(--ok)}.yout.err{border-color:#d64545;background:#fdecec;color:#8a1f1f}
+#ystat.ok{color:var(--ok)}#ystat.err{color:#d64545}
+.yout .s{color:#0f6b78}.yout .n{color:#e8742c;font-weight:700}.yout .b{color:#6b4fb3;font-weight:700}.yout .z{color:#5b6578;font-style:italic}
+table.trap td:first-child{font-family:'JetBrains Mono',monospace;white-space:pre}
+table.trap td:nth-child(2){color:#d64545}
+.net{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbox{border:2px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;font-weight:800;background:var(--card);min-width:150px}
+.nbox small{display:block;font-weight:500;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.nbox.out{border-color:#9db6ec;background:#f3f7ff}
+.nbox.s{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.nbox.db{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+.narrow{font-size:13px;color:var(--muted);font-weight:700}
+.ncont{border:2px dashed var(--pri);border-radius:16px;padding:22px 18px 16px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.nlbl{position:absolute;top:-11px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;font-weight:800;color:var(--pri)}
+.nrow{display:flex;gap:14px}
+.ci-flow{display:flex;align-items:center;gap:8px;margin:22px 0 4px;flex-wrap:wrap}
+.ci-flow div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}
+.ci-flow div.ok{border-color:var(--ok)}.ci-flow div.next{border-style:dashed;color:var(--muted)}
+.ci-flow div small{display:block;font-size:11px;font-weight:600}
+.ci-flow span{color:var(--pri);font-weight:800;font-size:20px}
+.vocab .v-wf{border:2px solid var(--pri);border-radius:14px;padding:14px;background:var(--pri-soft)}
+.vocab small{color:var(--muted);font-size:12px}
+.v-ev{margin:8px 0;background:var(--acc-soft);border-radius:8px;padding:6px 10px;font-size:14px}
+.v-jobs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v-job{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px}
+.v-job b{display:block}.v-job small{display:block;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.v-step{font-size:13px;background:#eef0f4;border-radius:6px;padding:5px 8px;margin-top:5px}
+.v-step i{color:var(--muted);font-size:11px}
+.runner{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap}
+.runner div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;font-size:28px;position:relative}
+.runner div b{position:absolute;top:6px;left:8px;font-size:12px;color:var(--pri)}
+.runner div span{display:block;font-size:13px;font-weight:600;margin-top:6px}
+.runner div.dead{border-color:#d64545;background:#fdecec}
+.runner i{align-self:center;color:var(--pri);font-style:normal;font-weight:800}
+ol.steps2{padding-left:22px}ol.steps2 li{font-size:16px;margin:6px 0}
+.pr-mock{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.pr-h{padding:14px 18px;font-weight:800;border-bottom:1px solid var(--line)}.pr-h span{color:var(--muted);font-weight:500}
+.pr-c{padding:11px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.pr-c small{color:var(--muted);font-weight:500;margin-left:8px}
+.pr-c.bad{color:#d64545}.pr-c.ok{color:var(--ok)}.pr-c.skip{color:var(--muted)}
+.pr-btn{margin:14px 18px 18px;border-radius:10px;padding:12px;background:#fdecec;color:#8a1f1f;font-weight:800;border:1px solid #f3b9b9}
+.pr-btn small{display:block;font-weight:500;font-size:13px}
+.sim-ctrl label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:15px;background:var(--card)}
+.sim-ctrl label:hover{border-color:var(--pri)}
+.sim-ctrl input{margin-top:3px;width:17px;height:17px;accent-color:var(--acc)}
+.sim-pipe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
+.sj{border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;background:#fff;transition:.25s}
+.sj small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.sj.ok{border-color:var(--ok);background:#e9f7ef;color:#146c3b}.sj.bad{border-color:#d64545;background:#fdecec;color:#8a1f1f}.sj.skip{color:var(--muted);background:#f1f3f6;border-style:dashed}
+.sj.col{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0}
+.sim-res{margin-top:16px;border-radius:12px;padding:14px 18px;font-size:16px}
+.sim-res.ok{background:#e9f7ef;border:2px solid var(--ok)}.sim-res.bad{background:#fdecec;border:2px solid #d64545}
+.ci-flow div.done{border-color:var(--ok);color:#146c3b;background:#e9f7ef}
+.ci-flow div.now{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+pre.term .del{color:#ff8a8a;text-decoration:line-through}pre.term .add{color:#7ee0a1;font-weight:700}
+.design2{display:flex;flex-direction:column;gap:8px}
+.wfbox{border:2px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff}
+.wfbox.ci{border-color:var(--pri)}.wfbox.dp{border-color:var(--acc)}
+.wft{font-weight:800;font-size:16px}.wfon{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.wfjobs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wfjobs div{background:#eef0f4;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+.wfjobs div.cijob{background:var(--pri-soft);color:var(--pri)}.wfjobs div.gate{background:#fff3c4;color:#7a5b00}
+.wfjobs div small{font-weight:500;color:var(--muted)}
+.wfjobs i{font-style:normal;color:var(--pri);font-weight:800}
+.calls{align-self:flex-start;margin-left:40px;font-size:14px;color:var(--pri);line-height:1.3}
+.calls small{color:var(--muted)}
+.gh-graph{display:flex;align-items:center;gap:10px}
+.gh-graph i{font-style:normal;color:var(--muted);font-weight:800}
+.ghcol{display:flex;flex-direction:column;gap:8px;flex:1}
+.ghj{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;background:#fff}
+.ghj small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.ghj.ok{border-color:var(--ok)}.ghj.bad{border-color:#d64545;color:#8a1f1f;background:#fdecec}.ghj.skip{border-style:dashed;color:var(--muted);background:#f1f3f6}
+.toggle-demo{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.toggle-demo label{display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}
+.toggle-demo input{width:20px;height:20px;accent-color:var(--acc)}
+.tflow{display:flex;align-items:center;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
+.tflow div{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+.tflow div.wait{border-color:#e0a800;background:#fff3c4;color:#7a5b00}
+.tflow i{font-style:normal;color:var(--pri);font-weight:800}
+.tlabel{font-size:18px;font-weight:800}
+.trip{display:flex;gap:6px}
+.trip div{flex:1;border:2px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;font-size:26px;background:#fff;transition:.25s}
+.trip div b{display:block;font-size:12px;margin-top:4px}
+.trip div.past{border-color:var(--ok);background:#e9f7ef}
+.trip div.hot{border-color:var(--acc);background:var(--acc-soft);transform:translateY(-6px);box-shadow:0 10px 22px rgba(232,116,44,.25)}
+table.tight th,table.tight td{padding:7px 10px}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Clase 8 de 15 · Semana 2</div>
+  <h1>Del merge a <span class="hl">producción</span>:<br>entrega continua a Railway</h1>
+  <p class="lead" style="margin-top:18px">Dos pipelines: uno prueba y el otro despliega. Y una regla que ninguna persona tiene que acordarse de cumplir: <b>si los tests no pasan, no se despliega</b>.</p>
+  <div class="meta">
+    <div class="pill">📅 <b>Jueves 10/12</b></div>
+    <div class="pill">🕕 <b>18:15 – 22:30</b></div>
+    <div class="pill">🚀 Repo del grupo + <b>Railway</b></div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <div class="kicker">Hoy</div>
+  <h2>Agenda de la <span class="hl">noche</span></h2>
+  <div class="agenda">
+    <div class="row"><div class="h">18:15 – 18:30</div><p>✋ ¿Se animarían a desplegar un viernes a las 21?</p></div>
+    <div class="row"><div class="h">18:30 – 19:30</div><p>Diseño: un pipeline de pruebas y uno de despliegue · workflows reutilizables · 💬 debate</p></div>
+    <div class="row"><div class="h">19:30 – 20:00</div><p>Secretos, environments, aprobación manual y concurrency</p></div>
+    <div class="row break"><div class="h">20:00 – 20:15</div><p>☕ Corte</p></div>
+    <div class="row"><div class="h">20:15 – 20:40</div><p>Smoke test en producción · rollback · ⚖️ debate · 🔁 el recorrido de un cambio</p></div>
+    <div class="row"><div class="h">20:40 – 22:20</div><p>Práctico: pulso desplegada desde el pipeline, y lo rompemos a propósito</p></div>
+    <div class="row"><div class="h">22:20 – 22:30</div><p>Cierre y adelanto: Práctico 2</p></div>
+  </div>
+</section>
+
+<!-- 3 ENCUESTA -->
+<section class="slide">
+  <div class="kicker">✋ Para arrancar · 5 minutos</div>
+  <div class="debate">
+    <div class="prompt">¿Desplegarían el bot de la pizzería un <span class="hl">viernes a las 21:00</span>?</div>
+    <div class="dyn"><span>✋ mano alzada</span><span>🗣️ ¿qué haría falta para cambiar de opinión?</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="viernes">
+        <button>Jamás: es la hora pico de pedidos</button>
+        <button>Solo si es urgente y estoy yo mirando</button>
+        <button>Sí, si el pipeline prueba todo y puedo volver atrás rápido</button>
+        <button>Sí, total, si algo falla lo arreglo en caliente</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>¿Qué es lo que da miedo de un deploy? ¿El cambio en sí o no saber si va a funcionar?</li>
+          <li>¿Cuánto tardarían hoy en volver a la versión anterior si algo sale mal?</li>
+        </ul>
+        <div class="callout"><p>El objetivo de hoy: que desplegar sea <b>aburrido</b>. Automático, verificado y reversible.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 DONDE ESTAMOS -->
+<section class="slide">
+  <div class="kicker">Dónde estamos</div>
+  <h2>De CI a <span class="hl">CD</span></h2>
+  <div class="ci-flow">
+    <div class="done">💻 PR</div><span>→</span><div class="done">🧪 tests</div><span>→</span><div class="done">🐳 imagen</div><span>→</span><div class="done">✅ merge</div><span>→</span><div class="now">🚀 deploy<small>hoy</small></div><span>→</span><div class="now">🔍 smoke<small>hoy</small></div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card"><span class="tag">Continuous Delivery</span><h3>Entrega continua</h3><p>El pipeline deja todo listo, y <b>una persona aprueba</b> el paso a producción.</p></div>
+    <div class="card acc"><span class="tag acc">Continuous Deployment</span><h3>Despliegue continuo</h3><p>Cada merge que pasa las pruebas <b>llega solo</b> a producción.</p></div>
+  </div>
+  <div class="callout"><p>Hoy armamos las dos: el mismo pipeline pasa de una a la otra con <b>un solo ajuste en GitHub</b>. Lo vemos en la diapositiva 13.</p></div>
+</section>
+
+<!-- 5 DISEÑO -->
+<section class="slide">
+  <div class="kicker">El diseño</div>
+  <h2>Dos pipelines: uno <span class="hl">prueba</span>, otro <span class="hl">despliega</span></h2>
+  <div class="design2">
+    <div class="wfbox ci"><div class="wft">🧪 <code>ci.yml</code> · pipeline de pruebas</div>
+      <div class="wfon">on: <b>pull_request</b> · <b>workflow_call</b></div>
+      <div class="wfjobs"><div>Tests (Node 22)</div><div>Tests (Node 24)</div><i>→</i><div>Imagen Docker</div></div></div>
+    <div class="calls">⬆ <b>uses:</b> lo llama<br><small>como a una función</small></div>
+    <div class="wfbox dp"><div class="wft">🚀 <code>deploy.yml</code> · pipeline de despliegue</div>
+      <div class="wfon">on: <b>push</b> a main</div>
+      <div class="wfjobs"><div class="cijob">ci <small>(todo ci.yml)</small></div><i>→</i><div class="gate">🔒 needs: ci</div><i>→</i><div>Deploy a Railway</div><i>→</i><div>Smoke en producción</div></div></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card pri"><h3>🧩 Una sola definición</h3><p>Los tests viven en <code>ci.yml</code>. El deploy los reutiliza: si se agrega un test, el deploy lo usa sin tocar nada.</p></div>
+    <div class="card pri"><h3>🔒 La compuerta</h3><p><code>needs: ci</code>: si falla <b>cualquier</b> job de las pruebas, el deploy se saltea.</p></div>
+    <div class="card pri"><h3>🔐 Secretos separados</h3><p>El token de Railway solo existe en el pipeline de despliegue. Un PR nunca lo ve.</p></div>
+  </div>
+</section>
+
+<!-- 6 CAMBIOS EN CI -->
+<section class="slide">
+  <div class="kicker">Paso 1 · el pipeline de pruebas</div>
+  <h2><code>ci.yml</code> se vuelve <span class="hl">reutilizable</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c"># Antes (clase 7)</span>
+on:
+  <span class="del">push:</span>
+  <span class="del">  branches: [main]</span>
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+<span class="c"># Ahora (clase 8)</span>
+on:
+  pull_request:
+    branches: [main]
+  <span class="add">workflow_call:</span>      <span class="c"># ← "se puede llamar"</span>
+  workflow_dispatch:</pre>
+    <div>
+      <ul class="clean">
+        <li><code>workflow_call</code> convierte el archivo en algo que <b>otro workflow puede llamar</b>, como si fuera una función.</li>
+        <li>Sacamos <code>push: main</code>: ahora el push a main lo atiende <code>deploy.yml</code>, que llama a <code>ci.yml</code>. Si lo dejáramos, en cada merge los tests correrían <b>dos veces</b>.</li>
+        <li>Los jobs (<code>test</code> y <code>docker</code>) <b>no cambian ni una línea</b>.</li>
+        <li>En los PRs, todo sigue igual: los checks obligatorios de la clase 7 se llaman como antes.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 DEPLOY YML -->
+<section class="slide">
+  <div class="kicker">Paso 2 · el pipeline de despliegue</div>
+  <h2><code>deploy.yml</code>: <span class="hl">llama, espera, despliega, verifica</span></h2>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr">
+<pre class="term" style="font-size:11px;line-height:1.3;padding-top:30px">name: Deploy pulso
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    name: Deploy a Railway
+    needs: ci
+    runs-on: ubuntu-latest
+    container: ghcr.io/railwayapp/cli:latest
+    environment:
+      name: production
+      url: ${{ vars.PULSO_URL }}
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: railway up
+        run: &gt;
+          railway up --ci
+          --project "${{ vars.RAILWAY_PROJECT_ID }}"
+          --environment "${{ vars.RAILWAY_ENVIRONMENT }}"
+          --service "${{ vars.RAILWAY_SERVICE }}"
+  smoke:
+    name: Smoke test en producción
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health check con reintentos
+        env:
+          URL: ${{ vars.PULSO_URL }}
+        run: |   <span class="c"># 12 intentos a $URL/health, cada 10 s</span>
+          …</pre>
+    <table class="t tight" style="font-size:13.5px">
+      <tr><th>Línea</th><th>Para qué</th></tr>
+      <tr><td>uses: ./…/ci.yml</td><td>Llama al pipeline de pruebas. Un job así no lleva <code>runs-on</code> ni <code>steps</code>.</td></tr>
+      <tr><td>needs: ci</td><td>🔒 La compuerta: sin verde, no hay deploy.</td></tr>
+      <tr><td>container</td><td>Una imagen con la CLI de Railway ya instalada.</td></tr>
+      <tr><td>environment</td><td>Los secretos de producción y, si se activa, la aprobación manual.</td></tr>
+      <tr><td>railway up --ci</td><td>Sube el código, muestra el log del build y termina cuando el build termina.</td></tr>
+      <tr><td>concurrency</td><td>Nunca dos deploys a la vez.</td></tr>
+      <tr><td>smoke</td><td>Comprueba la URL pública: "desplegado ≠ funcionando".</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 8 COMO SE VE -->
+<section class="slide">
+  <div class="kicker">En GitHub</div>
+  <h2>Un merge, <span class="hl">todo el recorrido</span></h2>
+  <div class="gh-graph">
+    <div class="ghcol"><div class="ghj ok">✅ ci / Tests (Node 22)</div><div class="ghj ok">✅ ci / Tests (Node 24)</div></div>
+    <i>→</i><div class="ghcol"><div class="ghj ok">✅ ci / Imagen Docker</div></div>
+    <i>→</i><div class="ghcol"><div class="ghj ok">✅ Deploy a Railway<small>production · ver URL ↗</small></div></div>
+    <i>→</i><div class="ghcol"><div class="ghj ok">✅ Smoke test en producción</div></div>
+  </div>
+  <div class="gh-graph" style="margin-top:18px">
+    <div class="ghcol"><div class="ghj bad">❌ ci / Tests (Node 22)</div><div class="ghj ok">✅ ci / Tests (Node 24)</div></div>
+    <i>→</i><div class="ghcol"><div class="ghj skip">⊘ ci / Imagen Docker</div></div>
+    <i>→</i><div class="ghcol"><div class="ghj skip">⊘ Deploy a Railway</div></div>
+    <i>→</i><div class="ghcol"><div class="ghj skip">⊘ Smoke test en producción</div></div>
+  </div>
+  <div class="callout"><p>Arriba, un merge sano. Abajo, un test que falla: <b>nada llega a producción</b>, y la versión anterior sigue funcionando para los clientes. Eso es lo que buscábamos.</p></div>
+</section>
+
+<!-- 9 DEBATE OPCION B -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 7 minutos</div>
+  <div class="debate">
+    <div class="prompt">Otra forma de encadenar: <code>workflow_run</code>. <span class="hl">¿Qué podría salir mal?</span></div>
+    <div class="dyn"><span class="t">⏱️ 3′ en grupos</span><span>🗣️ cada grupo encuentra un riesgo</span></div>
+    <div class="grid g2">
+<pre class="term" style="font-size:13px"><span class="c"># deploy.yml, versión "workflow_run"</span>
+on:
+  workflow_run:
+    workflows: ["CI pulso"]
+    types: [completed]     <span class="c"># ← "cuando TERMINE"</span>
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: railway up …</pre>
+      <div>
+        <div class="votes" data-id="wfrun">
+          <button>Se ve bien, es más simple</button>
+          <button>Algo raro tiene, pero no sé qué</button>
+          <button>¡Despliega aunque fallen los tests!</button>
+        </div>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li><code>completed</code> significa "terminó", <b>terminó bien o mal</b>. Sin un <code>if: github.event.workflow_run.conclusion == 'success'</code>, despliega código roto.</li>
+          <li>La seguridad depende de <b>una línea que hay que acordarse de escribir</b>. Con <code>needs</code>, la compuerta viene por defecto.</li>
+          <li>Además, corre como un workflow aparte: cuesta más seguir el recorrido y saber qué commit se está desplegando.</li>
+          <li>Moraleja de diseño: <b>lo seguro tiene que ser lo que pasa si nadie hace nada</b>.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="2" data-exp="Con needs: ci, si cualquier job del pipeline de pruebas falla, deploy y smoke se saltean. Producción sigue con la versión anterior, que estaba funcionando.">
+    <div class="q">Se mergea un PR y, ya en main, falla el test en Node 24. ¿Qué pasa con producción?</div>
+    <div class="opts">
+      <button class="opt">Se despliega igual, porque el PR ya había sido aprobado por otra persona del grupo</button>
+      <button class="opt">Railway se cae hasta que alguien arregle el test</button>
+      <button class="opt">Nada: sigue la versión anterior</button>
+      <button class="opt">Se despliega solo la parte que pasó los tests en Node 22</button>
+    </div></div></section>
+
+<!-- 11 SECRETOS -->
+<section class="slide">
+  <div class="kicker">¿Qué va dónde?</div>
+  <h2>Secretos y variables del <span class="hl">despliegue</span></h2>
+  <table class="t">
+    <tr><th>Nombre</th><th>Tipo</th><th>Dónde se carga</th><th>Valor</th></tr>
+    <tr><td>RAILWAY_TOKEN</td><td>🔐 Secreto</td><td>Environment <b>production</b> → Environment secrets</td><td>Project token de Railway</td></tr>
+    <tr><td>RAILWAY_PROJECT_ID</td><td>📝 Variable</td><td>Environment <b>production</b> → Environment variables</td><td>ID del proyecto en Railway</td></tr>
+    <tr><td>RAILWAY_ENVIRONMENT</td><td>📝 Variable</td><td>Environment <b>production</b></td><td><code>production</code></td></tr>
+    <tr><td>RAILWAY_SERVICE</td><td>📝 Variable</td><td>Environment <b>production</b></td><td><code>pulso</code></td></tr>
+    <tr><td>PULSO_URL</td><td>📝 Variable</td><td><b>Repositorio</b> → Variables</td><td><code>https://….up.railway.app</code> (sin <code>/</code> final)</td></tr>
+  </table>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="callout" style="margin-top:0"><p>🔑 El <b>project token</b> de Railway solo sirve para desplegar <b>en ese proyecto y ese entorno</b>. Si se filtra, el daño queda acotado: es el principio de <b>mínimo privilegio</b>.</p></div>
+    <div class="callout" style="margin-top:0"><p>¿Por qué <code>PULSO_URL</code> va en el repositorio y no en el environment? Porque la usa el job de smoke, que <b>no</b> entra al environment. Si entrara, una aprobación manual se pediría dos veces.</p></div>
+  </div>
+</section>
+
+<!-- 12 RAILWAY JSON -->
+<section class="slide">
+  <div class="kicker">Coherencia</div>
+  <h2>Que Railway construya <span class="hl">lo mismo que probamos</span></h2>
+  <div class="grid g2">
+<pre class="term"><span class="c">// railway.json</span>
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": <span class="add">"DOCKERFILE"</span>,
+    "dockerfilePath": "Dockerfile"
+  },
+  "deploy": {
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 60,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 3
+  }
+}</pre>
+    <div>
+      <ul class="clean">
+        <li>La plantilla traía <code>"builder": "RAILPACK"</code>: Railway "adivinaba" cómo construir la app.</li>
+        <li>Pero el pipeline de pruebas construye y prueba <b>nuestro Dockerfile</b>. Si Railway construye otra cosa, estamos desplegando algo que no probamos.</li>
+        <li>Con <code>"DOCKERFILE"</code>, lo que pasó el smoke test en CI es <b>lo mismo</b> que corre en producción.</li>
+        <li><code>healthcheckPath</code>: Railway no manda tráfico a la versión nueva hasta que <code>/health</code> responde. ¿Les suena? Es el healthcheck de Compose.</li>
+        <li><code>restartPolicyType</code>: el <code>Restart=on-failure</code> de systemd de la clase 3.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 13 DELIVERY VS DEPLOYMENT -->
+<section class="slide">
+  <div class="kicker">Un solo ajuste</div>
+  <h2>Del despliegue automático a la <span class="hl">aprobación manual</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="toggle-demo" id="tdemo">
+        <label><input type="checkbox" id="treview"> <b>Required reviewers</b> en el environment <code>production</code></label>
+        <div class="tflow" id="tflow"></div>
+        <div class="tlabel" id="tlabel"></div>
+      </div>
+    </div>
+    <div>
+      <p><b>GitHub → Settings → Environments → production</b></p>
+      <ul class="clean">
+        <li><b>Required reviewers:</b> el job de deploy se detiene y espera que una persona de la lista apriete <b>Approve</b>.</li>
+        <li><b>Deployment branches:</b> solo <code>main</code> puede desplegar en producción.</li>
+        <li><b>Wait timer:</b> esperar X minutos antes de desplegar, por ejemplo para frenarlo si alguien ve algo raro.</li>
+      </ul>
+      <div class="callout"><p>¿Cuál conviene para el bot? Depende del equipo y del riesgo. Lo importante es que <b>es una decisión, no una limitación técnica</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="0" data-exp="Con una aprobación manual antes de producción, el pipeline deja todo listo y una persona decide: eso es Continuous Delivery. Sin la aprobación, sería Continuous Deployment.">
+    <div class="q">Activaron <b>Required reviewers</b> en <code>production</code>. ¿Qué tienen ahora?</div>
+    <div class="opts">
+      <button class="opt">Continuous Delivery</button>
+      <button class="opt">Continuous Deployment, porque el deploy sigue estando automatizado en un pipeline</button>
+      <button class="opt">Solo integración continua: ya no hay despliegue</button>
+      <button class="opt">Un pipeline roto, porque los environments no admiten aprobaciones</button>
+    </div></div></section>
+
+<!-- 15 SMOKE -->
+<section class="slide">
+  <div class="kicker">La última línea de defensa</div>
+  <h2>Desplegado <span class="hl">≠</span> funcionando</h2>
+  <div class="grid g2">
+<pre class="term"><span class="o">Intento 1 de 12 → https://pulso-grupo3.up.railway.app/health</span>
+<span class="o">Intento 2 de 12 → https://pulso-grupo3.up.railway.app/health</span>
+<span class="o">{ "status": "ok", "uptime": 4 }</span>
+
+<span class="o">Versión publicada:</span>
+<span class="o">{ "version": "1.1.0" }</span></pre>
+    <div>
+      <ul class="clean">
+        <li>Que <code>railway up</code> termine bien significa que <b>se construyó</b>, no que <b>responde</b>.</li>
+        <li>El smoke test le pega a la <b>URL pública real</b>, como lo haría un cliente.</li>
+        <li>Hasta 12 intentos: Railway tarda en publicar la versión nueva, y en el plan gratuito el servicio puede estar <b>dormido</b>. El primer request lo despierta (lo vieron en el taller de PaaS).</li>
+        <li>Muestra <code>/version</code>: así el log dice <b>qué versión quedó publicada</b>.</li>
+      </ul>
+      <div class="callout"><p>Cosas que solo atrapa el smoke test: una variable de entorno que falta en Railway, una URL mal configurada o un dominio que no apunta al servicio.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 ROLLBACK -->
+<section class="slide">
+  <div class="kicker">¿Y si falla en producción?</div>
+  <h2>Volver atrás: <span class="hl">rollback</span></h2>
+  <div class="grid g3">
+    <div class="card pri"><span class="tag">La forma DevOps</span><h3>↩️ git revert</h3><p>Se crea un commit que deshace el cambio, PR, merge… y <b>el mismo pipeline</b> despliega la versión anterior, probada y registrada en el historial.</p>
+<pre class="term" style="font-size:12px;margin-top:8px"><span class="p">$</span> git revert &lt;commit&gt;
+<span class="p">$</span> git push   <span class="c"># → PR → merge</span></pre></div>
+    <div class="card"><span class="tag">La forma rápida</span><h3>🖱️ Redeploy en Railway</h3><p>En el panel de Railway, cada deploy anterior tiene la opción de <b>volver a desplegarlo</b>. Tarda segundos, pero main queda distinta de lo que corre en producción.</p></div>
+    <div class="card acc"><span class="tag acc">Fix forward</span><h3>🩹 Arreglar hacia adelante</h3><p>No volver atrás: corregir el bug y desplegar la corrección. Sirve si el arreglo es chico y seguro, y si se puede esperar.</p></div>
+  </div>
+  <div class="callout"><p>Regla práctica: si los clientes están afectados, <b>primero volver a la versión que andaba</b> y después investigar con calma.</p></div>
+</section>
+
+<!-- 17 DEBATE ROLLBACK -->
+<section class="slide">
+  <div class="kicker">⚖️ Debate · 7 minutos</div>
+  <div class="debate">
+    <div class="prompt">Viernes 21:15. El deploy salió y <span class="hl">el bot no toma pedidos</span>. ¿Qué hacen?</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>🗣️ cada grupo decide y justifica</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="rollback">
+        <button>Redeploy de la versión anterior desde Railway, ya</button>
+        <button>git revert y que el pipeline haga el resto</button>
+        <button>Arreglar el bug rápido y desplegar la corrección</button>
+        <button>Primero investigar qué pasó</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>¿Cuánto tarda cada opción? ¿Cuántos pedidos se pierden mientras tanto?</li>
+          <li>¿Qué opción deja todo <b>registrado</b> y con main igual a producción?</li>
+          <li>¿Se puede combinar? ¿En qué orden?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>Lo usual: <b>estabilizar primero</b> (redeploy rápido), <b>registrar después</b> (git revert para que main coincida con producción) e <b>investigar con calma</b>.</li>
+          <li>Investigar con los clientes afectados es la opción más cara.</li>
+          <li>Después: un <b>postmortem</b> sin culpables. ¿Qué test hubiera atrapado esto? Se agrega, y el pipeline no deja que vuelva a pasar.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 RECORRIDO -->
+<section class="slide">
+  <div class="kicker">🔁 Interactivo · el recorrido de un cambio</div>
+  <h2>Del teclado al <span class="hl">cliente</span></h2>
+  <div class="trip" id="trip">
+    <div data-k="0">💻<b>Rama</b></div><div data-k="1">🧪<b>CI en el PR</b></div><div data-k="2">👀<b>Revisión</b></div><div data-k="3">🔀<b>Merge</b></div><div data-k="4">🧪<b>CI otra vez</b></div><div data-k="5">🔒<b>Compuerta</b></div><div data-k="6">🚀<b>Deploy</b></div><div data-k="7">🔍<b>Smoke</b></div><div data-k="8">🍕<b>Cliente</b></div>
+  </div>
+  <div class="card" style="margin-top:18px;min-height:120px"><span class="tag" id="tripstep">Paso 1 de 9</span><p id="triptext" style="font-size:18px"></p></div>
+  <div style="margin-top:12px;display:flex;gap:10px"><button class="btn-mini" style="margin:0" onclick="trip(-1)">← Anterior</button><button class="btn-mini" style="margin:0" onclick="trip(1)">Siguiente →</button></div>
+</section>
+
+<!-- 19 QUIZ 3 -->
+<section class="slide"><div class="kicker">Quiz rápido · 3</div>
+  <div class="quiz" data-answer="3" data-exp="El token permite desplegar en producción: es un secreto. Va en los secretos del environment production, y solo lo ve el job que entra a ese environment.">
+    <div class="q">¿Dónde va el <code>RAILWAY_TOKEN</code>?</div>
+    <div class="opts">
+      <button class="opt">En <code>railway.json</code>, así Railway lo encuentra solo cuando se despliega</button>
+      <button class="opt">En el <code>.env</code> del repo, como la contraseña de la base de datos de ayer</button>
+      <button class="opt">Escrito en <code>deploy.yml</code>, ya que ese archivo solo lo usa GitHub</button>
+      <button class="opt">En los secretos del environment <code>production</code></button>
+    </div></div></section>
+
+<!-- 20 PRACTICO RAILWAY -->
+<section class="slide">
+  <div class="kicker">Práctico · Parte 1 · preparar Railway y GitHub · 30 min</div>
+  <h2>El lado de la <span class="hl">plataforma</span></h2>
+  <div class="grid g2" id="lab8a">
+    <div>
+      <h3>🚂 En Railway (una persona por grupo)</h3>
+      <label class="check"><input type="checkbox" class="l8"><span><b>1.</b> <b>New Project → Empty Project</b>. Adentro: <b>Create → Empty Service</b>, con el nombre <code>pulso</code>.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>2.</b> En el servicio: <b>Settings → Networking → Generate Domain</b>. Anotar la URL. Si pide un puerto, usar el que propone Railway: pulso lee la variable <code>PORT</code> que Railway le pasa.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>3.</b> <b>Project Settings → Tokens</b>: crear un token para el entorno <code>production</code>. Copiarlo: no se vuelve a mostrar.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>4.</b> Anotar el <b>Project ID</b> (Project Settings). ⚠️ <b>No conectar el repo de GitHub en Railway</b>: el deploy lo hace nuestro pipeline.</span></label>
+    </div>
+    <div>
+      <h3>🐙 En GitHub (repo del grupo)</h3>
+      <label class="check"><input type="checkbox" class="l8"><span><b>5.</b> <b>Settings → Environments → New environment</b>: <code>production</code>.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>6.</b> En <code>production</code>: el secreto <code>RAILWAY_TOKEN</code> y las variables <code>RAILWAY_PROJECT_ID</code>, <code>RAILWAY_ENVIRONMENT</code> y <code>RAILWAY_SERVICE</code> (diapositiva 11).</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>7.</b> <b>Settings → Secrets and variables → Actions → Variables</b>: <code>PULSO_URL</code> a nivel de repositorio.</span></label>
+      <div class="callout"><p>Un error frecuente: la URL con <code>/</code> al final. El smoke test terminaría pidiendo <code>…app//health</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 PRACTICO PIPELINE -->
+<section class="slide">
+  <div class="kicker">Práctico · Parte 2 · el pipeline · 70 min</div>
+  <h2>Desplegar, verificar y <span class="hl">romper a propósito</span></h2>
+  <div class="bar"><div id="labbar8"></div></div><p class="small" id="labtxt8">0 de 15 completadas</p>
+  <div class="grid g2" style="margin-top:6px">
+    <div>
+      <label class="check"><input type="checkbox" class="l8"><span><b>8.</b> Rama <code>cd/deploy</code>: actualizar <code>ci.yml</code> (sacar <code>push</code>, agregar <code>workflow_call</code>), crear <code>deploy.yml</code> y cambiar <code>railway.json</code> a <code>DOCKERFILE</code>. Usar los archivos comentados de la diapositiva 22.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>9.</b> PR: ¿qué workflow corre? ¿Corre el deploy? ¿Por qué? Revisión y merge.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>10.</b> Mirar <b>Deploy pulso</b> en Actions: el gráfico ci → deploy → smoke. Abrir la URL del environment.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>11.</b> Desde el celular: <code>https://…/info</code>. ¿Qué <code>host</code> y qué <code>usuario</code> aparecen? Compararlos con la VM y con Docker.</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox" class="l8"><span><b>12.</b> 💥 Cambiar el saludo <b>sin</b> tocar el test y desactivar por un momento el check obligatorio para poder mergear. ¿Llega a producción? Volver a activar el check.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>13.</b> 💥 Poner mal <code>PULSO_URL</code> y relanzar con <b>Run workflow</b>. ¿Qué etapa falla? ¿El cliente se enteró?</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>14.</b> 🔒 Activar <b>Required reviewers</b> en <code>production</code>, mergear un cambio chico (por ejemplo, subir la versión en <code>package.json</code>) y aprobar el deploy desde Actions.</span></label>
+      <label class="check"><input type="checkbox" class="l8"><span><b>15.</b> ↩️ Rollback: <code>git revert</code> de ese cambio. ¿Qué versión muestra <code>/version</code> al final?</span></label>
+    </div>
+  </div>
+</section>
+
+<!-- 22 ARCHIVOS -->
+<section class="slide">
+  <div class="kicker">Material del práctico</div>
+  <h2>Los dos pipelines, <span class="hl">comentados</span></h2>
+  <div class="grid g3">
+    <div class="card pri"><h3>🧪 ci.yml</h3><p>Pipeline de pruebas, ahora reutilizable.</p><p class="small"><code>.github/workflows/ci.yml</code></p><button class="btn-mini" onclick="copyFile('ci',this)">📋 Copiar ci.yml</button></div>
+    <div class="card acc"><h3>🚀 deploy.yml</h3><p>Pipeline de despliegue: llama a ci, despliega y verifica.</p><p class="small"><code>.github/workflows/deploy.yml</code></p><button class="btn-mini" onclick="copyFile('deploy',this)">📋 Copiar deploy.yml</button></div>
+    <div class="card"><h3>🚂 railway.json</h3><p>Railway construye con nuestro Dockerfile.</p><p class="small"><code>railway.json</code> (en la raíz)</p><button class="btn-mini" onclick="copyFile('railway',this)">📋 Copiar railway.json</button></div>
+  </div>
+  <div class="callout"><p>Los archivos copiados traen <b>comentarios línea por línea</b>, para que el repo del grupo quede documentado. Antes del push, pasen los YAML por el validador de la clase 6.</p></div>
+</section>
+
+<!-- 23 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>Desplegar ahora es<br><span class="hl">aburrido</span> 🎉</h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean"><li>Un pipeline de pruebas reutilizable y otro de despliegue</li><li>La compuerta: <code>needs</code>, sin verde no hay deploy</li><li>Secretos en environments y aprobación manual</li><li>Smoke en producción y rollback con <code>git revert</code></li></ul></div>
+    <div class="card acc"><h3>➡️ Mañana · Viernes 11/12</h3><ul class="clean"><li><b>Práctico 2</b>: un cambio real de punta a punta</li><li>De la rama al cliente, sin tocar nada a mano</li><li>Defensa corta de cada grupo</li></ul></div>
+  </div>
+</section>
+
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 8</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='clase8-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* muro de aportes */
+const WK='clase8-muro';let WW={};try{WW=JSON.parse(localStorage.getItem(WK)||'{}')}catch(e){WW={}}
+function wSave(){try{localStorage.setItem(WK,JSON.stringify(WW))}catch(e){}}
+document.querySelectorAll('.wcol').forEach(c=>{
+  const id=c.dataset.id,inp=c.querySelector('input'),box=c.querySelector('.notes');WW[id]=WW[id]||[];
+  const draw=()=>{box.innerHTML='';WW[id].forEach((t,i)=>{const n=document.createElement('div');n.className='note';n.textContent=t;n.title='Doble clic para borrar';n.ondblclick=()=>{WW[id].splice(i,1);wSave();draw()};box.appendChild(n)})};
+  const add=()=>{const t=inp.value.trim();if(!t)return;WW[id].push(t);inp.value='';wSave();draw()};
+  c.querySelector('.add button').onclick=add;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.stopPropagation();add()}});
+  draw();
+});
+
+/* copiar archivos comentados */
+const FILES={"ci": "# ============================================================================\n#  .github/workflows/ci.yml · Pipeline de PRUEBAS de pulso\n# ----------------------------------------------------------------------------\n#  Corre los tests en Node 22 y 24 y, si pasan, construye la imagen Docker y\n#  comprueba que el contenedor arranca.\n#\n#  Se ejecuta de dos formas:\n#    1. Solo, en cada Pull Request hacia main (para saber si se puede mergear).\n#    2. Llamado desde deploy.yml, como un paso previo al despliegue.\n# ============================================================================\n\nname: CI pulso\n\non:\n  # En cada PR hacia main: muestra ✅ o ❌ antes del merge.\n  pull_request:\n    branches: [main]\n\n  # 🔑 Esto lo convierte en un workflow REUTILIZABLE: otro workflow puede\n  # llamarlo con \"uses: ./.github/workflows/ci.yml\", como si fuera una función.\n  workflow_call:\n\n  # Botón \"Run workflow\" para lanzarlo a mano desde la pestaña Actions.\n  workflow_dispatch:\n\n  # ⚠️ Ya NO tiene \"push: main\". Ahora el push a main lo atiende deploy.yml,\n  # que llama a este archivo. Si lo dejáramos, los tests correrían dos veces.\n\njobs:\n  # --------------------------------------------------------------------------\n  #  Job 1 · tests en dos versiones de Node (matrix → 2 jobs en paralelo)\n  # --------------------------------------------------------------------------\n  test:\n    name: Tests (Node ${{ matrix.node }})\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        node: [\"22\", \"24\"]          # entre comillas: la trampa de YAML\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6    # la VM arranca vacía: hay que clonar\n      - name: Instalar Node ${{ matrix.node }}\n        uses: actions/setup-node@v6\n        with:\n          node-version: ${{ matrix.node }}\n      - name: Ejecutar tests\n        run: npm test                # exit code ≠ 0 → el job queda en ❌\n\n  # --------------------------------------------------------------------------\n  #  Job 2 · imagen Docker + smoke test del contenedor\n  # --------------------------------------------------------------------------\n  docker:\n    name: Imagen Docker\n    needs: test                      # solo si pasaron TODOS los tests\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n      - name: Construir imagen\n        run: docker build -t pulso:ci .\n      - name: Smoke test del contenedor\n        run: |\n          # Levanta el contenedor y espera hasta 10 s a que /health responda.\n          docker run -d --name pulso -p 3000:3000 pulso:ci\n          for i in $(seq 1 10); do\n            if curl -fs localhost:3000/health; then exit 0; fi\n            sleep 1\n          done\n          # Si nunca respondió, mostramos los logs antes de fallar.\n          docker logs pulso\n          exit 1\n", "deploy": "# ============================================================================\n#  .github/workflows/deploy.yml · Pipeline de DESPLIEGUE de pulso\n# ----------------------------------------------------------------------------\n#  En cada push a main (es decir, cada vez que se mergea un PR):\n#    1. LLAMA al pipeline de pruebas (ci.yml).\n#    2. Si las pruebas pasan, despliega en Railway.\n#    3. Comprueba que la versión desplegada responde en la URL pública.\n#  Si las pruebas fallan, los pasos 2 y 3 NO se ejecutan.\n# ============================================================================\n\nname: Deploy pulso\n\non:\n  push:\n    branches: [main]\n  # Para volver a desplegar a mano (por ejemplo, si Railway tuvo un problema).\n  workflow_dispatch:\n\n# Nunca dos despliegues al mismo tiempo: si se mergean dos PRs seguidos, el\n# segundo espera a que termine el primero (no lo cancela).\nconcurrency:\n  group: deploy-production\n  cancel-in-progress: false\n\njobs:\n  # --------------------------------------------------------------------------\n  #  Etapa 1 · PRUEBAS: llama a ci.yml (workflow reutilizable)\n  # --------------------------------------------------------------------------\n  ci:\n    # Un job que \"usa\" otro workflow no tiene runs-on ni steps: los define\n    # el archivo llamado. En GitHub se ve como \"ci / Tests (Node 22)\", etc.\n    uses: ./.github/workflows/ci.yml\n\n  # --------------------------------------------------------------------------\n  #  Etapa 2 · DESPLIEGUE en Railway\n  # --------------------------------------------------------------------------\n  deploy:\n    name: Deploy a Railway\n    # 🔒 La compuerta: si CUALQUIER job de ci.yml falla, este job se saltea.\n    needs: ci\n    runs-on: ubuntu-latest\n    # Imagen oficial con la CLI de Railway ya instalada.\n    container: ghcr.io/railwayapp/cli:latest\n    # Environment de GitHub: agrupa los secretos de producción y permite exigir\n    # una aprobación manual antes de desplegar (Settings → Environments).\n    environment:\n      name: production\n      url: ${{ vars.PULSO_URL }}\n    env:\n      # Project token de Railway: solo sirve para desplegar en ESE proyecto y\n      # entorno. Es un secreto del environment \"production\".\n      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n      - name: railway up\n        # --ci: muestra el log del build y termina cuando el build termina.\n        # Indicamos proyecto, entorno y servicio de forma explícita.\n        run: >\n          railway up --ci\n          --project \"${{ vars.RAILWAY_PROJECT_ID }}\"\n          --environment \"${{ vars.RAILWAY_ENVIRONMENT }}\"\n          --service \"${{ vars.RAILWAY_SERVICE }}\"\n\n  # --------------------------------------------------------------------------\n  #  Etapa 3 · SMOKE TEST en producción: \"desplegado ≠ funcionando\"\n  # --------------------------------------------------------------------------\n  smoke:\n    name: Smoke test en producción\n    needs: deploy\n    runs-on: ubuntu-latest\n    steps:\n      - name: Health check con reintentos\n        env:\n          URL: ${{ vars.PULSO_URL }}\n        run: |\n          # Hasta 12 intentos, uno cada 10 s (2 minutos): Railway tarda un poco\n          # en poner la versión nueva en línea, y si el servicio estaba dormido\n          # (plan gratuito), el primer request lo despierta.\n          for i in $(seq 1 12); do\n            echo \"Intento $i de 12 → $URL/health\"\n            if curl -fs --max-time 10 \"$URL/health\"; then\n              echo \"\"\n              echo \"Versión publicada:\"\n              curl -fs \"$URL/version\" || echo \"(esta versión no tiene /version)\"\n              exit 0\n            fi\n            sleep 10\n          done\n          echo \"::error::pulso no respondió en $URL/health después de 2 minutos\"\n          exit 1\n", "railway": "{\n  \"$schema\": \"https://railway.com/railway.schema.json\",\n  \"build\": {\n    \"builder\": \"DOCKERFILE\",\n    \"dockerfilePath\": \"Dockerfile\"\n  },\n  \"deploy\": {\n    \"healthcheckPath\": \"/health\",\n    \"healthcheckTimeout\": 60,\n    \"restartPolicyType\": \"ON_FAILURE\",\n    \"restartPolicyMaxRetries\": 3\n  }\n}\n"};
+function copyFile(k,b){const t=b.textContent;navigator.clipboard.writeText(FILES[k]).then(()=>{b.textContent='✅ ¡Copiado!';setTimeout(()=>b.textContent=t,1500)}).catch(()=>{b.textContent='No se pudo copiar'})}
+
+/* delivery vs deployment */
+function tUpd(){
+  const on=document.getElementById('treview').checked;
+  document.getElementById('tflow').innerHTML='<div>✅ ci</div><i>→</i>'+(on?'<div class="wait">⏸️ Esperando aprobación<br><small>Review deployments → Approve</small></div><i>→</i>':'')+'<div>🚀 deploy</div><i>→</i><div>🔍 smoke</div>';
+  const l=document.getElementById('tlabel');
+  l.innerHTML=on?'= <span style="color:#0f6b78">Continuous Delivery</span>: una persona decide cuándo':'= <span style="color:#e8742c">Continuous Deployment</span>: cada merge llega solo';
+}
+document.getElementById('treview').addEventListener('change',tUpd);tUpd();
+
+/* recorrido de un cambio */
+const tripT=[
+ 'Creás una rama, por ejemplo <code>feat/menu-del-dia</code>, y escribís el test y el código. Corrés <code>npm test</code> en tu máquina.',
+ 'Abrís el PR: <code>ci.yml</code> corre por el evento <code>pull_request</code>. Tests en Node 22 y 24, imagen Docker y smoke del contenedor. <b>Todavía nada toca producción.</b>',
+ 'Otra persona del grupo revisa: ¿tiene sentido? ¿Se entiende? Lo mecánico ya lo verificó la máquina.',
+ 'Merge a main. Eso es un <b>push a main</b>, y dispara <code>deploy.yml</code>.',
+ '<code>deploy.yml</code> llama a <code>ci.yml</code> con <code>uses:</code>. Se vuelve a probar, ahora sobre el código <b>ya integrado</b> en main.',
+ '🔒 <code>needs: ci</code>: si algo falló, el recorrido termina acá. Producción sigue con la versión anterior.',
+ 'Entra al environment <code>production</code> (y, si está activado, espera la aprobación). <code>railway up</code> construye con nuestro Dockerfile y publica.',
+ 'El smoke test le pega a la URL pública hasta que <code>/health</code> responde, y registra qué versión quedó publicada.',
+ '🍕 El cliente pide su pizza con la versión nueva. <b>Nadie tocó un servidor a mano.</b>'
+];
+let tk=0;
+function trip(d){tk=Math.max(0,Math.min(tripT.length-1,tk+d));
+  document.querySelectorAll('#trip div').forEach(n=>{const k=+n.dataset.k;n.classList.toggle('hot',k===tk);n.classList.toggle('past',k<tk)});
+  document.getElementById('triptext').innerHTML=tripT[tk];document.getElementById('tripstep').textContent=`Paso ${tk+1} de ${tripT.length}`;}
+trip(0);
+
+/* checklist del práctico */
+(function(){
+  const cs=[...document.querySelectorAll('input.l8')];
+  const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+    document.getElementById('labbar8').style.width=(n/cs.length*100)+'%';
+    document.getElementById('labtxt8').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🚀 ¡De la rama al cliente!':'');};
+  cs.forEach(c=>c.addEventListener('change',u));u();
+})();
+</script>
+</body>
+</html>

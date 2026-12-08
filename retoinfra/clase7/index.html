@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 7 · Integración continua con GitHub Actions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+.cost{display:flex;flex-direction:column;gap:10px;max-width:1000px}
+.cost .cr{display:grid;grid-template-columns:260px 1fr 280px;gap:14px;align-items:center;font-size:17px}
+.cost .cr div{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.cost .cr i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.cost .cr b{font-size:15px;color:var(--pri)}
+.cost .cr.bad b{color:#d64545}.cost .cr.bad i{background:linear-gradient(90deg,var(--acc),#d64545)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.tdd{display:flex;flex-direction:column;gap:10px}
+.tdd div{border-radius:12px;padding:16px 20px;font-size:19px;border:2px solid}
+.tdd small{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+.tdd .r{border-color:#d64545;background:#fdecec}.tdd .g{border-color:#1f9d55;background:#e9f7ef}.tdd .b{border-color:#2851a3;background:#eef3fd}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:24px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 24px;font:800 18px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lbl2{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 10px;border-radius:7px 7px 0 0;background:#e3e7ee;color:#33415c}
+.lbl2.y{background:var(--pri);color:#fff}
+.lbl2+pre.term{border-top-left-radius:0}
+.rule{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.rule>b{flex:none;width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:16px}
+.rule h3{font-size:17px;margin:0}.rule p{font-size:15px;margin:2px 0 0;color:var(--muted)}
+.yv{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yvbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px;min-height:34px}
+.yvbar select{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+#yin{width:100%;height:52vh;font:14px/1.6 'JetBrains Mono',monospace;background:var(--term);color:var(--term-ink);border:0;border-radius:12px;padding:16px;resize:none;tab-size:4;outline:none}
+#yin:focus{box-shadow:0 0 0 3px var(--pri-2)}
+.yout{height:52vh;overflow:auto;margin:0;font:14px/1.6 'JetBrains Mono',monospace;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap}
+.yout.ok{border-color:var(--ok)}.yout.err{border-color:#d64545;background:#fdecec;color:#8a1f1f}
+#ystat.ok{color:var(--ok)}#ystat.err{color:#d64545}
+.yout .s{color:#0f6b78}.yout .n{color:#e8742c;font-weight:700}.yout .b{color:#6b4fb3;font-weight:700}.yout .z{color:#5b6578;font-style:italic}
+table.trap td:first-child{font-family:'JetBrains Mono',monospace;white-space:pre}
+table.trap td:nth-child(2){color:#d64545}
+.net{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbox{border:2px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;font-weight:800;background:var(--card);min-width:150px}
+.nbox small{display:block;font-weight:500;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.nbox.out{border-color:#9db6ec;background:#f3f7ff}
+.nbox.s{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.nbox.db{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+.narrow{font-size:13px;color:var(--muted);font-weight:700}
+.ncont{border:2px dashed var(--pri);border-radius:16px;padding:22px 18px 16px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.nlbl{position:absolute;top:-11px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;font-weight:800;color:var(--pri)}
+.nrow{display:flex;gap:14px}
+.ci-flow{display:flex;align-items:center;gap:8px;margin:22px 0 4px;flex-wrap:wrap}
+.ci-flow div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}
+.ci-flow div.ok{border-color:var(--ok)}.ci-flow div.next{border-style:dashed;color:var(--muted)}
+.ci-flow div small{display:block;font-size:11px;font-weight:600}
+.ci-flow span{color:var(--pri);font-weight:800;font-size:20px}
+.vocab .v-wf{border:2px solid var(--pri);border-radius:14px;padding:14px;background:var(--pri-soft)}
+.vocab small{color:var(--muted);font-size:12px}
+.v-ev{margin:8px 0;background:var(--acc-soft);border-radius:8px;padding:6px 10px;font-size:14px}
+.v-jobs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v-job{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px}
+.v-job b{display:block}.v-job small{display:block;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.v-step{font-size:13px;background:#eef0f4;border-radius:6px;padding:5px 8px;margin-top:5px}
+.v-step i{color:var(--muted);font-size:11px}
+.runner{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap}
+.runner div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;font-size:28px;position:relative}
+.runner div b{position:absolute;top:6px;left:8px;font-size:12px;color:var(--pri)}
+.runner div span{display:block;font-size:13px;font-weight:600;margin-top:6px}
+.runner div.dead{border-color:#d64545;background:#fdecec}
+.runner i{align-self:center;color:var(--pri);font-style:normal;font-weight:800}
+ol.steps2{padding-left:22px}ol.steps2 li{font-size:16px;margin:6px 0}
+.pr-mock{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.pr-h{padding:14px 18px;font-weight:800;border-bottom:1px solid var(--line)}.pr-h span{color:var(--muted);font-weight:500}
+.pr-c{padding:11px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.pr-c small{color:var(--muted);font-weight:500;margin-left:8px}
+.pr-c.bad{color:#d64545}.pr-c.ok{color:var(--ok)}.pr-c.skip{color:var(--muted)}
+.pr-btn{margin:14px 18px 18px;border-radius:10px;padding:12px;background:#fdecec;color:#8a1f1f;font-weight:800;border:1px solid #f3b9b9}
+.pr-btn small{display:block;font-weight:500;font-size:13px}
+.sim-ctrl label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:15px;background:var(--card)}
+.sim-ctrl label:hover{border-color:var(--pri)}
+.sim-ctrl input{margin-top:3px;width:17px;height:17px;accent-color:var(--acc)}
+.sim-pipe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
+.sj{border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;background:#fff;transition:.25s}
+.sj small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.sj.ok{border-color:var(--ok);background:#e9f7ef;color:#146c3b}.sj.bad{border-color:#d64545;background:#fdecec;color:#8a1f1f}.sj.skip{color:var(--muted);background:#f1f3f6;border-style:dashed}
+.sj.col{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0}
+.sim-res{margin-top:16px;border-radius:12px;padding:14px 18px;font-size:16px}
+.sim-res.ok{background:#e9f7ef;border:2px solid var(--ok)}.sim-res.bad{background:#fdecec;border:2px solid #d64545}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Clase 7 de 15 · Semana 2</div>
+  <h1>Integración continua con<br><span class="hl">GitHub Actions</span></h1>
+  <p class="lead" style="margin-top:18px">El lunes escribimos tests. El martes aprendimos YAML. Hoy juntamos todo: una máquina corre los tests sola en cada cambio, y si no dan verde, no entra nada a main.</p>
+  <div class="meta">
+    <div class="pill">📅 <b>Miércoles 9/12</b></div>
+    <div class="pill">🕕 <b>18:15 – 22:30</b></div>
+    <div class="pill">⚙️ Repo del grupo + <b>Actions</b></div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <div class="kicker">Hoy</div>
+  <h2>Agenda de la <span class="hl">noche</span></h2>
+  <div class="agenda">
+    <div class="row"><div class="h">18:15 – 18:30</div><p>✋ ¿Cuándo deberían correr los tests?</p></div>
+    <div class="row"><div class="h">18:30 – 19:30</div><p>Qué es CI · vocabulario de Actions · el primer workflow, línea por línea · el runner</p></div>
+    <div class="row"><div class="h">19:30 – 20:00</div><p>Matrix, jobs encadenados y checks obligatorios · 🎮 simulador de pipeline</p></div>
+    <div class="row break"><div class="h">20:00 – 20:15</div><p>☕ Corte</p></div>
+    <div class="row"><div class="h">20:15 – 20:35</div><p>Secretos en el pipeline · 💬 debate: "el pipeline tarda mucho"</p></div>
+    <div class="row"><div class="h">20:35 – 22:20</div><p>Práctico: CI en el repo del grupo, main protegida por los checks</p></div>
+    <div class="row"><div class="h">22:20 – 22:30</div><p>Cierre y adelanto: deploy a la PaaS</p></div>
+  </div>
+</section>
+
+<!-- 3 ENCUESTA -->
+<section class="slide">
+  <div class="kicker">✋ Para arrancar · 5 minutos</div>
+  <div class="debate">
+    <div class="prompt">¿En qué momento deberían correr los <span class="hl">tests</span>?</div>
+    <div class="dyn"><span>✋ mano alzada</span><span>🗣️ que defienda su opción alguien de cada grupo</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="cuando">
+        <button>Cuando me acuerdo, antes de entregar</button>
+        <button>En mi máquina, antes de cada push</button>
+        <button>Automáticamente en cada PR, en un servidor</button>
+        <button>Después del merge, para ver si se rompió algo</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>El lunes, en el práctico, ¿todos corrieron <code>npm test</code> antes del push? Sean honestos 😉</li>
+          <li>¿Y si en tu máquina hay otra versión de Node que en la del compañero?</li>
+          <li>¿Quién controla que nadie se saltee los tests?</li>
+        </ul>
+        <div class="callout"><p>Las personas se olvidan, se apuran o tienen otro entorno. <b>Una máquina no.</b> De eso se trata hoy.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 QUE ES CI -->
+<section class="slide">
+  <div class="kicker">Definición</div>
+  <h2>CI, CD y <span class="hl">CD</span></h2>
+  <div class="grid g3">
+    <div class="card pri"><span class="tag">CI · Continuous Integration</span><h3>Integración continua</h3><p>Cada cambio se integra seguido a main y <b>se verifica automáticamente</b>: build y tests. <b>Hoy.</b></p></div>
+    <div class="card"><span class="tag">CD · Continuous Delivery</span><h3>Entrega continua</h3><p>Cada cambio que pasa CI queda <b>listo para desplegar</b>. Alguien aprieta el botón.</p></div>
+    <div class="card acc"><span class="tag acc">CD · Continuous Deployment</span><h3>Despliegue continuo</h3><p>Cada cambio que pasa CI <b>se despliega solo</b> a producción. <b>Mañana, a la PaaS.</b></p></div>
+  </div>
+  <div class="ci-flow">
+    <div>💻 push / PR</div><span>→</span><div>⚙️ build</div><span>→</span><div>🧪 tests</div><span>→</span><div class="ok">✅ / ❌</div><span>→</span><div class="next">🚀 deploy<small>mañana</small></div>
+  </div>
+  <div class="callout"><p>La "integración" que importa es la de <b>todo el equipo</b>: si cada uno integra seguido y una máquina verifica, los problemas aparecen cuando son chicos.</p></div>
+</section>
+
+<!-- 5 VOCABULARIO -->
+<section class="slide">
+  <div class="kicker">GitHub Actions</div>
+  <h2>El <span class="hl">vocabulario</span> en una imagen</h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr">
+    <div class="vocab">
+      <div class="v-wf"><b>Workflow</b> <small><code>.github/workflows/ci.yml</code></small>
+        <div class="v-ev">⚡ <b>on:</b> push · pull_request</div>
+        <div class="v-jobs">
+          <div class="v-job"><b>Job: test</b><small>runs-on: ubuntu-latest</small>
+            <div class="v-step">Step: checkout <i>(action)</i></div><div class="v-step">Step: setup-node <i>(action)</i></div><div class="v-step">Step: npm test <i>(run)</i></div></div>
+          <div class="v-job"><b>Job: docker</b><small>needs: test</small>
+            <div class="v-step">Step: checkout</div><div class="v-step">Step: docker build</div><div class="v-step">Step: smoke test</div></div>
+        </div>
+      </div>
+    </div>
+    <table class="t">
+      <tr><th>Término</th><th>Qué es</th></tr>
+      <tr><td>Workflow</td><td>Un archivo YAML en <code>.github/workflows/</code></td></tr>
+      <tr><td>Event (on)</td><td>Lo que lo dispara: push, PR, un horario, un botón</td></tr>
+      <tr><td>Job</td><td>Un grupo de pasos que corre en <b>una máquina</b>. Por defecto, los jobs corren en paralelo</td></tr>
+      <tr><td>Step</td><td>Un comando (<code>run</code>) o una action (<code>uses</code>)</td></tr>
+      <tr><td>Action</td><td>Un paso reutilizable hecho por otros: <code>actions/checkout</code></td></tr>
+      <tr><td>Runner</td><td>La máquina que ejecuta el job</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 6 PRIMER WORKFLOW -->
+<section class="slide">
+  <div class="kicker">El primer workflow</div>
+  <h2><code>.github/workflows/ci.yml</code>, <span class="hl">línea por línea</span></h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+<pre class="term">name: CI pulso
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Instalar Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Ejecutar tests
+        run: npm test</pre>
+    <div>
+      <ul class="clean">
+        <li><code>on</code>: corre en cada push a main y en cada PR hacia main.</li>
+        <li><code>runs-on</code>: pide una VM Ubuntu nueva y limpia.</li>
+        <li><code>actions/checkout</code>: clona el repo dentro del runner. ¡La máquina arranca vacía!</li>
+        <li><code>actions/setup-node</code>: instala Node 22. Fíjense: <code>"22"</code> <b>entre comillas</b>, por la trampa de ayer.</li>
+        <li><code>run: npm test</code>: el mismo comando del lunes. Si da exit code distinto de 0, el job queda en ❌.</li>
+      </ul>
+      <div class="callout"><p>No hay nada mágico: es <b>lo mismo que harían a mano</b> en una máquina nueva, pero escrito en YAML.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 EL RUNNER -->
+<section class="slide">
+  <div class="kicker">¿Dónde corre?</div>
+  <h2>El <span class="hl">runner</span>: una VM que nace y muere</h2>
+  <div class="runner">
+    <div><b>1</b>📨<span>Hacés push</span></div><i>→</i>
+    <div><b>2</b>🆕<span>GitHub crea una VM Ubuntu limpia</span></div><i>→</i>
+    <div><b>3</b>📥<span>checkout + setup</span></div><i>→</i>
+    <div><b>4</b>🧪<span>Ejecuta tus pasos</span></div><i>→</i>
+    <div><b>5</b>📋<span>Guarda logs y resultado</span></div><i>→</i>
+    <div class="dead"><b>6</b>💥<span>La VM se destruye</span></div>
+  </div>
+  <div class="grid g3" style="margin-top:20px">
+    <div class="card pri"><h3>🧼 Siempre limpia</h3><p>Nada de "en mi máquina funciona": si pasa acá, no depende de lo que tengas instalado vos.</p></div>
+    <div class="card pri"><h3>☁️ Es IaaS ajena</h3><p>Acuérdense de la clase 1: GitHub alquila VMs en la nube y las crea y destruye por vos. Para repos públicos, el uso es gratuito.</p></div>
+    <div class="card acc"><h3>🗑️ Nada persiste</h3><p>Lo que no guardes explícitamente (como artefactos o caché) desaparece con la VM.</p></div>
+  </div>
+</section>
+
+<!-- 8 LOGS -->
+<section class="slide">
+  <div class="kicker">Cuando algo falla</div>
+  <h2>Leer el <span class="hl">rojo</span></h2>
+  <div class="grid g2">
+<pre class="term" style="font-size:13px"><span class="o">✓ Set up job</span>
+<span class="o">✓ Checkout</span>
+<span class="o">✓ Instalar Node</span>
+<span style="color:#ff8a8a">✗ Ejecutar tests</span>
+<span class="o">  ▶ Run npm test</span>
+<span class="o">  ✔ GET /health responde ok con uptime</span>
+<span style="color:#ff8a8a">  ✖ GET / saluda con el nombre de la app</span>
+<span class="o">    AssertionError: The input did not match</span>
+<span class="o">    the regular expression /Hola desde pulso-test/.</span>
+<span class="o">    Input: 'Buenas desde pulso-test en …'</span>
+<span class="o">  ℹ pass 5</span>
+<span class="o">  ℹ fail 1</span>
+<span style="color:#ff8a8a">  Error: Process completed with exit code 1.</span></pre>
+    <div>
+      <ol class="steps2">
+        <li>En el PR, el check aparece con ❌. Clic en <b>Details</b>.</li>
+        <li>Buscá el <b>primer paso en rojo</b>: los anteriores pasaron.</li>
+        <li>Leé <b>qué test</b> falló y el mensaje: <i>esperado</i> frente a <i>recibido</i>.</li>
+        <li>Reproducí en tu máquina: <code>npm test</code>.</li>
+        <li>Arreglá, hacé push en la misma rama: el workflow corre solo de nuevo.</li>
+      </ol>
+      <div class="callout"><p>Leer logs es una habilidad, y es <b>la mitad del trabajo</b> en DevOps. La línea que importa casi nunca es la última.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="1" data-exp="El runner es una VM nueva y vacía. Sin actions/checkout no hay código para testear: npm test falla porque no encuentra package.json.">
+    <div class="q">Alguien borró el paso <code>actions/checkout</code> del workflow. ¿Qué pasa?</div>
+    <div class="opts">
+      <button class="opt">Nada: GitHub siempre clona el repo automáticamente antes del primer paso de cada job</button>
+      <button class="opt">Falla: el runner no tiene el código</button>
+      <button class="opt">Los tests corren con la versión anterior del código, la del último checkout</button>
+      <button class="opt">El workflow no arranca</button>
+    </div></div></section>
+
+<!-- 10 MATRIX -->
+<section class="slide">
+  <div class="kicker">Probar en varios entornos</div>
+  <h2>Un job, <span class="hl">varias versiones</span>: matrix</h2>
+  <div class="grid g2">
+<pre class="term">jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test</pre>
+    <div>
+      <ul class="clean">
+        <li>GitHub crea <b>un job por cada valor</b>: "Tests (Node 22)" y "Tests (Node 24)", y los corre en paralelo.</li>
+        <li><code>${{ matrix.node }}</code> es una <b>expresión</b>: se reemplaza por cada valor.</li>
+        <li>¿Para qué? El bot puede terminar en una PaaS con otra versión de Node que tu VM. Si funciona en las dos, es más seguro.</li>
+        <li>Hoy, 22 y 24 son las versiones LTS de Node con soporte.</li>
+      </ul>
+      <div class="callout"><p>Lo mismo se usa para probar en Linux, Windows y macOS a la vez, o contra varias versiones de base de datos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 NEEDS + DOCKER -->
+<section class="slide">
+  <div class="kicker">Jobs encadenados</div>
+  <h2><code>needs</code>: primero los tests, <span class="hl">después la imagen</span></h2>
+  <div class="grid g2">
+<pre class="term">  docker:
+    name: Imagen Docker
+    needs: test                 <span class="c"># espera a que pasen TODOS los tests</span>
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construir imagen
+        run: docker build -t pulso:ci .
+      - name: Smoke test del contenedor
+        run: |
+          docker run -d --name pulso -p 3000:3000 pulso:ci
+          for i in $(seq 1 10); do
+            if curl -fs localhost:3000/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs pulso
+          exit 1</pre>
+    <div>
+      <ul class="clean">
+        <li>Sin <code>needs</code>, los jobs corren en paralelo. Con <code>needs</code>, se forma una <b>cadena</b>.</li>
+        <li>Si los tests fallan, el job docker <b>se saltea</b>: no tiene sentido construir algo roto.</li>
+        <li>Construir la imagen en CI valida el <b>Dockerfile</b>. Correrla y pegarle a <code>/health</code> valida que <b>arranca de verdad</b>.</li>
+        <li>¿Reconocen el loop? Es el <code>check.sh</code> de la clase 2, con reintentos.</li>
+      </ul>
+      <div class="callout"><p>El runner ya trae Docker instalado: otra cosa que no tenemos que configurar.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 CHECKS OBLIGATORIOS -->
+<section class="slide">
+  <div class="kicker">Cerrar el círculo</div>
+  <h2>Sin verde, <span class="hl">no hay merge</span></h2>
+  <div class="grid g2">
+    <div class="pr-mock">
+      <div class="pr-h">feat: nueva ruta /menu <span>#12</span></div>
+      <div class="pr-c bad">❌ Tests (Node 22) <small>Failing after 14s</small></div>
+      <div class="pr-c ok">✅ Tests (Node 24) <small>Successful in 12s</small></div>
+      <div class="pr-c skip">⊘ Imagen Docker <small>Skipped</small></div>
+      <div class="pr-btn">Merging is blocked<small>Required status check "Tests (Node 22)" has failed</small></div>
+    </div>
+    <div>
+      <h3>🛡️ En la regla de protección de main (el lunes):</h3>
+      <ul class="clean">
+        <li>Activá <b>Require status checks to pass before merging</b>.</li>
+        <li>Buscá y agregá los checks por su nombre: <code>Tests (Node 22)</code>, <code>Tests (Node 24)</code> e <code>Imagen Docker</code>.</li>
+        <li>Los checks aparecen en el buscador <b>después de que el workflow corrió al menos una vez</b>.</li>
+      </ul>
+      <div class="callout"><p>Ahora la regla "solo entra a main lo que pasa los tests" <b>no depende de la buena voluntad</b> de nadie. La hace cumplir la plataforma.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 SIMULADOR -->
+<section class="slide">
+  <div class="kicker">🎮 Simulador de pipeline</div>
+  <h2>¿Qué pasa <span class="hl">si…</span>?</h2>
+  <div class="grid" style="grid-template-columns:1fr 1.4fr">
+    <div class="sim-ctrl" id="simctrl">
+      <label><input type="checkbox" data-f="yaml"> Hay una tab en el YAML del workflow</label>
+      <label><input type="checkbox" data-f="test"> Un test falla en todas las versiones</label>
+      <label><input type="checkbox" data-f="n24"> Un test falla solo en Node 24</label>
+      <label><input type="checkbox" data-f="docker"> El Dockerfile tiene un error</label>
+      <label><input type="checkbox" data-f="crash"> La imagen se construye, pero la app no arranca</label>
+      <p class="small" style="margin-top:10px">Primero predigan en voz alta qué va a pasar. Después marquen la casilla.</p>
+    </div>
+    <div>
+      <div class="sim-pipe" id="simpipe"></div>
+      <div class="sim-res" id="simres"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 SECRETOS -->
+<section class="slide">
+  <div class="kicker">Secretos en el pipeline</div>
+  <h2><code>${{ secrets.X }}</code>: el <span class="hl">.env</span> de GitHub</h2>
+  <div class="grid g2">
+<pre class="term">steps:
+  - name: Algo que necesita un token
+    env:
+      WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+      ENTORNO: ${{ vars.ENTORNO }}
+    run: npm run verificar-token
+
+<span class="c"># En el log aparece así:</span>
+<span class="o">WHATSAPP_TOKEN: ***</span></pre>
+    <div>
+      <ul class="clean">
+        <li>Se cargan en <b>Settings → Secrets and variables → Actions</b>. Una vez guardado, nadie puede volver a leer el valor, ni siquiera el dueño del repo.</li>
+        <li>GitHub los <b>enmascara</b> en los logs con <code>***</code>.</li>
+        <li><b>Secrets</b> para lo sensible (tokens, contraseñas). <b>Variables</b> (<code>vars</code>) para lo que no es secreto (URLs, nombres de entorno).</li>
+        <li>Los PRs que vienen de un <b>fork</b> no reciben secretos: así un desconocido no puede robarlos con un PR malicioso.</li>
+      </ul>
+      <div class="callout"><p>Mañana los usamos de verdad: el token de deploy de Railway va como secreto.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="3" data-exp="Con needs: test, el job docker espera a que todos los jobs de test terminen bien. Si alguno falla, docker se saltea (skipped). Por eso no se construye una imagen de código roto.">
+    <div class="q">El job <code>docker</code> tiene <code>needs: test</code>. Falla el test en Node 22 y pasa en Node 24. ¿Qué pasa con <code>docker</code>?</div>
+    <div class="opts">
+      <button class="opt">Corre igual, porque al menos una de las versiones de Node pasó todos los tests</button>
+      <button class="opt">Corre solo con Node 24</button>
+      <button class="opt">Falla con un error de configuración del workflow porque la matrix y needs no son compatibles</button>
+      <button class="opt">Se saltea</button>
+    </div></div></section>
+
+<!-- 16 DEBATE -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 8 minutos</div>
+  <div class="debate">
+    <div class="prompt">"El pipeline tarda 12 minutos y el equipo se queja. <span class="hl">Saquemos los tests más lentos.</span>"</div>
+    <div class="dyn"><span class="t">⏱️ 3′ en grupos</span><span>🗣️ cada grupo propone una alternativa</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="lento">
+        <button>De acuerdo: la velocidad importa más</button>
+        <button>No: se paralelizan y se usa caché</button>
+        <button>Los lentos corren solo de noche o antes de un release</button>
+        <button>12 minutos está bien, que esperen</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>Si el pipeline tarda mucho, ¿qué hace la gente mientras espera? ¿Y si encima falla al final?</li>
+          <li>¿Qué tests correrían primero? Acuérdense de la pirámide del lunes.</li>
+          <li>¿Qué se podría reutilizar entre una ejecución y la siguiente?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li><b>Fallar rápido:</b> primero los tests unitarios (segundos), después integración, al final lo lento.</li>
+          <li><b>Paralelizar:</b> jobs independientes y matrix corren al mismo tiempo.</li>
+          <li><b>Caché:</b> no reinstalar dependencias en cada corrida (<code>setup-node</code> trae caché para npm).</li>
+          <li>Sacar tests es el último recurso: <b>un pipeline rápido que no detecta nada no sirve</b>.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 QUIZ 3 -->
+<section class="slide"><div class="kicker">Quiz rápido · 3</div>
+  <div class="quiz" data-answer="0" data-exp="GitHub solo busca workflows en la carpeta .github/workflows en la raíz del repo. Fuera de ahí, el archivo es un YAML más y nunca se ejecuta.">
+    <div class="q">Creaste <code>ci.yml</code>, hiciste push y en la pestaña Actions no aparece nada. ¿Qué es lo primero que revisás?</div>
+    <div class="opts">
+      <button class="opt">Que esté en <code>.github/workflows/</code></button>
+      <button class="opt">Que el repo sea privado, porque Actions solo funciona en repos privados del plan pago</button>
+      <button class="opt">Que el archivo se llame exactamente <code>main.yml</code></button>
+      <button class="opt">Que tenga más de un job</button>
+    </div></div></section>
+
+<!-- 18 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico · 20:35 – 22:20</div>
+  <h2>CI en el repo del <span class="hl">grupo</span></h2>
+  <div class="bar"><div id="labbar7"></div></div>
+  <p class="small" id="labtxt7">0 de 12 completadas</p>
+  <div class="grid g2" style="margin-top:8px" id="lab7">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> Rama <code>ci/primer-workflow</code>. Crear <code>.github/workflows/ci.yml</code> con el workflow <b>simple</b> de la diapositiva 6.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Validar el YAML antes del push: copiarlo en el validador de la clase de ayer.</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> Push y abrir el PR. Ir a la pestaña <b>Actions</b> y mirarlo correr en vivo.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> Abrir el log del job y encontrar: la versión de Node instalada, cuántos tests pasaron y cuánto tardó.</span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> Pasar al workflow <b>completo</b> (diapositiva 19): matrix + job docker con smoke test. Push en la misma rama.</span></label>
+      <label class="check"><input type="checkbox"><span><b>6.</b> Merge del PR, con revisión de otra persona del grupo.</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>7.</b> En la protección de main: <b>Require status checks</b> y agregar los 3 checks.</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> 💥 Nueva rama: cambiar el saludo de pulso <b>sin</b> tocar el test. PR → ¿qué pasa? ¿Se puede hacer merge?</span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> Leer el log rojo y explicar al grupo <b>qué falló y por qué</b>. Arreglarlo (¿el código o el test?) y ver el verde.</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> 💥 Otra rama: romper el <code>Dockerfile</code> (por ejemplo, <code>FROM node:99</code>). ¿Qué jobs pasan y cuáles no?</span></label>
+      <label class="check"><input type="checkbox"><span><b>11.</b> Agregar al <code>README.md</code> el <b>badge</b> del workflow (Actions → el workflow → ⋯ → Create status badge).</span></label>
+      <label class="check"><input type="checkbox"><span><b>12.</b> Repasar en el grupo: ¿qué comprobaciones hace ahora la máquina que antes dependían de una persona?</span></label>
+    </div>
+  </div>
+</section>
+
+<!-- 19 WORKFLOW COMPLETO -->
+<section class="slide">
+  <div class="kicker">Material del práctico · <code>.github/workflows/ci.yml</code></div>
+  <h2>El workflow <span class="hl">completo</span> <button class="btn-mini" style="margin:0 0 0 14px;vertical-align:middle" onclick="copyWf(this)">📋 Copiar el archivo completo (comentado)</button></h2>
+  <div class="grid g2">
+<pre class="term" style="font-size:12.5px;line-height:1.45">name: CI pulso
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:          
+
+jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["22", "24"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Instalar Node ${{ matrix.node }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Ejecutar tests
+        run: npm test
+</pre>
+<pre class="term" style="font-size:12.5px;line-height:1.45">  docker:
+    name: Imagen Docker
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Construir imagen
+        run: docker build -t pulso:ci .
+      - name: Smoke test del contenedor
+        run: |
+          docker run -d --name pulso -p 3000:3000 pulso:ci
+          for i in $(seq 1 10); do
+            if curl -fs localhost:3000/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs pulso
+          exit 1
+</pre>
+  </div>
+  <div class="callout"><p>🔎 <b>Para leer con el grupo:</b> ¿cuántos jobs se crean en total (la matrix multiplica)? ¿Qué corre en paralelo y qué en cadena? ¿Qué pasa si <code>curl</code> nunca responde? ¿Para qué sirve <code>docker logs pulso</code> antes del <code>exit 1</code>?</p></div>
+</section>
+
+<!-- 20 DESAFIOS -->
+<section class="slide">
+  <div class="kicker">Si te sobra tiempo</div>
+  <h2>Desafíos <span class="hl">extra</span></h2>
+  <div class="grid g3">
+    <div class="card acc"><span class="tag acc">Desafío A</span><h3>📝 Resumen del job</h3><p>Escribí en <code>$GITHUB_STEP_SUMMARY</code> una tabla en Markdown con la versión de Node y el resultado de los tests. Va a aparecer en la página del workflow.</p></div>
+    <div class="card acc"><span class="tag acc">Desafío B</span><h3>🐳 Validar el Compose</h3><p>Agregá un paso que ejecute <code>docker compose config -q</code> con un <code>.env</code> de prueba. Si alguien rompe el YAML del Compose, el PR queda en rojo.</p></div>
+    <div class="card acc"><span class="tag acc">Desafío C</span><h3>⏰ Tests programados</h3><p>Agregá un evento <code>schedule</code> con un <code>cron</code> para que el workflow corra todos los días a las 6:00 de Uruguay. Ojo: el cron va en <b>UTC</b>.</p></div>
+  </div>
+</section>
+
+<!-- 21 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>main ya no depende de la<br><span class="hl">buena memoria</span> de nadie</h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean"><li>CI: cada cambio se verifica solo</li><li>Workflow, job, step, action y runner</li><li>Matrix, <code>needs</code> y smoke test del contenedor</li><li>Checks obligatorios: sin verde no hay merge</li></ul></div>
+    <div class="card acc"><h3>➡️ Mañana · Jueves 10/12</h3><ul class="clean"><li><b>CD</b>: del merge a una URL pública en Railway</li><li>Secretos de deploy y variables de la PaaS</li><li>Smoke test en producción: "desplegado ≠ funcionando"</li></ul></div>
+  </div>
+  <p class="small" style="margin-top:22px">📌 Para mañana: cuenta de Railway activa (la crearon en la clase 1). Si alguien tuvo problemas con la verificación, avisar hoy.</p>
+</section>
+
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 7</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='clase7-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* muro de aportes */
+const WK='clase7-muro';let WW={};try{WW=JSON.parse(localStorage.getItem(WK)||'{}')}catch(e){WW={}}
+function wSave(){try{localStorage.setItem(WK,JSON.stringify(WW))}catch(e){}}
+document.querySelectorAll('.wcol').forEach(c=>{
+  const id=c.dataset.id,inp=c.querySelector('input'),box=c.querySelector('.notes');WW[id]=WW[id]||[];
+  const draw=()=>{box.innerHTML='';WW[id].forEach((t,i)=>{const n=document.createElement('div');n.className='note';n.textContent=t;n.title='Doble clic para borrar';n.ondblclick=()=>{WW[id].splice(i,1);wSave();draw()};box.appendChild(n)})};
+  const add=()=>{const t=inp.value.trim();if(!t)return;WW[id].push(t);inp.value='';wSave();draw()};
+  c.querySelector('.add button').onclick=add;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.stopPropagation();add()}});
+  draw();
+});
+
+/* copiar el workflow completo */
+const WF="# ============================================================================\n#  .github/workflows/ci.yml · Integración continua de pulso\n# ----------------------------------------------------------------------------\n#  Qué hace este archivo, en una frase:\n#    En cada push a main y en cada Pull Request, GitHub crea máquinas virtuales\n#    nuevas, corre los tests de pulso en dos versiones de Node y, si pasan,\n#    construye la imagen Docker y comprueba que la app arranca de verdad.\n#\n#  Dónde tiene que estar: SIEMPRE en .github/workflows/ (en la raíz del repo).\n#  Fuera de esa carpeta, GitHub lo ignora.\n# ============================================================================\n\n# Nombre del workflow: es el que aparece en la pestaña \"Actions\" de GitHub.\nname: CI pulso\n\n# ----------------------------------------------------------------------------\n#  on: CUÁNDO se ejecuta (los \"eventos\" que lo disparan)\n# ----------------------------------------------------------------------------\non:\n  # Cada vez que alguien hace push (o se hace un merge) a la rama main.\n  push:\n    branches: [main]\n\n  # Cada vez que se abre un Pull Request hacia main, o se agregan commits a uno\n  # que ya está abierto. Así el PR muestra ✅ o ❌ antes del merge.\n  pull_request:\n    branches: [main]\n\n  # Agrega el botón \"Run workflow\" en la pestaña Actions para lanzarlo a mano.\n  # No lleva valores: alcanza con la clave sola.\n  workflow_dispatch:\n\n# ----------------------------------------------------------------------------\n#  jobs: QUÉ se ejecuta. Cada job corre en su propia máquina (runner).\n#  Por defecto, los jobs corren en paralelo; con \"needs\" se encadenan.\n# ----------------------------------------------------------------------------\njobs:\n\n  # ==========================================================================\n  #  JOB 1 · test → corre npm test en Node 22 y en Node 24\n  # ==========================================================================\n  # \"test\" es el identificador interno del job: lo usamos más abajo en \"needs\".\n  test:\n    # Nombre visible en GitHub. ${{ matrix.node }} se reemplaza por la versión,\n    # así que en el PR aparecen dos checks: \"Tests (Node 22)\" y \"Tests (Node 24)\".\n    # Esos son los nombres que se eligen en la protección de la rama main.\n    name: Tests (Node ${{ matrix.node }})\n\n    # Tipo de máquina: una VM Ubuntu nueva y limpia, creada solo para este job.\n    # Cuando el job termina, la VM se destruye.\n    runs-on: ubuntu-latest\n\n    # La matrix multiplica el job: GitHub crea una copia por cada valor de la\n    # lista y las corre en paralelo. Acá: 2 valores → 2 jobs.\n    # Las versiones van ENTRE COMILLAS: sin comillas, un valor como 22.10 se\n    # leería como el número 22.1 (la trampa de YAML de la clase 6).\n    strategy:\n      matrix:\n        node: [\"22\", \"24\"]\n\n    # steps: los pasos del job, en orden. Si uno falla, los siguientes no corren.\n    steps:\n      # Paso 1: clonar el repo dentro del runner.\n      # La VM arranca VACÍA: sin este paso no hay código para testear.\n      # \"uses\" significa que usamos una action ya hecha (por GitHub, en este caso).\n      - name: Checkout\n        uses: actions/checkout@v6\n\n      # Paso 2: instalar Node en la versión que toca en esta copia de la matrix.\n      # \"with\" le pasa parámetros a la action.\n      - name: Instalar Node ${{ matrix.node }}\n        uses: actions/setup-node@v6\n        with:\n          node-version: ${{ matrix.node }}\n\n      # Paso 3: ejecutar los tests. \"run\" ejecuta un comando de shell (bash).\n      # Es el mismo comando que usamos a mano el lunes.\n      # Si npm test termina con exit code distinto de 0, el paso falla, el job\n      # queda en ❌ y el PR no se puede mergear (si el check es obligatorio).\n      - name: Ejecutar tests\n        run: npm test\n\n  # ==========================================================================\n  #  JOB 2 · docker → construye la imagen y prueba que el contenedor arranque\n  # ==========================================================================\n  docker:\n    name: Imagen Docker\n\n    # Espera a que termine el job \"test\" (TODAS las copias de la matrix).\n    # Si alguna falla, este job se saltea: no tiene sentido construir una\n    # imagen de código que no pasó los tests.\n    needs: test\n\n    # Otra VM nueva, distinta de las del job anterior. Ya trae Docker instalado.\n    runs-on: ubuntu-latest\n\n    steps:\n      # Hay que clonar otra vez: cada job corre en su propia máquina y no ve\n      # los archivos de los otros jobs.\n      - name: Checkout\n        uses: actions/checkout@v6\n\n      # Construye la imagen con nuestro Dockerfile y la etiqueta como pulso:ci.\n      # Si el Dockerfile tiene un error (por ejemplo, FROM node:99), falla acá.\n      - name: Construir imagen\n        run: docker build -t pulso:ci .\n\n      # Smoke test: \"¿la app arranca y responde?\".\n      # El \"|\" de YAML permite escribir varias líneas de comandos, que se\n      # ejecutan en orden como un pequeño script de bash.\n      - name: Smoke test del contenedor\n        run: |\n          # Levanta el contenedor en segundo plano (-d), con el puerto 3000\n          # del runner conectado al 3000 del contenedor (-p).\n          docker run -d --name pulso -p 3000:3000 pulso:ci\n\n          # Intenta hasta 10 veces, una por segundo, porque la app tarda un\n          # momento en arrancar. Es el check.sh de la clase 2, con reintentos.\n          # curl -f falla si la respuesta es un error HTTP; -s no muestra la\n          # barra de progreso. Si /health responde, el paso termina en éxito.\n          for i in $(seq 1 10); do\n            if curl -fs localhost:3000/health; then exit 0; fi\n            sleep 1\n          done\n\n          # Si llegamos acá, la app nunca respondió. Antes de fallar,\n          # mostramos los logs del contenedor para entender qué pasó:\n          # sin esto, el log del pipeline solo diría \"falló\".\n          docker logs pulso\n          exit 1\n";
+function copyWf(b){navigator.clipboard.writeText(WF).then(()=>{b.textContent='✅ ¡Copiado!';setTimeout(()=>b.textContent='📋 Copiar el archivo completo (comentado)',1500)}).catch(()=>{b.textContent='Seleccioná y copiá';})}
+/* simulador de pipeline */
+function simRun(){
+  const f={};document.querySelectorAll('#simctrl input').forEach(i=>f[i.dataset.f]=i.checked);
+  const P=document.getElementById('simpipe'),R=document.getElementById('simres');
+  const box=(cls,t,s)=>`<div class="sj ${cls}">${t}<small>${s}</small></div>`;
+  if(f.yaml){
+    P.innerHTML=box('bad','⚙️ Workflow','Invalid workflow file')+box('skip','🧪 Tests','no se crean')+box('skip','🐳 Docker','no se crea');
+    R.className='sim-res bad';R.innerHTML='❌ <b>Ningún job llega a correr.</b> GitHub no puede leer el YAML y lo marca como inválido. Como los checks obligatorios nunca reportan, el PR queda <b>esperando para siempre</b>: el merge está bloqueado. Moraleja: validar el YAML antes del push.';return;
+  }
+  const t22=!f.test,t24=!(f.test||f.n24),tests=t22&&t24;
+  const dk=tests?!(f.docker||f.crash):null;
+  P.innerHTML=box('ok','⚙️ Workflow','YAML válido')+
+    `<div class="sj col">${box(t22?'ok':'bad','🧪 Node 22',t22?'pasan los tests':'falla un test')}${box(t24?'ok':'bad','🧪 Node 24',t24?'pasan los tests':'falla un test')}</div>`+
+    (dk===null?box('skip','🐳 Docker','skipped (needs: test)'):box(dk?'ok':'bad','🐳 Docker',dk?'build + smoke OK':(f.docker?'docker build falla':'el smoke test no responde')));
+  if(tests&&dk){R.className='sim-res ok';R.innerHTML='✅ <b>Todo verde.</b> El PR se puede mergear (con la aprobación de un compañero).';}
+  else{
+    let why=!tests?(f.test?'Falla un test en las dos versiones de Node.':'Falla solo en Node 24: <b>la matrix encontró un problema</b> que en tu VM, con otra versión, no ibas a ver.')+' El job Docker <b>se saltea</b>, porque no tiene sentido construir algo que no pasó los tests.'
+      :(f.docker?'Los tests pasan, pero <b>la imagen no se construye</b>. Sin este job, el error recién aparecería en el deploy.':'La imagen se construye, pero <b>la app no responde</b> en /health. Es lo que atrapa el smoke test: "construye" no es lo mismo que "funciona".');
+    R.className='sim-res bad';R.innerHTML='❌ <b>Merge bloqueado.</b> '+why;
+  }
+}
+document.querySelectorAll('#simctrl input').forEach(i=>i.addEventListener('change',simRun));simRun();
+
+/* checklist del práctico */
+(function(){
+  const cs=[...document.querySelectorAll('#lab7 input')];
+  const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+    document.getElementById('labbar7').style.width=(n/cs.length*100)+'%';
+    document.getElementById('labtxt7').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · ✅ ¡main protegida por la máquina!':'');};
+  cs.forEach(c=>c.addEventListener('change',u));u();
+})();
+</script>
+</body>
+</html>

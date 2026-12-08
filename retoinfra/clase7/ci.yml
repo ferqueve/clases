@@ -1,0 +1,130 @@
+# ============================================================================
+#  .github/workflows/ci.yml · Integración continua de pulso
+# ----------------------------------------------------------------------------
+#  Qué hace este archivo, en una frase:
+#    En cada push a main y en cada Pull Request, GitHub crea máquinas virtuales
+#    nuevas, corre los tests de pulso en dos versiones de Node y, si pasan,
+#    construye la imagen Docker y comprueba que la app arranca de verdad.
+#
+#  Dónde tiene que estar: SIEMPRE en .github/workflows/ (en la raíz del repo).
+#  Fuera de esa carpeta, GitHub lo ignora.
+# ============================================================================
+
+# Nombre del workflow: es el que aparece en la pestaña "Actions" de GitHub.
+name: CI pulso
+
+# ----------------------------------------------------------------------------
+#  on: CUÁNDO se ejecuta (los "eventos" que lo disparan)
+# ----------------------------------------------------------------------------
+on:
+  # Cada vez que alguien hace push (o se hace un merge) a la rama main.
+  push:
+    branches: [main]
+
+  # Cada vez que se abre un Pull Request hacia main, o se agregan commits a uno
+  # que ya está abierto. Así el PR muestra ✅ o ❌ antes del merge.
+  pull_request:
+    branches: [main]
+
+  # Agrega el botón "Run workflow" en la pestaña Actions para lanzarlo a mano.
+  # No lleva valores: alcanza con la clave sola.
+  workflow_dispatch:
+
+# ----------------------------------------------------------------------------
+#  jobs: QUÉ se ejecuta. Cada job corre en su propia máquina (runner).
+#  Por defecto, los jobs corren en paralelo; con "needs" se encadenan.
+# ----------------------------------------------------------------------------
+jobs:
+
+  # ==========================================================================
+  #  JOB 1 · test → corre npm test en Node 22 y en Node 24
+  # ==========================================================================
+  # "test" es el identificador interno del job: lo usamos más abajo en "needs".
+  test:
+    # Nombre visible en GitHub. ${{ matrix.node }} se reemplaza por la versión,
+    # así que en el PR aparecen dos checks: "Tests (Node 22)" y "Tests (Node 24)".
+    # Esos son los nombres que se eligen en la protección de la rama main.
+    name: Tests (Node ${{ matrix.node }})
+
+    # Tipo de máquina: una VM Ubuntu nueva y limpia, creada solo para este job.
+    # Cuando el job termina, la VM se destruye.
+    runs-on: ubuntu-latest
+
+    # La matrix multiplica el job: GitHub crea una copia por cada valor de la
+    # lista y las corre en paralelo. Acá: 2 valores → 2 jobs.
+    # Las versiones van ENTRE COMILLAS: sin comillas, un valor como 22.10 se
+    # leería como el número 22.1 (la trampa de YAML de la clase 6).
+    strategy:
+      matrix:
+        node: ["22", "24"]
+
+    # steps: los pasos del job, en orden. Si uno falla, los siguientes no corren.
+    steps:
+      # Paso 1: clonar el repo dentro del runner.
+      # La VM arranca VACÍA: sin este paso no hay código para testear.
+      # "uses" significa que usamos una action ya hecha (por GitHub, en este caso).
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Paso 2: instalar Node en la versión que toca en esta copia de la matrix.
+      # "with" le pasa parámetros a la action.
+      - name: Instalar Node ${{ matrix.node }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+
+      # Paso 3: ejecutar los tests. "run" ejecuta un comando de shell (bash).
+      # Es el mismo comando que usamos a mano el lunes.
+      # Si npm test termina con exit code distinto de 0, el paso falla, el job
+      # queda en ❌ y el PR no se puede mergear (si el check es obligatorio).
+      - name: Ejecutar tests
+        run: npm test
+
+  # ==========================================================================
+  #  JOB 2 · docker → construye la imagen y prueba que el contenedor arranque
+  # ==========================================================================
+  docker:
+    name: Imagen Docker
+
+    # Espera a que termine el job "test" (TODAS las copias de la matrix).
+    # Si alguna falla, este job se saltea: no tiene sentido construir una
+    # imagen de código que no pasó los tests.
+    needs: test
+
+    # Otra VM nueva, distinta de las del job anterior. Ya trae Docker instalado.
+    runs-on: ubuntu-latest
+
+    steps:
+      # Hay que clonar otra vez: cada job corre en su propia máquina y no ve
+      # los archivos de los otros jobs.
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Construye la imagen con nuestro Dockerfile y la etiqueta como pulso:ci.
+      # Si el Dockerfile tiene un error (por ejemplo, FROM node:99), falla acá.
+      - name: Construir imagen
+        run: docker build -t pulso:ci .
+
+      # Smoke test: "¿la app arranca y responde?".
+      # El "|" de YAML permite escribir varias líneas de comandos, que se
+      # ejecutan en orden como un pequeño script de bash.
+      - name: Smoke test del contenedor
+        run: |
+          # Levanta el contenedor en segundo plano (-d), con el puerto 3000
+          # del runner conectado al 3000 del contenedor (-p).
+          docker run -d --name pulso -p 3000:3000 pulso:ci
+
+          # Intenta hasta 10 veces, una por segundo, porque la app tarda un
+          # momento en arrancar. Es el check.sh de la clase 2, con reintentos.
+          # curl -f falla si la respuesta es un error HTTP; -s no muestra la
+          # barra de progreso. Si /health responde, el paso termina en éxito.
+          for i in $(seq 1 10); do
+            if curl -fs localhost:3000/health; then exit 0; fi
+            sleep 1
+          done
+
+          # Si llegamos acá, la app nunca respondió. Antes de fallar,
+          # mostramos los logs del contenedor para entender qué pasó:
+          # sin esto, el log del pipeline solo diría "falló".
+          docker logs pulso
+          exit 1
