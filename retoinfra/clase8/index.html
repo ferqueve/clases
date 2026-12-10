@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Clase 8 · Entrega continua a Railway</title>
+<title>Clase 8 · Construimos el pipeline de Pan Comido</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -304,6 +304,17 @@ pre.term .del{color:#ff8a8a;text-decoration:line-through}pre.term .add{color:#7e
 .trip div.past{border-color:var(--ok);background:#e9f7ef}
 .trip div.hot{border-color:var(--acc);background:var(--acc-soft);transform:translateY(-6px);box-shadow:0 10px 22px rgba(232,116,44,.25)}
 table.tight th,table.tight td{padding:7px 10px}
+.wfjobs .col4{display:flex;flex-direction:column;gap:4px;background:none!important;padding:0!important}
+.wfjobs .col4 div{background:#eef0f4;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+#rxin{width:100%;height:96px;font:13px/1.5 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:10px;padding:10px;resize:none;margin:6px 0 10px;word-break:break-all}
+#rxin:focus{outline:none;border-color:var(--pri)}
+.rxrow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg);margin-top:6px;font-size:15px}
+.rxrow b.hit{color:#d64545}.rxrow b.miss{color:var(--muted)}
+.issue{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff}
+.issue .ih{font-weight:800;font-size:16px;margin-bottom:8px}
+.issue .lbls i{font-style:normal;font-size:11px;font-weight:700;background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:2px 8px;margin-left:6px}
+.issue p{font-size:15px;margin:6px 0}
+.sim-pipe5{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:10px;align-items:center}
 </style>
 </head>
 <body>
@@ -312,13 +323,13 @@ table.tight th,table.tight td{padding:7px 10px}
 <div class="deck" id="deck">
 <!-- 1 PORTADA -->
 <section class="slide cover">
-  <div class="kicker">Infraestructura y DevOps · Clase 8 de 15 · Semana 2</div>
-  <h1>Del merge a <span class="hl">producción</span>:<br>entrega continua a Railway</h1>
-  <p class="lead" style="margin-top:18px">Dos pipelines: uno prueba y el otro despliega. Y una regla que ninguna persona tiene que acordarse de cumplir: <b>si los tests no pasan, no se despliega</b>.</p>
+  <div class="kicker">Infraestructura y DevOps · Clase 8 · Proyecto real</div>
+  <h1>Construimos el pipeline de<br><span class="hl">Pan Comido</span> 🥖</h1>
+  <p class="lead" style="margin-top:18px">Se terminó la práctica con pulso. Hoy armamos, pieza por pieza, el pipeline de un proyecto real: qué hace cada línea, por qué está ahí y qué pasa si falta.</p>
   <div class="meta">
     <div class="pill">📅 <b>Jueves 10/12</b></div>
     <div class="pill">🕕 <b>18:15 – 22:30</b></div>
-    <div class="pill">🚀 Repo del grupo + <b>Railway</b></div>
+    <div class="pill">📦 <b>ucu-salto/pan-comido</b></div>
   </div>
 </section>
 
@@ -327,111 +338,525 @@ table.tight th,table.tight td{padding:7px 10px}
   <div class="kicker">Hoy</div>
   <h2>Agenda de la <span class="hl">noche</span></h2>
   <div class="agenda">
-    <div class="row"><div class="h">18:15 – 18:30</div><p>✋ ¿Se animarían a desplegar un viernes a las 21?</p></div>
-    <div class="row"><div class="h">18:30 – 19:30</div><p>Diseño: un pipeline de pruebas y uno de despliegue · workflows reutilizables · 💬 debate</p></div>
-    <div class="row"><div class="h">19:30 – 20:00</div><p>Secretos, environments, aprobación manual y concurrency</p></div>
+    <div class="row"><div class="h">18:15 – 18:35</div><p>Nuestro rol en el proyecto · 💬 debate: "encontramos un token en el repo"</p></div>
+    <div class="row"><div class="h">18:35 – 20:00</div><p>Construimos <code>ci.yml</code>: secretos, tests, compilación e imagen, paso a paso</p></div>
     <div class="row break"><div class="h">20:00 – 20:15</div><p>☕ Corte</p></div>
-    <div class="row"><div class="h">20:15 – 20:40</div><p>Smoke test en producción · rollback · ⚖️ debate · 🔁 el recorrido de un cambio</p></div>
-    <div class="row"><div class="h">20:40 – 22:20</div><p>Práctico: pulso desplegada desde el pipeline, y lo rompemos a propósito</p></div>
-    <div class="row"><div class="h">22:20 – 22:30</div><p>Cierre y adelanto: Práctico 2</p></div>
+    <div class="row"><div class="h">20:15 – 20:45</div><p>Primer PR: leer el rojo y escribir issues para desarrollo</p></div>
+    <div class="row"><div class="h">20:45 – 21:30</div><p>Construimos <code>deploy.yml</code> · configuración en GitHub y Railway · 🎮 ¿se despliega?</p></div>
+    <div class="row"><div class="h">21:30 – 22:20</div><p>Práctico: el pipeline en el repo, con PR y revisión</p></div>
+    <div class="row"><div class="h">22:20 – 22:30</div><p>Cierre</p></div>
   </div>
 </section>
 
-<!-- 3 ENCUESTA -->
+<!-- 3 ROL -->
 <section class="slide">
-  <div class="kicker">✋ Para arrancar · 5 minutos</div>
+  <div class="kicker">Nuestro rol</div>
+  <h2>Somos el equipo de <span class="hl">DevOps</span>, no de desarrollo</h2>
+  <div class="grid" style="grid-template-columns:1fr 1.05fr">
+    <div>
+      <div class="grid g2" style="margin-bottom:14px">
+        <div class="card pri"><h3>✅ Nos toca</h3><ul class="clean"><li>Los pipelines</li><li>La imagen Docker</li><li>La configuración de GitHub y Railway</li><li>Reportar lo que el pipeline encuentra</li></ul></div>
+        <div class="card acc"><h3>🚫 No nos toca</h3><ul class="clean"><li>El código de la API</li><li>Los scripts de la base</li><li>El frontend</li><li>"Arreglar" a escondidas</li></ul></div>
+      </div>
+      <div class="callout" style="margin-top:0"><p>Si el pipeline encuentra un problema en el código, <b>no lo tapamos ni lo arreglamos por nuestra cuenta</b>: lo reportamos al equipo dueño, con evidencia y una propuesta.</p></div>
+    </div>
+<pre class="term" style="font-size:13px">pan-comido/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml          ← pipeline de pruebas
+│       └── deploy.yml      ← pipeline de despliegue
+├── .gitleaks.toml          ← reglas de secretos
+├── .dockerignore           ← qué no entra a la imagen
+├── railway.json            ← cómo construye Railway
+├── api/
+│   ├── Dockerfile          ← la imagen de la API
+│   └── src/ …              (código de desarrollo: no se toca)
+├── database/scripts/ …     (no se toca)
+└── frontend/ …             (no se toca)</pre>
+  </div>
+</section>
+
+<!-- 4 DEBATE TOKEN -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 7 minutos · caso real</div>
   <div class="debate">
-    <div class="prompt">¿Desplegarían el bot de la pizzería un <span class="hl">viernes a las 21:00</span>?</div>
-    <div class="dyn"><span>✋ mano alzada</span><span>🗣️ ¿qué haría falta para cambiar de opinión?</span></div>
+    <div class="prompt">Revisando el repo, encontramos un <span class="hl">token real de WhatsApp</span> en <code>.env.example</code>. ¿Qué hace el equipo de DevOps?</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>🗣️ cada grupo defiende una opción</span><span>✋ voto</span></div>
     <div class="grid g2">
-      <div class="votes" data-id="viernes">
-        <button>Jamás: es la hora pico de pedidos</button>
-        <button>Solo si es urgente y estoy yo mirando</button>
-        <button>Sí, si el pipeline prueba todo y puedo volver atrás rápido</button>
-        <button>Sí, total, si algo falla lo arreglo en caliente</button>
+      <div class="votes" data-id="token">
+        <button>Lo borro yo con un commit y listo</button>
+        <button>Aviso a los responsables y hago que el pipeline bloquee el deploy</button>
+        <button>Nada: es un archivo de ejemplo</button>
+        <button>Lo dejo, total el repo es privado</button>
       </div>
       <div>
         <h3>Para discutir</h3>
         <ul class="clean">
-          <li>¿Qué es lo que da miedo de un deploy? ¿El cambio en sí o no saber si va a funcionar?</li>
-          <li>¿Cuánto tardarían hoy en volver a la versión anterior si algo sale mal?</li>
+          <li>Si lo borro con un commit, ¿desaparece del historial? (clase 5)</li>
+          <li>¿Quién puede <b>revocar</b> el token en Meta? ¿Nosotros?</li>
+          <li>"Es privado": ¿cuántas personas tienen acceso? ¿Y si alguien clona el repo en una PC compartida?</li>
         </ul>
-        <div class="callout"><p>El objetivo de hoy: que desplegar sea <b>aburrido</b>. Automático, verificado y reversible.</p></div>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>Lo urgente es que quien administra la cuenta de Meta <b>revoque el token</b>. Borrarlo no alcanza: queda en el historial.</li>
+          <li>Nuestro aporte de DevOps: <b>un check automático</b> que no deje desplegar mientras haya un secreto en el código, ni ahora ni nunca más.</li>
+          <li>Y un <b>issue</b> claro para desarrollo: qué pasó, dónde y qué hacer.</li></ul></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 4 DONDE ESTAMOS -->
+<!-- 5 EL PLAN -->
 <section class="slide">
-  <div class="kicker">Dónde estamos</div>
-  <h2>De CI a <span class="hl">CD</span></h2>
-  <div class="ci-flow">
-    <div class="done">💻 PR</div><span>→</span><div class="done">🧪 tests</div><span>→</span><div class="done">🐳 imagen</div><span>→</span><div class="done">✅ merge</div><span>→</span><div class="now">🚀 deploy<small>hoy</small></div><span>→</span><div class="now">🔍 smoke<small>hoy</small></div>
-  </div>
-  <div class="grid g2" style="margin-top:18px">
-    <div class="card"><span class="tag">Continuous Delivery</span><h3>Entrega continua</h3><p>El pipeline deja todo listo, y <b>una persona aprueba</b> el paso a producción.</p></div>
-    <div class="card acc"><span class="tag acc">Continuous Deployment</span><h3>Despliegue continuo</h3><p>Cada merge que pasa las pruebas <b>llega solo</b> a producción.</p></div>
-  </div>
-  <div class="callout"><p>Hoy armamos las dos: el mismo pipeline pasa de una a la otra con <b>un solo ajuste en GitHub</b>. Lo vemos en la diapositiva 13.</p></div>
-</section>
-
-<!-- 5 DISEÑO -->
-<section class="slide">
-  <div class="kicker">El diseño</div>
-  <h2>Dos pipelines: uno <span class="hl">prueba</span>, otro <span class="hl">despliega</span></h2>
+  <div class="kicker">El plan</div>
+  <h2>Dos pipelines, <span class="hl">cuatro compuertas</span></h2>
   <div class="design2">
     <div class="wfbox ci"><div class="wft">🧪 <code>ci.yml</code> · pipeline de pruebas</div>
       <div class="wfon">on: <b>pull_request</b> · <b>workflow_call</b></div>
-      <div class="wfjobs"><div>Tests (Node 22)</div><div>Tests (Node 24)</div><i>→</i><div>Imagen Docker</div></div></div>
-    <div class="calls">⬆ <b>uses:</b> lo llama<br><small>como a una función</small></div>
+      <div class="wfjobs"><div class="col4"><div>🔐 Secretos</div><div>🧪 Tests + Postgres 18</div><div>🔨 Compilación TS</div></div><i>→</i><div>🐳 Imagen + smoke</div></div></div>
+    <div class="calls">⬆ <b>uses:</b> lo llama</div>
     <div class="wfbox dp"><div class="wft">🚀 <code>deploy.yml</code> · pipeline de despliegue</div>
       <div class="wfon">on: <b>push</b> a main</div>
-      <div class="wfjobs"><div class="cijob">ci <small>(todo ci.yml)</small></div><i>→</i><div class="gate">🔒 needs: ci</div><i>→</i><div>Deploy a Railway</div><i>→</i><div>Smoke en producción</div></div></div>
+      <div class="wfjobs"><div class="cijob">ci <small>(todo lo de arriba)</small></div><i>→</i><div class="gate">🔒 needs: ci</div><i>→</i><div>Deploy a Railway</div><i>→</i><div>Smoke en producción</div></div></div>
   </div>
-  <div class="grid g3" style="margin-top:16px">
-    <div class="card pri"><h3>🧩 Una sola definición</h3><p>Los tests viven en <code>ci.yml</code>. El deploy los reutiliza: si se agrega un test, el deploy lo usa sin tocar nada.</p></div>
-    <div class="card pri"><h3>🔒 La compuerta</h3><p><code>needs: ci</code>: si falla <b>cualquier</b> job de las pruebas, el deploy se saltea.</p></div>
-    <div class="card pri"><h3>🔐 Secretos separados</h3><p>El token de Railway solo existe en el pipeline de despliegue. Un PR nunca lo ve.</p></div>
-  </div>
+  <div class="callout"><p>Es el mismo diseño que probamos con pulso, más dos cosas que exige el proyecto real: <b>escaneo de secretos</b> y <b>una base de datos de verdad</b> para los tests.</p></div>
 </section>
 
-<!-- 6 CAMBIOS EN CI -->
+<!-- 6 PASO 0 -->
 <section class="slide">
-  <div class="kicker">Paso 1 · el pipeline de pruebas</div>
-  <h2><code>ci.yml</code> se vuelve <span class="hl">reutilizable</span></h2>
+  <div class="kicker">Paso 0 · la carpeta</div>
+  <h2>Todo empieza en <code>.github/workflows/</code></h2>
   <div class="grid g2">
-<pre class="term"><span class="c"># Antes (clase 7)</span>
-on:
-  <span class="del">push:</span>
-  <span class="del">  branches: [main]</span>
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
-
-<span class="c"># Ahora (clase 8)</span>
-on:
-  pull_request:
-    branches: [main]
-  <span class="add">workflow_call:</span>      <span class="c"># ← "se puede llamar"</span>
-  workflow_dispatch:</pre>
+<pre class="term"><span class="p">$</span> git switch main &amp;&amp; git pull
+<span class="p">$</span> git switch -c ci/pipeline
+<span class="p">$</span> mkdir -p .github/workflows
+<span class="p">$</span> touch .github/workflows/ci.yml</pre>
     <div>
       <ul class="clean">
-        <li><code>workflow_call</code> convierte el archivo en algo que <b>otro workflow puede llamar</b>, como si fuera una función.</li>
-        <li>Sacamos <code>push: main</code>: ahora el push a main lo atiende <code>deploy.yml</code>, que llama a <code>ci.yml</code>. Si lo dejáramos, en cada merge los tests correrían <b>dos veces</b>.</li>
-        <li>Los jobs (<code>test</code> y <code>docker</code>) <b>no cambian ni una línea</b>.</li>
-        <li>En los PRs, todo sigue igual: los checks obligatorios de la clase 7 se llaman como antes.</li>
+        <li>GitHub solo busca workflows en <b>esa ruta exacta</b>, en la raíz del repo. En otra carpeta, el archivo es un YAML más.</li>
+        <li>El punto en <code>.github</code> importa: en Linux es una carpeta "oculta". Usen <code>ls -la</code> para verla.</li>
+        <li>Trabajamos en una <b>rama</b>: el pipeline entra a main por un PR, como cualquier cambio.</li>
+        <li>El nombre del archivo (<code>ci.yml</code>) lo elegimos nosotros. Lo que aparece en GitHub es el <code>name:</code> de adentro.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 7 DEPLOY YML -->
+<!-- 7 ESQUELETO -->
 <section class="slide">
-  <div class="kicker">Paso 2 · el pipeline de despliegue</div>
-  <h2><code>deploy.yml</code>: <span class="hl">llama, espera, despliega, verifica</span></h2>
+  <div class="kicker">Paso 1 · <code>ci.yml</code> · el esqueleto</div>
+  <h2>¿<span class="hl">Cuándo</span> tiene que correr?</h2>
+  <div class="grid g2">
+<pre class="term">name: CI pan-comido
+
+on:
+  pull_request:          # cada PR hacia main
+    branches: [main]
+  workflow_call:         # deploy.yml lo va a llamar
+  workflow_dispatch:     # botón "Run workflow"
+
+jobs:
+  # acá van los 4 jobs</pre>
+    <div>
+      <table class="t">
+        <tr><th>Evento</th><th>¿Por qué?</th></tr>
+        <tr><td>pull_request</td><td>Saber <b>antes del merge</b> si el cambio rompe algo. Es lo que muestra ✅ o ❌ en el PR.</td></tr>
+        <tr><td>workflow_call</td><td>Que <code>deploy.yml</code> lo pueda <b>llamar</b> como paso previo al despliegue.</td></tr>
+        <tr><td>workflow_dispatch</td><td>Un botón para correrlo a mano, por ejemplo para probar sin abrir un PR.</td></tr>
+      </table>
+      <div class="callout"><p>🤔 ¿Por qué <b>no</b> ponemos <code>push: main</code>? Pista: ¿qué otro pipeline se dispara con el push a main y ya llama a este?</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 SECRETOS -->
+<section class="slide">
+  <div class="kicker">Paso 2 · job 1 de 4 · secretos</div>
+  <h2>Primera compuerta: <span class="hl">¿hay secretos en el código?</span></h2>
   <div class="grid" style="grid-template-columns:1.15fr 1fr">
-<pre class="term" style="font-size:11px;line-height:1.3;padding-top:30px">name: Deploy pulso
+<pre class="term" style="font-size:13px">  secretos:
+    name: Seguridad · secretos en el código
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Buscar secretos con gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            dir /repo \
+            --config /repo/.gitleaks.toml \
+            --redact \
+            --verbose \
+            --no-banner</pre>
+    <div>
+      <ul class="clean">
+        <li><b>gitleaks</b> busca tokens, contraseñas y claves con cientos de reglas conocidas.</li>
+        <li>Lo corremos desde su <b>imagen de Docker</b>: no hay que instalar nada.</li>
+        <li><code>-v "$PWD:/repo"</code> monta el repo dentro del contenedor, como en la clase 6.</li>
+        <li><code>dir /repo</code> revisa los archivos <b>tal como están en este commit</b>.</li>
+        <li><code>--redact</code> muestra <b>dónde</b> está el secreto, pero no su valor.</li>
+        <li>Si encuentra algo, termina con <b>exit code 1</b>, y ya sabemos qué pasa con eso.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 9 GITLEAKS TOML -->
+<section class="slide">
+  <div class="kicker">Paso 2b · <code>.gitleaks.toml</code></div>
+  <h2>Las herramientas también <span class="hl">se prueban</span></h2>
+  <div class="grid g2">
+    <div>
+<pre class="term" style="font-size:13px">title = "Pan Comido · detección de secretos"
+
+[extend]
+useDefault = true     # todas las reglas oficiales…
+
+[[rules]]             # …más la nuestra
+id = "meta-whatsapp-access-token"
+description = "Token de Meta / WhatsApp Cloud API"
+regex = '''\b(EAA[a-zA-Z0-9]{60,})(?:[\x60'"\s;]|\\[nr]|$)'''
+secretGroup = 1
+keywords = ["eaa"]</pre>
+      <div class="callout"><p>🔍 <b>Lo que descubrimos:</b> la regla oficial de gitleaks para tokens de Meta solo reconoce los que empiezan con <code>EAAM</code> o <code>EAAC</code>. El token de pan-comido empieza con <code>EAAQ</code>: <b>sin nuestra regla, pasaba sin ser detectado</b>.</p></div>
+    </div>
+    <div class="card">
+      <h3>🧪 Probá las dos reglas</h3>
+      <p class="small">Pegá un texto y mirá cuál de las dos reglas lo detecta.</p>
+      <textarea id="rxin" spellcheck="false"></textarea>
+      <div class="rxrow"><span>Regla oficial (EAAM/EAAC)</span><b id="rxo">—</b></div>
+      <div class="rxrow"><span>Nuestra regla (EAA…)</span><b id="rxc">—</b></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn-mini" style="margin:0" onclick="rxLoad(0)">Token tipo EAAQ</button>
+        <button class="btn-mini" style="margin:0" onclick="rxLoad(1)">Token tipo EAAM</button>
+        <button class="btn-mini" style="margin:0" onclick="rxLoad(2)">Marcador de ejemplo</button>
+      </div>
+      <p class="small" style="margin-top:8px">Los tokens de los botones son <b>inventados</b>: tienen el formato, pero no sirven para nada.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 QUIZ REDACT -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="2" data-exp="Los logs de Actions los ve todo el que tiene acceso al repo. Si gitleaks imprimiera el token completo, el pipeline lo publicaría otra vez, en un lugar nuevo. Con --redact se ve el archivo y la línea, que es lo que hace falta para arreglarlo.">
+    <div class="q">¿Para qué sirve <code>--redact</code> en el job de gitleaks?</div>
+    <div class="opts">
+      <button class="opt">Para que gitleaks revise más rápido, porque ignora el contenido de los secretos que encuentra</button>
+      <button class="opt">Para que el job no falle aunque encuentre un secreto</button>
+      <button class="opt">Para no volver a publicar el secreto en el log</button>
+      <button class="opt">Para borrar el secreto del repo automáticamente, sin intervención de nadie</button>
+    </div></div></section>
+
+<!-- 11 TESTS RAZON -->
+<section class="slide">
+  <div class="kicker">Paso 3 · job 2 de 4 · tests · el razonamiento</div>
+  <h2>Los tests necesitan una <span class="hl">base de datos de verdad</span></h2>
+  <div class="grid g3">
+    <div class="card pri"><span class="tag">El problema</span><h3>Tests de integración</h3><p>Los tests de pan-comido crean y borran filas en Postgres. Sin base: <code>ECONNREFUSED</code>.</p></div>
+    <div class="card pri"><span class="tag">La versión importa</span><h3>Postgres 18</h3><p>Las tablas usan <b>columnas generadas virtuales</b>, que no existen en versiones anteriores. Con Postgres 16, los scripts fallan.</p></div>
+    <div class="card acc"><span class="tag acc">La solución</span><h3>El compose del equipo</h3><p><code>docker-compose.yaml</code> ya levanta Postgres 18 con los scripts de <code>database/scripts</code>. Lo reutilizamos en el runner.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="callout" style="margin-top:0"><p>🧩 La API lee la configuración de un <code>.env</code> en la raíz y, si no existe, <b>no arranca</b>. En el CI lo creamos con <b>valores de prueba</b>.</p></div>
+    <div class="callout" style="margin-top:0"><p>🔐 Ningún valor real: ni el token de WhatsApp ni datos de producción. Sin WhatsApp, la API arranca igual y solo avisa en el log.</p></div>
+  </div>
+</section>
+
+<!-- 12 TESTS CODIGO A -->
+<section class="slide">
+  <div class="kicker">Paso 3a · variables y <code>.env</code> de prueba</div>
+  <h2>Configuración <span class="hl">de usar y tirar</span></h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr">
+<pre class="term" style="font-size:12.5px">  api-tests:
+    name: API · tests (Postgres 18)
+    runs-on: ubuntu-latest
+    env:                         # valores DE PRUEBA, no reales
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: pancomido
+      PGPORT: "5432"
+      FRONT_URL: http://localhost:4200
+      FASTIFY_SECRET: solo-para-ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Crear .env de CI
+        run: |
+          cat &gt; .env &lt;&lt;EOF
+          PGHOST=$PGHOST
+          PGUSER=$PGUSER
+          PGPASSWORD=$PGPASSWORD
+          PGDATABASE=$PGDATABASE
+          PGPORT=$PGPORT
+          FRONT_URL=$FRONT_URL
+          FASTIFY_SECRET=$FASTIFY_SECRET
+          EOF</pre>
+    <div>
+      <ul class="clean">
+        <li><code>env:</code> a nivel de <b>job</b>: todos los pasos ven esas variables.</li>
+        <li>La base nace y muere con la VM del runner: <code>postgres/postgres</code> no es un problema acá.</li>
+        <li><code>PGPORT: "5432"</code> va entre comillas. ¿Se acuerdan de por qué? (clase 6)</li>
+        <li>El <code>cat &gt; .env &lt;&lt;EOF</code> escribe un archivo con varias líneas. Bash reemplaza cada <code>$PGHOST</code> por su valor.</li>
+        <li>Lo usan <b>dos</b> lectores: <code>docker compose</code> (para <code>${PGUSER}</code>, etc.) y la API.</li>
+      </ul>
+      <div class="callout"><p>¿Por qué <code>FASTIFY_SECRET: solo-para-ci</code> y no algo más "aleatorio"? Porque gitleaks lo marcaría como posible secreto. Un valor de prueba tiene que <b>parecer</b> de prueba.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 TESTS CODIGO B -->
+<section class="slide">
+  <div class="kicker">Paso 3b · base, dependencias y tests</div>
+  <h2>De la base de datos al <span class="hl">npm test</span></h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr">
+<pre class="term" style="font-size:12.5px">      - name: Levantar Postgres 18 con los scripts del repo
+        run: docker compose up -d --wait database
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: api
+        run: npm ci
+
+      - name: Ejecutar tests
+        working-directory: api
+        run: npm test
+
+      - name: Logs de la base (si falló)
+        if: failure()
+        run: docker compose logs database</pre>
+    <div>
+      <table class="t tight" style="font-size:14px">
+        <tr><th>Paso</th><th>Por qué así</th></tr>
+        <tr><td>--wait</td><td>Espera a que el <b>healthcheck</b> de Postgres dé <i>healthy</i>. Sin esto, los tests arrancan antes que la base.</td></tr>
+        <tr><td>cache: npm</td><td>No descargar las 240 dependencias en cada corrida (debate de la clase 7).</td></tr>
+        <tr><td>working-directory</td><td>La API vive en <code>api/</code>, no en la raíz: es un monorepo.</td></tr>
+        <tr><td>npm ci</td><td>Instala <b>exactamente</b> lo del <code>package-lock.json</code>. <code>npm install</code> podría traer otras versiones.</td></tr>
+        <tr><td>if: failure()</td><td>Solo si algo falló: el log de Postgres, por ejemplo si un script SQL tiene un error.</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 14 DEBATE BASE -->
+<section class="slide">
+  <div class="kicker">⚖️ Debate · 6 minutos</div>
+  <div class="debate">
+    <div class="prompt">"Para que los tests sean más reales, <span class="hl">corrámoslos contra la base de producción</span>."</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>🗣️ un argumento por grupo</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="baseprod">
+        <button>Buena idea: datos reales, tests reales</button>
+        <button>Mala idea</button>
+        <button>Solo los tests que no escriben</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>Los tests de pan-comido <b>crean y borran</b> usuarios, pedidos y productos. ¿Dónde?</li>
+          <li>¿Qué credenciales necesitaría el pipeline? ¿Quién las vería?</li>
+          <li>Si dos PRs corren a la vez, ¿se pisan?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>Los tests <b>nunca</b> tocan producción: podrían borrar pedidos reales y exigen darle al CI credenciales de producción.</li>
+          <li>Una base <b>efímera</b> por corrida es aislada, repetible y descartable: cumple FIRST (clase 5).</li>
+          <li>Lo "real" se consigue usando <b>la misma versión</b> (Postgres 18) y <b>los mismos scripts</b> que producción.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 BUILD -->
+<section class="slide">
+  <div class="kicker">Paso 4 · job 3 de 4 · compilación</div>
+  <h2>Si los tests pasan, ¿por qué <span class="hl">compilar aparte</span>?</h2>
+  <div class="grid g2">
+<pre class="term" style="font-size:13px">  api-build:
+    name: API · compilación TypeScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - working-directory: api
+        run: npm ci
+      - name: Compilar
+        working-directory: api
+        run: npm run build:ts</pre>
+    <div>
+      <ul class="clean">
+        <li>Los tests corren con <b>tsx</b>, que ejecuta TypeScript <b>sin chequear tipos</b>.</li>
+        <li>En producción, <code>npm start</code> compila con <b>tsc</b>, que sí revisa tipos y reglas estrictas.</li>
+        <li>Resultado: puede haber tests en verde y un build roto. <b>Pasa en pan-comido hoy</b>, por un import sin usar.</li>
+        <li>Corre <b>en paralelo</b> con los tests: no tiene <code>needs</code>.</li>
+      </ul>
+      <div class="callout"><p>Regla general: el pipeline tiene que probar <b>lo mismo que va a correr en producción</b>, no algo parecido.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 DOCKERFILE -->
+<section class="slide">
+  <div class="kicker">Paso 5 · <code>api/Dockerfile</code></div>
+  <h2>La imagen, en <span class="hl">dos etapas</span></h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr">
+<pre class="term" style="font-size:12px;line-height:1.45"># ---------- Etapa 1: compilar ----------
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY api/package.json api/package-lock.json ./
+RUN npm ci
+COPY api/tsconfig.json ./
+COPY api/src ./src
+RUN npm run build:ts
+
+# ---------- Etapa 2: imagen final ----------
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production \
+    FASTIFY_ADDRESS=0.0.0.0 \
+    PORT=3000
+COPY api/package.json api/package-lock.json ./
+RUN npm ci --omit=dev &amp;&amp; npm cache clean --force
+COPY --from=build /app/dist ./dist
+RUN touch /.env          # ⚠️ temporal: ver issue 2
+USER node
+EXPOSE 3000
+CMD ["node_modules/.bin/fastify", "start", "-l", "info", "dist/app.js"]</pre>
+    <div>
+      <ul class="clean">
+        <li><b>Etapa 1:</b> instala todo, incluido TypeScript, y compila a <code>dist/</code>.</li>
+        <li><b>Etapa 2:</b> solo dependencias de producción y <code>dist/</code>. Sin compilador ni código fuente: <b>más chica y con menos superficie de ataque</b>.</li>
+        <li><code>package*.json</code> antes que <code>src</code>: si solo cambia el código, Docker reutiliza la capa de <code>npm ci</code>.</li>
+        <li><code>FASTIFY_ADDRESS=0.0.0.0</code>: escuchar en todas las interfaces (clase 3). <code>PORT</code> la puede pisar Railway.</li>
+        <li><code>USER node</code>: nunca como root.</li>
+        <li><code>RUN touch /.env</code>: <b>solución temporal</b> nuestra para el <code>.env</code> obligatorio, documentada en el issue 2. Con un <code>.env</code> vacío, la API toma las variables del entorno.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 17 DOCKER JOB -->
+<section class="slide">
+  <div class="kicker">Paso 5b · job 4 de 4 · imagen + smoke</div>
+  <h2>La última compuerta: <span class="hl">¿arranca?</span></h2>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr">
+<pre class="term" style="font-size:12.5px">  api-docker:
+    name: API · imagen Docker
+    needs: [secretos, api-tests, api-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construir imagen
+        run: docker build -f api/Dockerfile -t pancomido-api:ci .
+      - name: Smoke test del contenedor
+        run: |
+          docker run -d --name api -p 3000:3000 \
+            -e FRONT_URL=http://localhost:4200 \
+            -e FASTIFY_SECRET=solo-para-ci \
+            pancomido-api:ci
+          for i in $(seq 1 15); do
+            if curl -fs localhost:3000/; then exit 0; fi
+            sleep 1
+          done
+          docker logs api
+          exit 1</pre>
+    <div>
+      <ul class="clean">
+        <li><code>needs</code> con <b>tres</b> jobs: solo se construye si no hay secretos, pasan los tests y compila.</li>
+        <li><code>-f api/Dockerfile</code> con contexto <code>.</code> (la raíz): el Dockerfile está en <code>api/</code>, pero copia rutas desde la raíz.</li>
+        <li>El smoke usa <code>/</code>, que responde <code>{"root":true}</code> sin tocar la base: comprueba que la API <b>arranca y lee su configuración</b>.</li>
+      </ul>
+<pre class="term" style="font-size:13px;margin-top:10px"><span class="c"># .dockerignore (en la raíz)</span>
+**/node_modules
+**/dist
+.git
+.github
+.env
+frontend
+database
+documentacion</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 18 QUIZ NEEDS -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="0" data-exp="needs: [secretos, api-tests, api-build] exige que los tres terminen bien. Si uno falla, la imagen no se construye, y como deploy.yml depende de todo ci.yml, tampoco hay deploy.">
+    <div class="q">Los tests pasan, la compilación pasa, pero gitleaks encuentra el token. ¿Qué pasa con la imagen Docker?</div>
+    <div class="opts">
+      <button class="opt">No se construye: se saltea</button>
+      <button class="opt">Se construye igual, porque los tests y la compilación del código pasaron sin problemas</button>
+      <button class="opt">Se construye, pero sin el archivo <code>.env.example</code></button>
+      <button class="opt">gitleaks borra el token y la imagen se construye en la siguiente corrida automática</button>
+    </div></div></section>
+
+<!-- 19 PRIMER PR -->
+<section class="slide">
+  <div class="kicker">Checkpoint · el primer PR</div>
+  <h2>Este rojo <span class="hl">es el objetivo</span></h2>
+  <div class="grid" style="grid-template-columns:1fr 1.1fr">
+    <div class="pr-mock">
+      <div class="pr-h">ci: pipeline de pruebas <span>#7</span></div>
+      <div class="pr-c bad">❌ Seguridad · secretos en el código <small>token en .env.example</small></div>
+      <div class="pr-c">❔ API · tests (Postgres 18) <small>¡a ver qué dice!</small></div>
+      <div class="pr-c bad">❌ API · compilación TypeScript <small>TS6133 en usuarios-routes.ts</small></div>
+      <div class="pr-c skip">⊘ API · imagen Docker <small>Skipped</small></div>
+    </div>
+    <div>
+      <ul class="clean">
+        <li>El pipeline <b>funciona</b>: encontró dos problemas reales que nadie había visto.</li>
+        <li>El de tests lo descubrimos juntos: es la primera vez que la suite corre fuera de la PC de alguien.</li>
+        <li>Nuestro PR <b>sí se mergea</b>: agrega el pipeline, no rompe nada. Lo que está rojo es el código que ya estaba.</li>
+        <li>Desde ahora, <b>cada PR de desarrollo</b> va a mostrar estos checks.</li>
+      </ul>
+      <div class="callout"><p>Y ahora, lo más importante del oficio: <b>comunicarlo bien</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 ISSUES -->
+<section class="slide">
+  <div class="kicker">DevOps ↔ desarrollo</div>
+  <h2>Cómo se escribe un <span class="hl">buen issue</span></h2>
+  <div class="grid g2">
+    <div class="issue">
+      <div class="ih">🔴 La API no arranca si no existe <code>.env</code> <span class="lbls"><i>infraestructura</i><i>bug</i></span></div>
+      <p><b>Evidencia</b> (job <i>API · tests</i>, sin <code>.env</code>):</p>
+<pre class="term" style="font-size:12px">Error: ENOENT: no such file or directory, open '…/.env'
+    at loadEnvFile (node:internal/process/per_thread)</pre>
+      <p><b>Impacto:</b> en Docker, CI y Railway no hay <code>.env</code>. Hoy lo esquivamos con un archivo vacío en la imagen (temporal).</p>
+      <p><b>Propuesta:</b> hacer opcional el <code>loadEnvFile</code> en <code>app.ts</code> (código sugerido adjunto).</p>
+    </div>
+    <div>
+      <h3>✅ Un buen issue tiene</h3>
+      <ul class="clean">
+        <li><b>Título concreto:</b> qué falla, no "no anda".</li>
+        <li><b>Evidencia:</b> el error del log, el job y el commit.</li>
+        <li><b>Impacto:</b> a quién afecta y qué bloquea.</li>
+        <li><b>Propuesta</b>, sin imponerla: la decisión es del dueño del código.</li>
+        <li><b>Sin culpables:</b> se habla del problema, no de quién lo escribió.</li>
+      </ul>
+      <div class="callout"><p>📎 Les dejo los 5 issues redactados (token, <code>.env</code>, build, <code>/health</code> y puerto de Postgres) para revisarlos en grupo y publicarlos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 DEPLOY -->
+<section class="slide">
+  <div class="kicker">Paso 6 · <code>deploy.yml</code></div>
+  <h2>El pipeline de despliegue: <span class="hl">ya lo conocen</span></h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr">
+<pre class="term" style="font-size:11.5px;line-height:1.35">name: Deploy pan-comido
 on:
   push:
     branches: [main]
@@ -443,20 +868,18 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
   deploy:
-    name: Deploy a Railway
+    name: Deploy API a Railway
     needs: ci
     runs-on: ubuntu-latest
     container: ghcr.io/railwayapp/cli:latest
     environment:
       name: production
-      url: ${{ vars.PULSO_URL }}
+      url: ${{ vars.PANCOMIDO_API_URL }}
     env:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: railway up
-        run: &gt;
+      - uses: actions/checkout@v6
+      - run: &gt;
           railway up --ci
           --project "${{ vars.RAILWAY_PROJECT_ID }}"
           --environment "${{ vars.RAILWAY_ENVIRONMENT }}"
@@ -466,121 +889,35 @@ jobs:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Health check con reintentos
-        env:
-          URL: ${{ vars.PULSO_URL }}
-        run: |   <span class="c"># 12 intentos a $URL/health, cada 10 s</span>
+      - env:
+          URL: ${{ vars.PANCOMIDO_API_URL }}
+        run: |   # 12 intentos a $URL/, cada 10 s
           …</pre>
-    <table class="t tight" style="font-size:13.5px">
-      <tr><th>Línea</th><th>Para qué</th></tr>
-      <tr><td>uses: ./…/ci.yml</td><td>Llama al pipeline de pruebas. Un job así no lleva <code>runs-on</code> ni <code>steps</code>.</td></tr>
-      <tr><td>needs: ci</td><td>🔒 La compuerta: sin verde, no hay deploy.</td></tr>
-      <tr><td>container</td><td>Una imagen con la CLI de Railway ya instalada.</td></tr>
-      <tr><td>environment</td><td>Los secretos de producción y, si se activa, la aprobación manual.</td></tr>
-      <tr><td>railway up --ci</td><td>Sube el código, muestra el log del build y termina cuando el build termina.</td></tr>
-      <tr><td>concurrency</td><td>Nunca dos deploys a la vez.</td></tr>
-      <tr><td>smoke</td><td>Comprueba la URL pública: "desplegado ≠ funcionando".</td></tr>
-    </table>
-  </div>
-</section>
-
-<!-- 8 COMO SE VE -->
-<section class="slide">
-  <div class="kicker">En GitHub</div>
-  <h2>Un merge, <span class="hl">todo el recorrido</span></h2>
-  <div class="gh-graph">
-    <div class="ghcol"><div class="ghj ok">✅ ci / Tests (Node 22)</div><div class="ghj ok">✅ ci / Tests (Node 24)</div></div>
-    <i>→</i><div class="ghcol"><div class="ghj ok">✅ ci / Imagen Docker</div></div>
-    <i>→</i><div class="ghcol"><div class="ghj ok">✅ Deploy a Railway<small>production · ver URL ↗</small></div></div>
-    <i>→</i><div class="ghcol"><div class="ghj ok">✅ Smoke test en producción</div></div>
-  </div>
-  <div class="gh-graph" style="margin-top:18px">
-    <div class="ghcol"><div class="ghj bad">❌ ci / Tests (Node 22)</div><div class="ghj ok">✅ ci / Tests (Node 24)</div></div>
-    <i>→</i><div class="ghcol"><div class="ghj skip">⊘ ci / Imagen Docker</div></div>
-    <i>→</i><div class="ghcol"><div class="ghj skip">⊘ Deploy a Railway</div></div>
-    <i>→</i><div class="ghcol"><div class="ghj skip">⊘ Smoke test en producción</div></div>
-  </div>
-  <div class="callout"><p>Arriba, un merge sano. Abajo, un test que falla: <b>nada llega a producción</b>, y la versión anterior sigue funcionando para los clientes. Eso es lo que buscábamos.</p></div>
-</section>
-
-<!-- 9 DEBATE OPCION B -->
-<section class="slide">
-  <div class="kicker">💬 Debate · 7 minutos</div>
-  <div class="debate">
-    <div class="prompt">Otra forma de encadenar: <code>workflow_run</code>. <span class="hl">¿Qué podría salir mal?</span></div>
-    <div class="dyn"><span class="t">⏱️ 3′ en grupos</span><span>🗣️ cada grupo encuentra un riesgo</span></div>
-    <div class="grid g2">
-<pre class="term" style="font-size:13px"><span class="c"># deploy.yml, versión "workflow_run"</span>
-on:
-  workflow_run:
-    workflows: ["CI pulso"]
-    types: [completed]     <span class="c"># ← "cuando TERMINE"</span>
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - run: railway up …</pre>
-      <div>
-        <div class="votes" data-id="wfrun">
-          <button>Se ve bien, es más simple</button>
-          <button>Algo raro tiene, pero no sé qué</button>
-          <button>¡Despliega aunque fallen los tests!</button>
-        </div>
-        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
-        <div class="ideas"><h3>Para cerrar</h3><ul>
-          <li><code>completed</code> significa "terminó", <b>terminó bien o mal</b>. Sin un <code>if: github.event.workflow_run.conclusion == 'success'</code>, despliega código roto.</li>
-          <li>La seguridad depende de <b>una línea que hay que acordarse de escribir</b>. Con <code>needs</code>, la compuerta viene por defecto.</li>
-          <li>Además, corre como un workflow aparte: cuesta más seguir el recorrido y saber qué commit se está desplegando.</li>
-          <li>Moraleja de diseño: <b>lo seguro tiene que ser lo que pasa si nadie hace nada</b>.</li></ul></div>
-      </div>
+    <div>
+      <ul class="clean">
+        <li>Es <b>el mismo patrón</b> que con pulso: llama a <code>ci.yml</code>, compuerta con <code>needs</code>, deploy y smoke.</li>
+        <li>Cambia lo que se verifica en producción: <code>/</code> en lugar de <code>/health</code>, porque pan-comido todavía no tiene <code>/health</code> (issue 4).</li>
+        <li>Como <code>ci</code> incluye <b>secretos</b>, el token en el repo <b>bloquea el deploy</b> sin que nadie tenga que acordarse.</li>
+        <li>La URL usa una variable propia: <code>PANCOMIDO_API_URL</code>.</li>
+      </ul>
+      <div class="callout"><p>Hoy este pipeline <b>no va a desplegar</b>: el CI está en rojo. Es lo correcto.</p></div>
     </div>
   </div>
 </section>
 
-<!-- 10 QUIZ 1 -->
-<section class="slide"><div class="kicker">Quiz rápido · 1</div>
-  <div class="quiz" data-answer="2" data-exp="Con needs: ci, si cualquier job del pipeline de pruebas falla, deploy y smoke se saltean. Producción sigue con la versión anterior, que estaba funcionando.">
-    <div class="q">Se mergea un PR y, ya en main, falla el test en Node 24. ¿Qué pasa con producción?</div>
-    <div class="opts">
-      <button class="opt">Se despliega igual, porque el PR ya había sido aprobado por otra persona del grupo</button>
-      <button class="opt">Railway se cae hasta que alguien arregle el test</button>
-      <button class="opt">Nada: sigue la versión anterior</button>
-      <button class="opt">Se despliega solo la parte que pasó los tests en Node 22</button>
-    </div></div></section>
-
-<!-- 11 SECRETOS -->
+<!-- 22 RAILWAY JSON -->
 <section class="slide">
-  <div class="kicker">¿Qué va dónde?</div>
-  <h2>Secretos y variables del <span class="hl">despliegue</span></h2>
-  <table class="t">
-    <tr><th>Nombre</th><th>Tipo</th><th>Dónde se carga</th><th>Valor</th></tr>
-    <tr><td>RAILWAY_TOKEN</td><td>🔐 Secreto</td><td>Environment <b>production</b> → Environment secrets</td><td>Project token de Railway</td></tr>
-    <tr><td>RAILWAY_PROJECT_ID</td><td>📝 Variable</td><td>Environment <b>production</b> → Environment variables</td><td>ID del proyecto en Railway</td></tr>
-    <tr><td>RAILWAY_ENVIRONMENT</td><td>📝 Variable</td><td>Environment <b>production</b></td><td><code>production</code></td></tr>
-    <tr><td>RAILWAY_SERVICE</td><td>📝 Variable</td><td>Environment <b>production</b></td><td><code>pulso</code></td></tr>
-    <tr><td>PULSO_URL</td><td>📝 Variable</td><td><b>Repositorio</b> → Variables</td><td><code>https://….up.railway.app</code> (sin <code>/</code> final)</td></tr>
-  </table>
-  <div class="grid g2" style="margin-top:14px">
-    <div class="callout" style="margin-top:0"><p>🔑 El <b>project token</b> de Railway solo sirve para desplegar <b>en ese proyecto y ese entorno</b>. Si se filtra, el daño queda acotado: es el principio de <b>mínimo privilegio</b>.</p></div>
-    <div class="callout" style="margin-top:0"><p>¿Por qué <code>PULSO_URL</code> va en el repositorio y no en el environment? Porque la usa el job de smoke, que <b>no</b> entra al environment. Si entrara, una aprobación manual se pediría dos veces.</p></div>
-  </div>
-</section>
-
-<!-- 12 RAILWAY JSON -->
-<section class="slide">
-  <div class="kicker">Coherencia</div>
-  <h2>Que Railway construya <span class="hl">lo mismo que probamos</span></h2>
+  <div class="kicker">Paso 6b · <code>railway.json</code> en un monorepo</div>
+  <h2>Decirle a Railway <span class="hl">qué</span> construir</h2>
   <div class="grid g2">
-<pre class="term"><span class="c">// railway.json</span>
-{
+<pre class="term">{
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
-    "builder": <span class="add">"DOCKERFILE"</span>,
-    "dockerfilePath": "Dockerfile"
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "api/Dockerfile"
   },
   "deploy": {
-    "healthcheckPath": "/health",
+    "healthcheckPath": "/",
     "healthcheckTimeout": 60,
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 3
@@ -588,209 +925,145 @@ jobs:
 }</pre>
     <div>
       <ul class="clean">
-        <li>La plantilla traía <code>"builder": "RAILPACK"</code>: Railway "adivinaba" cómo construir la app.</li>
-        <li>Pero el pipeline de pruebas construye y prueba <b>nuestro Dockerfile</b>. Si Railway construye otra cosa, estamos desplegando algo que no probamos.</li>
-        <li>Con <code>"DOCKERFILE"</code>, lo que pasó el smoke test en CI es <b>lo mismo</b> que corre en producción.</li>
-        <li><code>healthcheckPath</code>: Railway no manda tráfico a la versión nueva hasta que <code>/health</code> responde. ¿Les suena? Es el healthcheck de Compose.</li>
-        <li><code>restartPolicyType</code>: el <code>Restart=on-failure</code> de systemd de la clase 3.</li>
+        <li>En pan-comido hay <b>tres cosas</b> en un repo: API, base y frontend. Railway no puede adivinar cuál desplegar.</li>
+        <li><code>dockerfilePath: "api/Dockerfile"</code>: la misma imagen que construyó y probó el CI.</li>
+        <li><code>healthcheckPath: "/"</code>: Railway no manda tráfico a la versión nueva hasta que responde.</li>
+        <li>Va en la <b>raíz</b>, porque <code>railway up</code> sube el repo desde ahí. El <code>.dockerignore</code> deja afuera el frontend y la base.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 13 DELIVERY VS DEPLOYMENT -->
+<!-- 23 CONFIGURACION -->
 <section class="slide">
-  <div class="kicker">Un solo ajuste</div>
-  <h2>Del despliegue automático a la <span class="hl">aprobación manual</span></h2>
+  <div class="kicker">Paso 7 · configuración fuera del código</div>
+  <h2>Lo que <span class="hl">no</span> va en el repo</h2>
   <div class="grid g2">
     <div>
-      <div class="toggle-demo" id="tdemo">
-        <label><input type="checkbox" id="treview"> <b>Required reviewers</b> en el environment <code>production</code></label>
-        <div class="tflow" id="tflow"></div>
-        <div class="tlabel" id="tlabel"></div>
-      </div>
+      <h3>🛡️ GitHub · protección de main</h3>
+      <p class="small">Require status checks, una vez que el CI corrió al menos una vez:</p>
+      <ul class="clean">
+        <li><code>Seguridad · secretos en el código</code></li>
+        <li><code>API · tests (Postgres 18)</code></li>
+        <li><code>API · compilación TypeScript</code></li>
+        <li><code>API · imagen Docker</code></li>
+      </ul>
+      <h3 style="margin-top:14px">🌍 GitHub · environment <code>production</code></h3>
+      <table class="t tight" style="font-size:13.5px">
+        <tr><th>Nombre</th><th>Tipo</th></tr>
+        <tr><td>RAILWAY_TOKEN</td><td>🔐 secreto del environment</td></tr>
+        <tr><td>RAILWAY_PROJECT_ID · _ENVIRONMENT · _SERVICE</td><td>📝 variables del environment</td></tr>
+        <tr><td>PANCOMIDO_API_URL</td><td>📝 variable del repositorio</td></tr>
+      </table>
     </div>
     <div>
-      <p><b>GitHub → Settings → Environments → production</b></p>
-      <ul class="clean">
-        <li><b>Required reviewers:</b> el job de deploy se detiene y espera que una persona de la lista apriete <b>Approve</b>.</li>
-        <li><b>Deployment branches:</b> solo <code>main</code> puede desplegar en producción.</li>
-        <li><b>Wait timer:</b> esperar X minutos antes de desplegar, por ejemplo para frenarlo si alguien ve algo raro.</li>
-      </ul>
-      <div class="callout"><p>¿Cuál conviene para el bot? Depende del equipo y del riesgo. Lo importante es que <b>es una decisión, no una limitación técnica</b>.</p></div>
+      <h3>🚂 Railway · variables del servicio API</h3>
+      <table class="t tight" style="font-size:13.5px">
+        <tr><th>Variable</th><th>De dónde sale</th></tr>
+        <tr><td>PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE</td><td>De la base de producción</td></tr>
+        <tr><td>FRONT_URL</td><td>La URL del frontend</td></tr>
+        <tr><td>FASTIFY_SECRET</td><td>Uno nuevo, largo y aleatorio. <b>Nunca</b> el del ejemplo</td></tr>
+        <tr><td>WHATSAPP_*</td><td>Los de Meta, con el token <b>nuevo</b></td></tr>
+      </table>
+      <div class="callout"><p>Fíjense: los secretos de la <b>app</b> viven en Railway. Los del <b>pipeline</b> viven en GitHub. Ninguno en el repo.</p></div>
     </div>
   </div>
 </section>
 
-<!-- 14 QUIZ 2 -->
-<section class="slide"><div class="kicker">Quiz rápido · 2</div>
-  <div class="quiz" data-answer="0" data-exp="Con una aprobación manual antes de producción, el pipeline deja todo listo y una persona decide: eso es Continuous Delivery. Sin la aprobación, sería Continuous Deployment.">
-    <div class="q">Activaron <b>Required reviewers</b> en <code>production</code>. ¿Qué tienen ahora?</div>
-    <div class="opts">
-      <button class="opt">Continuous Delivery</button>
-      <button class="opt">Continuous Deployment, porque el deploy sigue estando automatizado en un pipeline</button>
-      <button class="opt">Solo integración continua: ya no hay despliegue</button>
-      <button class="opt">Un pipeline roto, porque los environments no admiten aprobaciones</button>
-    </div></div></section>
-
-<!-- 15 SMOKE -->
+<!-- 24 PENDIENTE -->
 <section class="slide">
-  <div class="kicker">La última línea de defensa</div>
-  <h2>Desplegado <span class="hl">≠</span> funcionando</h2>
-  <div class="grid g2">
-<pre class="term"><span class="o">Intento 1 de 12 → https://pulso-grupo3.up.railway.app/health</span>
-<span class="o">Intento 2 de 12 → https://pulso-grupo3.up.railway.app/health</span>
-<span class="o">{ "status": "ok", "uptime": 4 }</span>
-
-<span class="o">Versión publicada:</span>
-<span class="o">{ "version": "1.1.0" }</span></pre>
-    <div>
-      <ul class="clean">
-        <li>Que <code>railway up</code> termine bien significa que <b>se construyó</b>, no que <b>responde</b>.</li>
-        <li>El smoke test le pega a la <b>URL pública real</b>, como lo haría un cliente.</li>
-        <li>Hasta 12 intentos: Railway tarda en publicar la versión nueva, y en el plan gratuito el servicio puede estar <b>dormido</b>. El primer request lo despierta (lo vieron en el taller de PaaS).</li>
-        <li>Muestra <code>/version</code>: así el log dice <b>qué versión quedó publicada</b>.</li>
-      </ul>
-      <div class="callout"><p>Cosas que solo atrapa el smoke test: una variable de entorno que falta en Railway, una URL mal configurada o un dominio que no apunta al servicio.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- 16 ROLLBACK -->
-<section class="slide">
-  <div class="kicker">¿Y si falla en producción?</div>
-  <h2>Volver atrás: <span class="hl">rollback</span></h2>
+  <div class="kicker">Decisión abierta</div>
+  <h2>La base de datos de <span class="hl">producción</span></h2>
   <div class="grid g3">
-    <div class="card pri"><span class="tag">La forma DevOps</span><h3>↩️ git revert</h3><p>Se crea un commit que deshace el cambio, PR, merge… y <b>el mismo pipeline</b> despliega la versión anterior, probada y registrada en el historial.</p>
-<pre class="term" style="font-size:12px;margin-top:8px"><span class="p">$</span> git revert &lt;commit&gt;
-<span class="p">$</span> git push   <span class="c"># → PR → merge</span></pre></div>
-    <div class="card"><span class="tag">La forma rápida</span><h3>🖱️ Redeploy en Railway</h3><p>En el panel de Railway, cada deploy anterior tiene la opción de <b>volver a desplegarlo</b>. Tarda segundos, pero main queda distinta de lo que corre en producción.</p></div>
-    <div class="card acc"><span class="tag acc">Fix forward</span><h3>🩹 Arreglar hacia adelante</h3><p>No volver atrás: corregir el bug y desplegar la corrección. Sirve si el arreglo es chico y seguro, y si se puede esperar.</p></div>
+    <div class="card acc"><span class="tag acc">Pregunta 1</span><h3>¿Qué versión?</h3><p>El esquema necesita <b>Postgres 18 o más</b>. ¿Qué versión ofrece la base administrada de Railway? Si no es 18, ¿desplegamos la imagen <code>postgres:18</code> con un volumen?</p></div>
+    <div class="card acc"><span class="tag acc">Pregunta 2</span><h3>¿Cómo se carga el esquema?</h3><p>Los scripts de <code>database/scripts</code> solo corren al crear la base con Docker. En producción hace falta un paso explícito: ¿a mano una vez, o una herramienta de migraciones?</p></div>
+    <div class="card acc"><span class="tag acc">Pregunta 3</span><h3>¿Y los datos de prueba?</h3><p>Los scripts <code>100</code>, <code>101</code> y <code>102</code> cargan usuarios y pedidos de ejemplo con contraseña <code>5678</code>. ¿Deben llegar a producción?</p></div>
   </div>
-  <div class="callout"><p>Regla práctica: si los clientes están afectados, <b>primero volver a la versión que andaba</b> y después investigar con calma.</p></div>
+  <div class="callout"><p>Investíguenlo en grupo para la próxima clase, con fuentes oficiales, como en el taller de PaaS. No es un detalle: <b>el estado (los datos) es lo más difícil de operar</b> (clase 6).</p></div>
 </section>
 
-<!-- 17 DEBATE ROLLBACK -->
+<!-- 25 SIMULADOR -->
 <section class="slide">
-  <div class="kicker">⚖️ Debate · 7 minutos</div>
-  <div class="debate">
-    <div class="prompt">Viernes 21:15. El deploy salió y <span class="hl">el bot no toma pedidos</span>. ¿Qué hacen?</div>
-    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>🗣️ cada grupo decide y justifica</span><span>✋ voto</span></div>
-    <div class="grid g2">
-      <div class="votes" data-id="rollback">
-        <button>Redeploy de la versión anterior desde Railway, ya</button>
-        <button>git revert y que el pipeline haga el resto</button>
-        <button>Arreglar el bug rápido y desplegar la corrección</button>
-        <button>Primero investigar qué pasó</button>
-      </div>
-      <div>
-        <h3>Para discutir</h3>
-        <ul class="clean">
-          <li>¿Cuánto tarda cada opción? ¿Cuántos pedidos se pierden mientras tanto?</li>
-          <li>¿Qué opción deja todo <b>registrado</b> y con main igual a producción?</li>
-          <li>¿Se puede combinar? ¿En qué orden?</li>
-        </ul>
-        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
-        <div class="ideas"><h3>Para cerrar</h3><ul>
-          <li>Lo usual: <b>estabilizar primero</b> (redeploy rápido), <b>registrar después</b> (git revert para que main coincida con producción) e <b>investigar con calma</b>.</li>
-          <li>Investigar con los clientes afectados es la opción más cara.</li>
-          <li>Después: un <b>postmortem</b> sin culpables. ¿Qué test hubiera atrapado esto? Se agrega, y el pipeline no deja que vuelva a pasar.</li></ul></div>
-      </div>
+  <div class="kicker">🎮 ¿Se despliega?</div>
+  <h2>Prendé y apagá los <span class="hl">problemas</span></h2>
+  <div class="grid" style="grid-template-columns:1fr 1.4fr">
+    <div class="sim-ctrl" id="simctrl">
+      <label><input type="checkbox" data-f="token" checked> El token sigue en <code>.env.example</code></label>
+      <label><input type="checkbox" data-f="build" checked> El import sin usar sigue ahí</label>
+      <label><input type="checkbox" data-f="tests"> Falla un test de pedidos</label>
+      <label><input type="checkbox" data-f="docker"> Alguien rompe el Dockerfile</label>
+      <label><input type="checkbox" data-f="prod"> En Railway falta <code>FASTIFY_SECRET</code></label>
+      <p class="small" style="margin-top:10px">Así está el repo hoy. Predigan en voz alta, después cambien las casillas.</p>
     </div>
+    <div><div class="sim-pipe5" id="simpipe"></div><div class="sim-res" id="simres"></div></div>
   </div>
 </section>
 
-<!-- 18 RECORRIDO -->
-<section class="slide">
-  <div class="kicker">🔁 Interactivo · el recorrido de un cambio</div>
-  <h2>Del teclado al <span class="hl">cliente</span></h2>
-  <div class="trip" id="trip">
-    <div data-k="0">💻<b>Rama</b></div><div data-k="1">🧪<b>CI en el PR</b></div><div data-k="2">👀<b>Revisión</b></div><div data-k="3">🔀<b>Merge</b></div><div data-k="4">🧪<b>CI otra vez</b></div><div data-k="5">🔒<b>Compuerta</b></div><div data-k="6">🚀<b>Deploy</b></div><div data-k="7">🔍<b>Smoke</b></div><div data-k="8">🍕<b>Cliente</b></div>
-  </div>
-  <div class="card" style="margin-top:18px;min-height:120px"><span class="tag" id="tripstep">Paso 1 de 9</span><p id="triptext" style="font-size:18px"></p></div>
-  <div style="margin-top:12px;display:flex;gap:10px"><button class="btn-mini" style="margin:0" onclick="trip(-1)">← Anterior</button><button class="btn-mini" style="margin:0" onclick="trip(1)">Siguiente →</button></div>
-</section>
-
-<!-- 19 QUIZ 3 -->
+<!-- 26 QUIZ ROL -->
 <section class="slide"><div class="kicker">Quiz rápido · 3</div>
-  <div class="quiz" data-answer="3" data-exp="El token permite desplegar en producción: es un secreto. Va en los secretos del environment production, y solo lo ve el job que entra a ese environment.">
-    <div class="q">¿Dónde va el <code>RAILWAY_TOKEN</code>?</div>
+  <div class="quiz" data-answer="3" data-exp="El error es del código de la API, que es del equipo de desarrollo. DevOps lo detecta, lo documenta con evidencia y propone una solución en un issue, pero no lo corrige por su cuenta ni lo esconde.">
+    <div class="q">El job de compilación falla por un import sin usar en el código de la API. ¿Qué hace el equipo de DevOps?</div>
     <div class="opts">
-      <button class="opt">En <code>railway.json</code>, así Railway lo encuentra solo cuando se despliega</button>
-      <button class="opt">En el <code>.env</code> del repo, como la contraseña de la base de datos de ayer</button>
-      <button class="opt">Escrito en <code>deploy.yml</code>, ya que ese archivo solo lo usa GitHub</button>
-      <button class="opt">En los secretos del environment <code>production</code></button>
+      <button class="opt">Agrega <code>|| true</code> al <code>npm run build:ts</code> para que el pipeline quede en verde</button>
+      <button class="opt">Borra la línea, total es un cambio de una sola línea y no afecta a nadie</button>
+      <button class="opt">Saca el job de compilación del pipeline hasta que desarrollo termine</button>
+      <button class="opt">Abre un issue con la evidencia y la propuesta</button>
     </div></div></section>
 
-<!-- 20 PRACTICO RAILWAY -->
+<!-- 27 PRACTICO -->
 <section class="slide">
-  <div class="kicker">Práctico · Parte 1 · preparar Railway y GitHub · 30 min</div>
-  <h2>El lado de la <span class="hl">plataforma</span></h2>
-  <div class="grid g2" id="lab8a">
+  <div class="kicker">Práctico · 21:30 – 22:20</div>
+  <h2>El pipeline, en el <span class="hl">repo real</span></h2>
+  <div class="bar"><div id="labbar9"></div></div><p class="small" id="labtxt9">0 de 12 completadas</p>
+  <div class="grid g2" style="margin-top:6px" id="lab9">
     <div>
-      <h3>🚂 En Railway (una persona por grupo)</h3>
-      <label class="check"><input type="checkbox" class="l8"><span><b>1.</b> <b>New Project → Empty Project</b>. Adentro: <b>Create → Empty Service</b>, con el nombre <code>pulso</code>.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>2.</b> En el servicio: <b>Settings → Networking → Generate Domain</b>. Anotar la URL. Si pide un puerto, usar el que propone Railway: pulso lee la variable <code>PORT</code> que Railway le pasa.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>3.</b> <b>Project Settings → Tokens</b>: crear un token para el entorno <code>production</code>. Copiarlo: no se vuelve a mostrar.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>4.</b> Anotar el <b>Project ID</b> (Project Settings). ⚠️ <b>No conectar el repo de GitHub en Railway</b>: el deploy lo hace nuestro pipeline.</span></label>
+      <label class="check"><input type="checkbox"><span><b>1.</b> Rama <code>ci/pipeline</code> y carpeta <code>.github/workflows/</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> <code>ci.yml</code> con el esqueleto y el job <b>secretos</b>, más <code>.gitleaks.toml</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> Job <b>api-tests</b>: variables, <code>.env</code> de prueba, compose, Node y <code>npm test</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> Job <b>api-build</b>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> <code>api/Dockerfile</code>, <code>.dockerignore</code> y job <b>api-docker</b>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>6.</b> Validar cada YAML en el validador de la clase 6 antes del push.</span></label>
     </div>
     <div>
-      <h3>🐙 En GitHub (repo del grupo)</h3>
-      <label class="check"><input type="checkbox" class="l8"><span><b>5.</b> <b>Settings → Environments → New environment</b>: <code>production</code>.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>6.</b> En <code>production</code>: el secreto <code>RAILWAY_TOKEN</code> y las variables <code>RAILWAY_PROJECT_ID</code>, <code>RAILWAY_ENVIRONMENT</code> y <code>RAILWAY_SERVICE</code> (diapositiva 11).</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>7.</b> <b>Settings → Secrets and variables → Actions → Variables</b>: <code>PULSO_URL</code> a nivel de repositorio.</span></label>
-      <div class="callout"><p>Un error frecuente: la URL con <code>/</code> al final. El smoke test terminaría pidiendo <code>…app//health</code>.</p></div>
+      <label class="check"><input type="checkbox"><span><b>7.</b> Push y PR. Leer cada job: ¿qué falló, dónde y por qué?</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> ¿Qué dijo el job de tests? Si falló, ¿es un problema del código o de nuestro pipeline?</span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> Revisar en grupo los issues redactados y publicarlos en el repo.</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> <code>deploy.yml</code> y <code>railway.json</code> en el mismo PR. ¿Corre el deploy? ¿Por qué no?</span></label>
+      <label class="check"><input type="checkbox"><span><b>11.</b> Revisión del PR por otra persona del grupo y merge.</span></label>
+      <label class="check"><input type="checkbox"><span><b>12.</b> Agregar los 4 checks como obligatorios en la protección de main.</span></label>
     </div>
   </div>
 </section>
 
-<!-- 21 PRACTICO PIPELINE -->
+<!-- 28 ARCHIVOS -->
 <section class="slide">
-  <div class="kicker">Práctico · Parte 2 · el pipeline · 70 min</div>
-  <h2>Desplegar, verificar y <span class="hl">romper a propósito</span></h2>
-  <div class="bar"><div id="labbar8"></div></div><p class="small" id="labtxt8">0 de 15 completadas</p>
-  <div class="grid g2" style="margin-top:6px">
-    <div>
-      <label class="check"><input type="checkbox" class="l8"><span><b>8.</b> Rama <code>cd/deploy</code>: actualizar <code>ci.yml</code> (sacar <code>push</code>, agregar <code>workflow_call</code>), crear <code>deploy.yml</code> y cambiar <code>railway.json</code> a <code>DOCKERFILE</code>. Usar los archivos comentados de la diapositiva 22.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>9.</b> PR: ¿qué workflow corre? ¿Corre el deploy? ¿Por qué? Revisión y merge.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>10.</b> Mirar <b>Deploy pulso</b> en Actions: el gráfico ci → deploy → smoke. Abrir la URL del environment.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>11.</b> Desde el celular: <code>https://…/info</code>. ¿Qué <code>host</code> y qué <code>usuario</code> aparecen? Compararlos con la VM y con Docker.</span></label>
-    </div>
-    <div>
-      <label class="check"><input type="checkbox" class="l8"><span><b>12.</b> 💥 Cambiar el saludo <b>sin</b> tocar el test y desactivar por un momento el check obligatorio para poder mergear. ¿Llega a producción? Volver a activar el check.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>13.</b> 💥 Poner mal <code>PULSO_URL</code> y relanzar con <b>Run workflow</b>. ¿Qué etapa falla? ¿El cliente se enteró?</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>14.</b> 🔒 Activar <b>Required reviewers</b> en <code>production</code>, mergear un cambio chico (por ejemplo, subir la versión en <code>package.json</code>) y aprobar el deploy desde Actions.</span></label>
-      <label class="check"><input type="checkbox" class="l8"><span><b>15.</b> ↩️ Rollback: <code>git revert</code> de ese cambio. ¿Qué versión muestra <code>/version</code> al final?</span></label>
-    </div>
-  </div>
-</section>
-
-<!-- 22 ARCHIVOS -->
-<section class="slide">
-  <div class="kicker">Material del práctico</div>
-  <h2>Los dos pipelines, <span class="hl">comentados</span></h2>
+  <div class="kicker">Material de referencia</div>
+  <h2>Los archivos <span class="hl">completos</span> y comentados</h2>
+  <p class="lead" style="margin-bottom:16px">Primero constrúyanlos siguiendo los pasos. Estos botones son para comparar al final, o para destrabarse si algo no anda.</p>
   <div class="grid g3">
-    <div class="card pri"><h3>🧪 ci.yml</h3><p>Pipeline de pruebas, ahora reutilizable.</p><p class="small"><code>.github/workflows/ci.yml</code></p><button class="btn-mini" onclick="copyFile('ci',this)">📋 Copiar ci.yml</button></div>
-    <div class="card acc"><h3>🚀 deploy.yml</h3><p>Pipeline de despliegue: llama a ci, despliega y verifica.</p><p class="small"><code>.github/workflows/deploy.yml</code></p><button class="btn-mini" onclick="copyFile('deploy',this)">📋 Copiar deploy.yml</button></div>
-    <div class="card"><h3>🚂 railway.json</h3><p>Railway construye con nuestro Dockerfile.</p><p class="small"><code>railway.json</code> (en la raíz)</p><button class="btn-mini" onclick="copyFile('railway',this)">📋 Copiar railway.json</button></div>
+    <div class="card pri"><h3>🧪 ci.yml</h3><p class="small"><code>.github/workflows/ci.yml</code></p><button class="btn-mini" onclick="copyFile('ci',this)">📋 Copiar</button></div>
+    <div class="card pri"><h3>🚀 deploy.yml</h3><p class="small"><code>.github/workflows/deploy.yml</code></p><button class="btn-mini" onclick="copyFile('deploy',this)">📋 Copiar</button></div>
+    <div class="card pri"><h3>🔐 .gitleaks.toml</h3><p class="small">en la raíz</p><button class="btn-mini" onclick="copyFile('gitleaks',this)">📋 Copiar</button></div>
+    <div class="card"><h3>🐳 Dockerfile</h3><p class="small"><code>api/Dockerfile</code></p><button class="btn-mini" onclick="copyFile('dockerfile',this)">📋 Copiar</button></div>
+    <div class="card"><h3>🙈 .dockerignore</h3><p class="small">en la raíz</p><button class="btn-mini" onclick="copyFile('dockerignore',this)">📋 Copiar</button></div>
+    <div class="card"><h3>🚂 railway.json</h3><p class="small">en la raíz</p><button class="btn-mini" onclick="copyFile('railway',this)">📋 Copiar</button></div>
   </div>
-  <div class="callout"><p>Los archivos copiados traen <b>comentarios línea por línea</b>, para que el repo del grupo quede documentado. Antes del push, pasen los YAML por el validador de la clase 6.</p></div>
 </section>
 
-<!-- 23 CIERRE -->
+<!-- 29 CIERRE -->
 <section class="slide cover">
   <div class="kicker">Cierre</div>
-  <h1>Desplegar ahora es<br><span class="hl">aburrido</span> 🎉</h1>
+  <h1>El pipeline ya protege<br><span class="hl">al proyecto real</span></h1>
   <div class="grid g2" style="margin-top:28px;max-width:1000px">
-    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean"><li>Un pipeline de pruebas reutilizable y otro de despliegue</li><li>La compuerta: <code>needs</code>, sin verde no hay deploy</li><li>Secretos en environments y aprobación manual</li><li>Smoke en producción y rollback con <code>git revert</code></li></ul></div>
-    <div class="card acc"><h3>➡️ Mañana · Viernes 11/12</h3><ul class="clean"><li><b>Práctico 2</b>: un cambio real de punta a punta</li><li>De la rama al cliente, sin tocar nada a mano</li><li>Defensa corta de cada grupo</li></ul></div>
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean"><li>Un pipeline con 4 compuertas: secretos, tests, compilación e imagen</li><li>Las herramientas también se prueban (la regla de Meta)</li><li>DevOps no esconde errores: los reporta con evidencia</li><li>Los secretos de la app en Railway, los del pipeline en GitHub</li></ul></div>
+    <div class="card acc"><h3>➡️ Mañana · Viernes 11/12</h3><ul class="clean"><li>Práctico 2: ¿qué decidieron sobre la base de producción?</li><li>Si desarrollo corrigió los issues: ¡el primer deploy real!</li><li>Defensa corta de cada grupo</li></ul></div>
   </div>
 </section>
 
 </div>
 
 <div class="footer">
-  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 8</div>
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 8 · Pan Comido</div>
   <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
 </div>
 
@@ -848,7 +1121,7 @@ document.querySelectorAll('.quiz').forEach(q=>{
 });
 
 /* votaciones de los debates */
-const VK='clase8-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+const VK='clase8pc-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
 function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
 document.querySelectorAll('.votes').forEach(g=>{
   const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
@@ -859,7 +1132,7 @@ document.querySelectorAll('.votes').forEach(g=>{
   g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
 });
 /* muro de aportes */
-const WK='clase8-muro';let WW={};try{WW=JSON.parse(localStorage.getItem(WK)||'{}')}catch(e){WW={}}
+const WK='clase8pc-muro';let WW={};try{WW=JSON.parse(localStorage.getItem(WK)||'{}')}catch(e){WW={}}
 function wSave(){try{localStorage.setItem(WK,JSON.stringify(WW))}catch(e){}}
 document.querySelectorAll('.wcol').forEach(c=>{
   const id=c.dataset.id,inp=c.querySelector('input'),box=c.querySelector('.notes');WW[id]=WW[id]||[];
@@ -869,43 +1142,50 @@ document.querySelectorAll('.wcol').forEach(c=>{
   draw();
 });
 
-/* copiar archivos comentados */
-const FILES={"ci": "# ============================================================================\n#  .github/workflows/ci.yml · Pipeline de PRUEBAS de pulso\n# ----------------------------------------------------------------------------\n#  Corre los tests en Node 22 y 24 y, si pasan, construye la imagen Docker y\n#  comprueba que el contenedor arranca.\n#\n#  Se ejecuta de dos formas:\n#    1. Solo, en cada Pull Request hacia main (para saber si se puede mergear).\n#    2. Llamado desde deploy.yml, como un paso previo al despliegue.\n# ============================================================================\n\nname: CI pulso\n\non:\n  # En cada PR hacia main: muestra ✅ o ❌ antes del merge.\n  pull_request:\n    branches: [main]\n\n  # 🔑 Esto lo convierte en un workflow REUTILIZABLE: otro workflow puede\n  # llamarlo con \"uses: ./.github/workflows/ci.yml\", como si fuera una función.\n  workflow_call:\n\n  # Botón \"Run workflow\" para lanzarlo a mano desde la pestaña Actions.\n  workflow_dispatch:\n\n  # ⚠️ Ya NO tiene \"push: main\". Ahora el push a main lo atiende deploy.yml,\n  # que llama a este archivo. Si lo dejáramos, los tests correrían dos veces.\n\njobs:\n  # --------------------------------------------------------------------------\n  #  Job 1 · tests en dos versiones de Node (matrix → 2 jobs en paralelo)\n  # --------------------------------------------------------------------------\n  test:\n    name: Tests (Node ${{ matrix.node }})\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        node: [\"22\", \"24\"]          # entre comillas: la trampa de YAML\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6    # la VM arranca vacía: hay que clonar\n      - name: Instalar Node ${{ matrix.node }}\n        uses: actions/setup-node@v6\n        with:\n          node-version: ${{ matrix.node }}\n      - name: Ejecutar tests\n        run: npm test                # exit code ≠ 0 → el job queda en ❌\n\n  # --------------------------------------------------------------------------\n  #  Job 2 · imagen Docker + smoke test del contenedor\n  # --------------------------------------------------------------------------\n  docker:\n    name: Imagen Docker\n    needs: test                      # solo si pasaron TODOS los tests\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n      - name: Construir imagen\n        run: docker build -t pulso:ci .\n      - name: Smoke test del contenedor\n        run: |\n          # Levanta el contenedor y espera hasta 10 s a que /health responda.\n          docker run -d --name pulso -p 3000:3000 pulso:ci\n          for i in $(seq 1 10); do\n            if curl -fs localhost:3000/health; then exit 0; fi\n            sleep 1\n          done\n          # Si nunca respondió, mostramos los logs antes de fallar.\n          docker logs pulso\n          exit 1\n", "deploy": "# ============================================================================\n#  .github/workflows/deploy.yml · Pipeline de DESPLIEGUE de pulso\n# ----------------------------------------------------------------------------\n#  En cada push a main (es decir, cada vez que se mergea un PR):\n#    1. LLAMA al pipeline de pruebas (ci.yml).\n#    2. Si las pruebas pasan, despliega en Railway.\n#    3. Comprueba que la versión desplegada responde en la URL pública.\n#  Si las pruebas fallan, los pasos 2 y 3 NO se ejecutan.\n# ============================================================================\n\nname: Deploy pulso\n\non:\n  push:\n    branches: [main]\n  # Para volver a desplegar a mano (por ejemplo, si Railway tuvo un problema).\n  workflow_dispatch:\n\n# Nunca dos despliegues al mismo tiempo: si se mergean dos PRs seguidos, el\n# segundo espera a que termine el primero (no lo cancela).\nconcurrency:\n  group: deploy-production\n  cancel-in-progress: false\n\njobs:\n  # --------------------------------------------------------------------------\n  #  Etapa 1 · PRUEBAS: llama a ci.yml (workflow reutilizable)\n  # --------------------------------------------------------------------------\n  ci:\n    # Un job que \"usa\" otro workflow no tiene runs-on ni steps: los define\n    # el archivo llamado. En GitHub se ve como \"ci / Tests (Node 22)\", etc.\n    uses: ./.github/workflows/ci.yml\n\n  # --------------------------------------------------------------------------\n  #  Etapa 2 · DESPLIEGUE en Railway\n  # --------------------------------------------------------------------------\n  deploy:\n    name: Deploy a Railway\n    # 🔒 La compuerta: si CUALQUIER job de ci.yml falla, este job se saltea.\n    needs: ci\n    runs-on: ubuntu-latest\n    # Imagen oficial con la CLI de Railway ya instalada.\n    container: ghcr.io/railwayapp/cli:latest\n    # Environment de GitHub: agrupa los secretos de producción y permite exigir\n    # una aprobación manual antes de desplegar (Settings → Environments).\n    environment:\n      name: production\n      url: ${{ vars.PULSO_URL }}\n    env:\n      # Project token de Railway: solo sirve para desplegar en ESE proyecto y\n      # entorno. Es un secreto del environment \"production\".\n      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n      - name: railway up\n        # --ci: muestra el log del build y termina cuando el build termina.\n        # Indicamos proyecto, entorno y servicio de forma explícita.\n        run: >\n          railway up --ci\n          --project \"${{ vars.RAILWAY_PROJECT_ID }}\"\n          --environment \"${{ vars.RAILWAY_ENVIRONMENT }}\"\n          --service \"${{ vars.RAILWAY_SERVICE }}\"\n\n  # --------------------------------------------------------------------------\n  #  Etapa 3 · SMOKE TEST en producción: \"desplegado ≠ funcionando\"\n  # --------------------------------------------------------------------------\n  smoke:\n    name: Smoke test en producción\n    needs: deploy\n    runs-on: ubuntu-latest\n    steps:\n      - name: Health check con reintentos\n        env:\n          URL: ${{ vars.PULSO_URL }}\n        run: |\n          # Hasta 12 intentos, uno cada 10 s (2 minutos): Railway tarda un poco\n          # en poner la versión nueva en línea, y si el servicio estaba dormido\n          # (plan gratuito), el primer request lo despierta.\n          for i in $(seq 1 12); do\n            echo \"Intento $i de 12 → $URL/health\"\n            if curl -fs --max-time 10 \"$URL/health\"; then\n              echo \"\"\n              echo \"Versión publicada:\"\n              curl -fs \"$URL/version\" || echo \"(esta versión no tiene /version)\"\n              exit 0\n            fi\n            sleep 10\n          done\n          echo \"::error::pulso no respondió en $URL/health después de 2 minutos\"\n          exit 1\n", "railway": "{\n  \"$schema\": \"https://railway.com/railway.schema.json\",\n  \"build\": {\n    \"builder\": \"DOCKERFILE\",\n    \"dockerfilePath\": \"Dockerfile\"\n  },\n  \"deploy\": {\n    \"healthcheckPath\": \"/health\",\n    \"healthcheckTimeout\": 60,\n    \"restartPolicyType\": \"ON_FAILURE\",\n    \"restartPolicyMaxRetries\": 3\n  }\n}\n"};
+/* copiar archivos completos */
+const FILES={"ci": "# ============================================================================\n#  .github/workflows/ci.yml · Pipeline de PRUEBAS de Pan Comido (API)\n# ----------------------------------------------------------------------------\n#  En cada PR hacia main (y cuando lo llame deploy.yml):\n#    1. secretos:   busca tokens y contraseñas en el código (gitleaks).\n#    2. api-tests:  levanta Postgres 18 con los scripts del repo y corre npm test.\n#    3. api-build:  compila el TypeScript igual que en producción.\n#    4. api-docker: si 1, 2 y 3 pasan, construye la imagen y prueba que arranca.\n#\n#  Si CUALQUIERA falla, deploy.yml no despliega (needs: ci).\n#\n#  No usa NINGUNA credencial real: ni de WhatsApp ni de producción.\n# ============================================================================\n\nname: CI pan-comido\n\non:\n  pull_request:\n    branches: [main]\n  workflow_call:          # para que deploy.yml lo pueda llamar\n  workflow_dispatch:      # botón \"Run workflow\"\n\njobs:\n  # --------------------------------------------------------------------------\n  #  1 · Secretos: ¿hay tokens o contraseñas reales escritos en el repo?\n  # --------------------------------------------------------------------------\n  secretos:\n    name: Seguridad · secretos en el código\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n\n      # Corremos gitleaks desde su imagen oficial de Docker (no hace falta\n      # instalar nada ni ninguna licencia). Revisa los archivos tal como están\n      # en este commit con las reglas oficiales + las de .gitleaks.toml.\n      #   --redact  → en el log se ve DÓNDE está el secreto, pero no su valor\n      #               (si no, el pipeline lo volvería a publicar en el log).\n      #   exit code → 1 si encuentra algo: el job falla y el deploy se bloquea.\n      # Sugerencia: fijar una versión concreta en lugar de \"latest\".\n      - name: Buscar secretos con gitleaks\n        run: |\n          docker run --rm -v \"$PWD:/repo\" ghcr.io/gitleaks/gitleaks:latest \\\n            dir /repo \\\n            --config /repo/.gitleaks.toml \\\n            --redact \\\n            --verbose \\\n            --no-banner\n\n  # --------------------------------------------------------------------------\n  #  2 · Tests de la API contra una base de datos real\n  # --------------------------------------------------------------------------\n  api-tests:\n    name: API · tests (Postgres 18)\n    runs-on: ubuntu-latest\n    # Variables de prueba, visibles a todos los pasos del job.\n    # Son de usar y tirar: la base nace y muere con la VM del runner.\n    env:\n      PGHOST: localhost\n      PGUSER: postgres\n      PGPASSWORD: postgres\n      PGDATABASE: pancomido\n      PGPORT: \"5432\"\n      FRONT_URL: http://localhost:4200\n      FASTIFY_SECRET: solo-para-ci    # valor de prueba: no es un secreto real\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n\n      # docker-compose.yaml y la API (src/app.ts) leen el .env de la raíz.\n      # Lo creamos con los valores de prueba de arriba. Sin WhatsApp: la API\n      # arranca igual y solo avisa por el log.\n      - name: Crear .env de CI\n        run: |\n          cat > .env <<EOF\n          PGHOST=$PGHOST\n          PGUSER=$PGUSER\n          PGPASSWORD=$PGPASSWORD\n          PGDATABASE=$PGDATABASE\n          PGPORT=$PGPORT\n          FRONT_URL=$FRONT_URL\n          FASTIFY_SECRET=$FASTIFY_SECRET\n          EOF\n\n      # El mismo docker-compose.yaml del equipo: Postgres 18 + los scripts de\n      # database/scripts. --wait espera a que el healthcheck dé \"healthy\".\n      - name: Levantar Postgres 18 con los scripts del repo\n        run: docker compose up -d --wait database\n\n      - name: Instalar Node 22\n        uses: actions/setup-node@v6\n        with:\n          node-version: \"22\"\n          cache: npm\n          cache-dependency-path: api/package-lock.json\n\n      - name: Instalar dependencias\n        working-directory: api\n        run: npm ci\n\n      - name: Ejecutar tests\n        working-directory: api\n        run: npm test\n\n      # Solo si algo falló: mostrar el log de Postgres (por ejemplo, un error\n      # en un script SQL) para no tener que adivinar.\n      - name: Logs de la base (si falló)\n        if: failure()\n        run: docker compose logs database\n\n  # --------------------------------------------------------------------------\n  #  3 · Compilación de TypeScript (lo mismo que hace npm start)\n  #  Hoy queda en ROJO por un import sin usar en usuarios-routes.ts: es un\n  #  error real del código, reportado a desarrollo (issue 3). No se esconde.\n  # --------------------------------------------------------------------------\n  api-build:\n    name: API · compilación TypeScript\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n      - name: Instalar Node 22\n        uses: actions/setup-node@v6\n        with:\n          node-version: \"22\"\n          cache: npm\n          cache-dependency-path: api/package-lock.json\n      - name: Instalar dependencias\n        working-directory: api\n        run: npm ci\n      - name: Compilar\n        working-directory: api\n        run: npm run build:ts\n\n  # --------------------------------------------------------------------------\n  #  4 · Imagen Docker + smoke test (¿arranca de verdad?)\n  # --------------------------------------------------------------------------\n  api-docker:\n    name: API · imagen Docker\n    needs: [secretos, api-tests, api-build]\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n\n      - name: Construir imagen\n        run: docker build -f api/Dockerfile -t pancomido-api:ci .\n\n      # Sin base de datos: la ruta / no la usa, así que alcanza para saber\n      # que la API arranca, lee su configuración y responde.\n      - name: Smoke test del contenedor\n        run: |\n          docker run -d --name api -p 3000:3000 \\\n            -e FRONT_URL=http://localhost:4200 \\\n            -e FASTIFY_SECRET=solo-para-ci \\\n            pancomido-api:ci\n          for i in $(seq 1 15); do\n            if curl -fs localhost:3000/; then exit 0; fi\n            sleep 1\n          done\n          docker logs api\n          exit 1\n", "deploy": "# ============================================================================\n#  .github/workflows/deploy.yml · Pipeline de DESPLIEGUE de Pan Comido (API)\n# ----------------------------------------------------------------------------\n#  En cada push a main (cada merge de un PR):\n#    1. LLAMA al pipeline de pruebas (ci.yml): secretos, tests, build, imagen.\n#    2. Si TODO pasa, despliega la API en Railway.\n#    3. Comprueba que la API publicada responde.\n#  Si algo de ci.yml falla (por ejemplo, un token en el código), no hay deploy.\n# ============================================================================\n\nname: Deploy pan-comido\n\non:\n  push:\n    branches: [main]\n  workflow_dispatch:\n\n# Nunca dos despliegues a la vez.\nconcurrency:\n  group: deploy-production\n  cancel-in-progress: false\n\njobs:\n  # 1 · PRUEBAS: el pipeline completo de ci.yml\n  ci:\n    uses: ./.github/workflows/ci.yml\n\n  # 2 · DESPLIEGUE: solo si ci pasó entero\n  deploy:\n    name: Deploy API a Railway\n    needs: ci                          # 🔒 la compuerta\n    runs-on: ubuntu-latest\n    container: ghcr.io/railwayapp/cli:latest\n    environment:\n      name: production\n      url: ${{ vars.PANCOMIDO_API_URL }}\n    env:\n      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}   # project token de Railway\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6\n      # Sube el repo; Railway construye con api/Dockerfile (ver railway.json).\n      - name: railway up\n        run: >\n          railway up --ci\n          --project \"${{ vars.RAILWAY_PROJECT_ID }}\"\n          --environment \"${{ vars.RAILWAY_ENVIRONMENT }}\"\n          --service \"${{ vars.RAILWAY_SERVICE }}\"\n\n  # 3 · SMOKE TEST en producción\n  smoke:\n    name: Smoke test en producción\n    needs: deploy\n    runs-on: ubuntu-latest\n    steps:\n      - name: ¿La API responde?\n        env:\n          URL: ${{ vars.PANCOMIDO_API_URL }}\n        run: |\n          # Hasta 12 intentos, uno cada 10 s: Railway tarda en publicar la\n          # versión nueva (y si el servicio dormía, el primer request lo despierta).\n          for i in $(seq 1 12); do\n            echo \"Intento $i de 12 → $URL/\"\n            if curl -fs --max-time 10 \"$URL/\"; then\n              echo \"\"\n              echo \"✅ La API responde\"\n              exit 0\n            fi\n            sleep 10\n          done\n          echo \"::error::La API no respondió en $URL después de 2 minutos\"\n          exit 1\n", "gitleaks": "# ============================================================================\n#  .gitleaks.toml · Reglas de detección de secretos de Pan Comido\n# ----------------------------------------------------------------------------\n#  Lo usa el job \"Seguridad · secretos en el código\" de ci.yml.\n#  Si encuentra un secreto, el job falla y el deploy queda BLOQUEADO.\n# ============================================================================\n\ntitle = \"Pan Comido · detección de secretos\"\n\n# Usar todas las reglas oficiales de gitleaks (AWS, GitHub, Stripe, claves\n# privadas, etc.) y sumarles las nuestras.\n[extend]\nuseDefault = true\n\n# ----------------------------------------------------------------------------\n#  Regla propia: tokens de acceso de Meta / WhatsApp Cloud API\n# ----------------------------------------------------------------------------\n#  ¿Por qué hace falta? La regla oficial \"facebook-page-access-token\" solo\n#  reconoce tokens que empiezan con EAAM o EAAC. Los tokens de WhatsApp Cloud\n#  API también pueden empezar con otras letras (por ejemplo, EAAQ), y esos\n#  pasarían sin ser detectados. Esta regla acepta cualquier \"EAA\" seguido de\n#  60 o más letras y números.\n[[rules]]\nid = \"meta-whatsapp-access-token\"\ndescription = \"Token de acceso de Meta / WhatsApp Cloud API (empieza con EAA)\"\nregex = '''\\b(EAA[a-zA-Z0-9]{60,})(?:[\\x60'\"\\s;]|\\\\[nr]|$)'''\nsecretGroup = 1\nkeywords = [\"eaa\"]\n", "dockerfile": "# ============================================================================\n#  api/Dockerfile · Imagen de la API de Pan Comido\n# ----------------------------------------------------------------------------\n#  Se construye desde la RAÍZ del repo:\n#    docker build -f api/Dockerfile -t pancomido-api .\n#\n#  Dos etapas:\n#    1. build: instala TODO (incluidas las devDependencies) y compila TS → dist/\n#    2. final: solo las dependencias de producción + dist/. Más chica y segura.\n# ============================================================================\n\n# ---------- Etapa 1: compilar ----------\nFROM node:22-alpine AS build\nWORKDIR /app\n# Primero solo los package*.json: si no cambian, Docker reutiliza la capa\n# de npm ci y el build es mucho más rápido.\nCOPY api/package.json api/package-lock.json ./\nRUN npm ci\nCOPY api/tsconfig.json ./\nCOPY api/src ./src\n# Si el código no compila (por ejemplo, un import sin usar), la imagen no se crea.\nRUN npm run build:ts\n\n# ---------- Etapa 2: imagen final ----------\nFROM node:22-alpine\nWORKDIR /app\nENV NODE_ENV=production \\\n    # fastify-cli lee estas variables: escuchar en todas las interfaces\n    # (no solo 127.0.0.1) y en el puerto que diga la plataforma.\n    FASTIFY_ADDRESS=0.0.0.0 \\\n    PORT=3000\nCOPY api/package.json api/package-lock.json ./\nRUN npm ci --omit=dev && npm cache clean --force\nCOPY --from=build /app/dist ./dist\n# ⚠️ Solución temporal (lado infraestructura): src/app.ts exige que exista un\n# .env en la raíz del proyecto, que desde dist/ queda en \"/.env\". Lo creamos\n# VACÍO: la configuración real llega por variables de entorno (Railway, CI),\n# y loadEnvFile no las pisa. Quitar cuando desarrollo haga el .env opcional\n# (ver ISSUES-PARA-DESARROLLO.md, issue 2).\nRUN touch /.env\n# Nunca como root (clase 3).\nUSER node\nEXPOSE 3000\n# fastify-cli maneja SIGTERM y cierra el servidor prolijamente (clase 2).\nCMD [\"node_modules/.bin/fastify\", \"start\", \"-l\", \"info\", \"dist/app.js\"]\n", "dockerignore": "# Lo que NO entra al contexto de build de Docker\n**/node_modules\n**/dist\n.git\n.github\n.env\nfrontend\ndatabase\ndocumentacion\n", "railway": "{\n  \"$schema\": \"https://railway.com/railway.schema.json\",\n  \"build\": {\n    \"builder\": \"DOCKERFILE\",\n    \"dockerfilePath\": \"api/Dockerfile\"\n  },\n  \"deploy\": {\n    \"healthcheckPath\": \"/\",\n    \"healthcheckTimeout\": 60,\n    \"restartPolicyType\": \"ON_FAILURE\",\n    \"restartPolicyMaxRetries\": 3\n  }\n}\n"};
 function copyFile(k,b){const t=b.textContent;navigator.clipboard.writeText(FILES[k]).then(()=>{b.textContent='✅ ¡Copiado!';setTimeout(()=>b.textContent=t,1500)}).catch(()=>{b.textContent='No se pudo copiar'})}
 
-/* delivery vs deployment */
-function tUpd(){
-  const on=document.getElementById('treview').checked;
-  document.getElementById('tflow').innerHTML='<div>✅ ci</div><i>→</i>'+(on?'<div class="wait">⏸️ Esperando aprobación<br><small>Review deployments → Approve</small></div><i>→</i>':'')+'<div>🚀 deploy</div><i>→</i><div>🔍 smoke</div>';
-  const l=document.getElementById('tlabel');
-  l.innerHTML=on?'= <span style="color:#0f6b78">Continuous Delivery</span>: una persona decide cuándo':'= <span style="color:#e8742c">Continuous Deployment</span>: cada merge llega solo';
-}
-document.getElementById('treview').addEventListener('change',tUpd);tUpd();
+/* probador de reglas: oficial (EAAM/EAAC) frente a la nuestra (EAA…) */
+const RX_OFICIAL=/\b(EAA[MC][a-zA-Z0-9]{100,})(?=[`'"\s;]|\\[nr]|$)/m;
+const RX_PROPIA=/\b(EAA[a-zA-Z0-9]{60,})(?=[`'"\s;]|\\[nr]|$)/m;
+function rxFake(pre,n){const c='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';let s='';for(let i=0;i<n;i++)s+=c[(i*37+11)%c.length];return 'EA'+'A'+pre+s}
+const RX_EJ=[()=>'WHATSAPP_ACCESS_TOKEN='+rxFake('Q',150)+' #token permanente',()=>'WHATSAPP_ACCESS_TOKEN='+rxFake('M',130),()=>'WHATSAPP_ACCESS_TOKEN=pegar-aca-el-token'];
+const rxin=document.getElementById('rxin');
+function rxRun(){const t=rxin.value;
+  const o=RX_OFICIAL.test(t),c=RX_PROPIA.test(t);
+  const so=document.getElementById('rxo'),sc=document.getElementById('rxc');
+  so.textContent=o?'🚨 lo detecta':'no lo detecta';so.className=o?'hit':'miss';
+  sc.textContent=c?'🚨 lo detecta':'no lo detecta';sc.className=c?'hit':'miss';}
+function rxLoad(i){rxin.value=RX_EJ[i]();rxRun()}
+rxin.addEventListener('input',rxRun);rxin.addEventListener('keydown',e=>e.stopPropagation());rxLoad(0);
 
-/* recorrido de un cambio */
-const tripT=[
- 'Creás una rama, por ejemplo <code>feat/menu-del-dia</code>, y escribís el test y el código. Corrés <code>npm test</code> en tu máquina.',
- 'Abrís el PR: <code>ci.yml</code> corre por el evento <code>pull_request</code>. Tests en Node 22 y 24, imagen Docker y smoke del contenedor. <b>Todavía nada toca producción.</b>',
- 'Otra persona del grupo revisa: ¿tiene sentido? ¿Se entiende? Lo mecánico ya lo verificó la máquina.',
- 'Merge a main. Eso es un <b>push a main</b>, y dispara <code>deploy.yml</code>.',
- '<code>deploy.yml</code> llama a <code>ci.yml</code> con <code>uses:</code>. Se vuelve a probar, ahora sobre el código <b>ya integrado</b> en main.',
- '🔒 <code>needs: ci</code>: si algo falló, el recorrido termina acá. Producción sigue con la versión anterior.',
- 'Entra al environment <code>production</code> (y, si está activado, espera la aprobación). <code>railway up</code> construye con nuestro Dockerfile y publica.',
- 'El smoke test le pega a la URL pública hasta que <code>/health</code> responde, y registra qué versión quedó publicada.',
- '🍕 El cliente pide su pizza con la versión nueva. <b>Nadie tocó un servidor a mano.</b>'
-];
-let tk=0;
-function trip(d){tk=Math.max(0,Math.min(tripT.length-1,tk+d));
-  document.querySelectorAll('#trip div').forEach(n=>{const k=+n.dataset.k;n.classList.toggle('hot',k===tk);n.classList.toggle('past',k<tk)});
-  document.getElementById('triptext').innerHTML=tripT[tk];document.getElementById('tripstep').textContent=`Paso ${tk+1} de ${tripT.length}`;}
-trip(0);
+/* simulador: ¿se despliega? */
+function simRun(){
+  const f={};document.querySelectorAll('#simctrl input').forEach(i=>f[i.dataset.f]=i.checked);
+  const box=(cls,t,s)=>`<div class="sj ${cls}">${t}<small>${s}</small></div>`;
+  const sec=!f.token,tst=!f.tests,bld=!f.build,pre=sec&&tst&&bld;
+  const dk=pre?!f.docker:null,ci=pre&&dk;
+  const col=`<div class="sj col">${box(sec?'ok':'bad','🔐 Secretos',sec?'limpio':'token detectado')}${box(tst?'ok':'bad','🧪 Tests',tst?'pasan':'falla un test')}${box(bld?'ok':'bad','🔨 Compilación',bld?'compila':'TS6133')}</div>`;
+  const dock=dk===null?box('skip','🐳 Imagen','skipped'):box(dk?'ok':'bad','🐳 Imagen',dk?'build + smoke OK':'no construye');
+  const dep=ci?box(f.prod?'bad':'ok','🚀 Deploy',f.prod?'la app no arranca en Railway':'publicado'):box('skip','🚀 Deploy','skipped (needs: ci)');
+  const smk=ci?box(f.prod?'bad':'ok','🔍 Smoke',f.prod?'no responde':'responde'):box('skip','🔍 Smoke','skipped');
+  document.getElementById('simpipe').innerHTML=col+dock+dep+smk;
+  const R=document.getElementById('simres');
+  if(ci&&!f.prod){R.className='sim-res ok';R.innerHTML='✅ <b>Se despliega.</b> Todas las compuertas en verde: la API nueva queda publicada y el smoke lo confirma.';return}
+  R.className='sim-res bad';
+  if(!ci){const m=[];if(!sec)m.push('hay un <b>secreto</b> en el código');if(!tst)m.push('falla un <b>test</b>');if(!bld)m.push('el código <b>no compila</b>');if(pre&&!dk)m.push('la <b>imagen</b> no se construye');
+    R.innerHTML='🛑 <b>No se despliega:</b> '+m.join(', ')+'. Producción sigue como estaba. Cada problema tiene su issue.';}
+  else R.innerHTML='⚠️ <b>El CI pasó, pero la app no arranca en Railway</b>: falta una variable que solo existe en producción. El healthcheck de Railway no da paso a la versión nueva, y el smoke falla. Ojo: si hubiera una versión anterior en línea, el smoke podría responder contra <b>esa</b>. Por eso conviene que <code>/health</code> informe la versión (issue 4).';
+}
+document.querySelectorAll('#simctrl input').forEach(i=>i.addEventListener('change',simRun));simRun();
 
 /* checklist del práctico */
 (function(){
-  const cs=[...document.querySelectorAll('input.l8')];
+  const cs=[...document.querySelectorAll('#lab9 input')];
   const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
-    document.getElementById('labbar8').style.width=(n/cs.length*100)+'%';
-    document.getElementById('labtxt8').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🚀 ¡De la rama al cliente!':'');};
+    document.getElementById('labbar9').style.width=(n/cs.length*100)+'%';
+    document.getElementById('labtxt9').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🥖 ¡Pan Comido protegido!':'');};
   cs.forEach(c=>c.addEventListener('change',u));u();
 })();
 </script>
