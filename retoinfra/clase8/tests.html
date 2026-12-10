@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Material complementario · ¿Qué se verifica en un pipeline?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+.cost{display:flex;flex-direction:column;gap:10px;max-width:1000px}
+.cost .cr{display:grid;grid-template-columns:260px 1fr 280px;gap:14px;align-items:center;font-size:17px}
+.cost .cr div{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.cost .cr i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.cost .cr b{font-size:15px;color:var(--pri)}
+.cost .cr.bad b{color:#d64545}.cost .cr.bad i{background:linear-gradient(90deg,var(--acc),#d64545)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.tdd{display:flex;flex-direction:column;gap:10px}
+.tdd div{border-radius:12px;padding:16px 20px;font-size:19px;border:2px solid}
+.tdd small{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+.tdd .r{border-color:#d64545;background:#fdecec}.tdd .g{border-color:#1f9d55;background:#e9f7ef}.tdd .b{border-color:#2851a3;background:#eef3fd}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:24px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 24px;font:800 18px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lbl2{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 10px;border-radius:7px 7px 0 0;background:#e3e7ee;color:#33415c}
+.lbl2.y{background:var(--pri);color:#fff}
+.lbl2+pre.term{border-top-left-radius:0}
+.rule{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.rule>b{flex:none;width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:16px}
+.rule h3{font-size:17px;margin:0}.rule p{font-size:15px;margin:2px 0 0;color:var(--muted)}
+.yv{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yvbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px;min-height:34px}
+.yvbar select{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+#yin{width:100%;height:52vh;font:14px/1.6 'JetBrains Mono',monospace;background:var(--term);color:var(--term-ink);border:0;border-radius:12px;padding:16px;resize:none;tab-size:4;outline:none}
+#yin:focus{box-shadow:0 0 0 3px var(--pri-2)}
+.yout{height:52vh;overflow:auto;margin:0;font:14px/1.6 'JetBrains Mono',monospace;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap}
+.yout.ok{border-color:var(--ok)}.yout.err{border-color:#d64545;background:#fdecec;color:#8a1f1f}
+#ystat.ok{color:var(--ok)}#ystat.err{color:#d64545}
+.yout .s{color:#0f6b78}.yout .n{color:#e8742c;font-weight:700}.yout .b{color:#6b4fb3;font-weight:700}.yout .z{color:#5b6578;font-style:italic}
+table.trap td:first-child{font-family:'JetBrains Mono',monospace;white-space:pre}
+table.trap td:nth-child(2){color:#d64545}
+.net{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbox{border:2px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;font-weight:800;background:var(--card);min-width:150px}
+.nbox small{display:block;font-weight:500;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.nbox.out{border-color:#9db6ec;background:#f3f7ff}
+.nbox.s{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.nbox.db{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+.narrow{font-size:13px;color:var(--muted);font-weight:700}
+.ncont{border:2px dashed var(--pri);border-radius:16px;padding:22px 18px 16px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.nlbl{position:absolute;top:-11px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;font-weight:800;color:var(--pri)}
+.nrow{display:flex;gap:14px}
+.ci-flow{display:flex;align-items:center;gap:8px;margin:22px 0 4px;flex-wrap:wrap}
+.ci-flow div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}
+.ci-flow div.ok{border-color:var(--ok)}.ci-flow div.next{border-style:dashed;color:var(--muted)}
+.ci-flow div small{display:block;font-size:11px;font-weight:600}
+.ci-flow span{color:var(--pri);font-weight:800;font-size:20px}
+.vocab .v-wf{border:2px solid var(--pri);border-radius:14px;padding:14px;background:var(--pri-soft)}
+.vocab small{color:var(--muted);font-size:12px}
+.v-ev{margin:8px 0;background:var(--acc-soft);border-radius:8px;padding:6px 10px;font-size:14px}
+.v-jobs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v-job{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px}
+.v-job b{display:block}.v-job small{display:block;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.v-step{font-size:13px;background:#eef0f4;border-radius:6px;padding:5px 8px;margin-top:5px}
+.v-step i{color:var(--muted);font-size:11px}
+.runner{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap}
+.runner div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;font-size:28px;position:relative}
+.runner div b{position:absolute;top:6px;left:8px;font-size:12px;color:var(--pri)}
+.runner div span{display:block;font-size:13px;font-weight:600;margin-top:6px}
+.runner div.dead{border-color:#d64545;background:#fdecec}
+.runner i{align-self:center;color:var(--pri);font-style:normal;font-weight:800}
+ol.steps2{padding-left:22px}ol.steps2 li{font-size:16px;margin:6px 0}
+.pr-mock{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.pr-h{padding:14px 18px;font-weight:800;border-bottom:1px solid var(--line)}.pr-h span{color:var(--muted);font-weight:500}
+.pr-c{padding:11px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.pr-c small{color:var(--muted);font-weight:500;margin-left:8px}
+.pr-c.bad{color:#d64545}.pr-c.ok{color:var(--ok)}.pr-c.skip{color:var(--muted)}
+.pr-btn{margin:14px 18px 18px;border-radius:10px;padding:12px;background:#fdecec;color:#8a1f1f;font-weight:800;border:1px solid #f3b9b9}
+.pr-btn small{display:block;font-weight:500;font-size:13px}
+.sim-ctrl label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:15px;background:var(--card)}
+.sim-ctrl label:hover{border-color:var(--pri)}
+.sim-ctrl input{margin-top:3px;width:17px;height:17px;accent-color:var(--acc)}
+.sim-pipe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
+.sj{border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;background:#fff;transition:.25s}
+.sj small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.sj.ok{border-color:var(--ok);background:#e9f7ef;color:#146c3b}.sj.bad{border-color:#d64545;background:#fdecec;color:#8a1f1f}.sj.skip{color:var(--muted);background:#f1f3f6;border-style:dashed}
+.sj.col{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0}
+.sim-res{margin-top:16px;border-radius:12px;padding:14px 18px;font-size:16px}
+.sim-res.ok{background:#e9f7ef;border:2px solid var(--ok)}.sim-res.bad{background:#fdecec;border:2px solid #d64545}
+.ci-flow div.done{border-color:var(--ok);color:#146c3b;background:#e9f7ef}
+.ci-flow div.now{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+pre.term .del{color:#ff8a8a;text-decoration:line-through}pre.term .add{color:#7ee0a1;font-weight:700}
+.design2{display:flex;flex-direction:column;gap:8px}
+.wfbox{border:2px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff}
+.wfbox.ci{border-color:var(--pri)}.wfbox.dp{border-color:var(--acc)}
+.wft{font-weight:800;font-size:16px}.wfon{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.wfjobs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wfjobs div{background:#eef0f4;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+.wfjobs div.cijob{background:var(--pri-soft);color:var(--pri)}.wfjobs div.gate{background:#fff3c4;color:#7a5b00}
+.wfjobs div small{font-weight:500;color:var(--muted)}
+.wfjobs i{font-style:normal;color:var(--pri);font-weight:800}
+.calls{align-self:flex-start;margin-left:40px;font-size:14px;color:var(--pri);line-height:1.3}
+.calls small{color:var(--muted)}
+.gh-graph{display:flex;align-items:center;gap:10px}
+.gh-graph i{font-style:normal;color:var(--muted);font-weight:800}
+.ghcol{display:flex;flex-direction:column;gap:8px;flex:1}
+.ghj{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;background:#fff}
+.ghj small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.ghj.ok{border-color:var(--ok)}.ghj.bad{border-color:#d64545;color:#8a1f1f;background:#fdecec}.ghj.skip{border-style:dashed;color:var(--muted);background:#f1f3f6}
+.toggle-demo{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.toggle-demo label{display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}
+.toggle-demo input{width:20px;height:20px;accent-color:var(--acc)}
+.tflow{display:flex;align-items:center;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
+.tflow div{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+.tflow div.wait{border-color:#e0a800;background:#fff3c4;color:#7a5b00}
+.tflow i{font-style:normal;color:var(--pri);font-weight:800}
+.tlabel{font-size:18px;font-weight:800}
+.trip{display:flex;gap:6px}
+.trip div{flex:1;border:2px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;font-size:26px;background:#fff;transition:.25s}
+.trip div b{display:block;font-size:12px;margin-top:4px}
+.trip div.past{border-color:var(--ok);background:#e9f7ef}
+.trip div.hot{border-color:var(--acc);background:var(--acc-soft);transform:translateY(-6px);box-shadow:0 10px 22px rgba(232,116,44,.25)}
+table.tight th,table.tight td{padding:7px 10px}
+.wfjobs .col4{display:flex;flex-direction:column;gap:4px;background:none!important;padding:0!important}
+.wfjobs .col4 div{background:#eef0f4;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+#rxin{width:100%;height:96px;font:13px/1.5 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:10px;padding:10px;resize:none;margin:6px 0 10px;word-break:break-all}
+#rxin:focus{outline:none;border-color:var(--pri)}
+.rxrow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg);margin-top:6px;font-size:15px}
+.rxrow b.hit{color:#d64545}.rxrow b.miss{color:var(--muted)}
+.issue{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff}
+.issue .ih{font-weight:800;font-size:16px;margin-bottom:8px}
+.issue .lbls i{font-style:normal;font-size:11px;font-weight:700;background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:2px 8px;margin-left:6px}
+.issue p{font-size:15px;margin:6px 0}
+.sim-pipe5{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:10px;align-items:center}
+.fam{border-top:5px solid}.fam .fi{font-size:34px}.fam p{font-size:15px}
+.f1{--fc:#0f6b78}.f2{--fc:#2851a3}.f3{--fc:#d64545}.f4{--fc:#e8742c}
+.fam.f1{border-top-color:#0f6b78}.fam.f2{border-top-color:#2851a3}.fam.f3{border-top-color:#d64545}.fam.f4{border-top-color:#e8742c}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.lane{display:flex;flex-direction:column;gap:8px}
+.lr{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center}
+.ln{font-weight:800;color:var(--muted);font-size:14px;text-align:right}
+.lc{display:flex;gap:8px;flex-wrap:wrap;padding:8px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.ch{border-radius:9px;padding:8px 12px;font-weight:700;font-size:14px;border:2px solid var(--fc);color:var(--fc);background:#fff}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:23px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 22px;font:800 17px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.designer{display:flex;flex-direction:column;gap:6px}
+.drow{display:grid;grid-template-columns:28px 1fr 92px 120px;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-left:5px solid var(--fc);border-radius:10px;padding:7px 10px;font-size:14px}
+.drow.off{opacity:.45}
+.drow input{width:18px;height:18px;accent-color:var(--pri)}
+.drow small{color:var(--muted);font-size:12px;display:block}
+.drow .tm{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);text-align:right}
+.drow button{font:700 12px Inter;border-radius:8px;padding:5px 8px;cursor:pointer;border:2px solid var(--line);background:#fff}
+.drow button.blk{border-color:#d64545;color:#d64545;background:#fdecec}.drow button.inf{border-color:#e0a800;color:#7a5b00;background:#fff3c4}
+.dsum{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.dsum .big{font:800 34px 'JetBrains Mono',monospace;color:var(--pri)}
+.dsum .row2{display:flex;justify-content:space-between;font-size:15px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.dfb{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.dfb div{border-radius:10px;padding:9px 12px;font-size:14px;border-left:4px solid}
+.dfb .w{background:#fff3c4;border-color:#e0a800}.dfb .d{background:#fdecec;border-color:#d64545}.dfb .o{background:#e9f7ef;border-color:#1f9d55}
+.gl>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.gl b{color:var(--pri)}.gl p{font-size:14px;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Material complementario</div>
+  <h1>¿Qué se <span class="hl">verifica</span><br>en un pipeline?</h1>
+  <p class="lead" style="margin-top:18px">Un mapa de los tipos de tests y chequeos que puede correr un pipeline de CI: para qué sirve cada uno, cuánto cuesta y cuándo conviene que bloquee. Al final, armás tu propuesta para Pan Comido.</p>
+  <div class="meta">
+    <div class="pill">📖 <b>Para leer a tu ritmo</b></div>
+    <div class="pill">⌨️ Navegá con <b>← →</b></div>
+    <div class="pill">🧩 <b>Actividad</b> al final</div>
+  </div>
+</section>
+
+<!-- 2 LA PREGUNTA -->
+<section class="slide">
+  <div class="kicker">La pregunta de fondo</div>
+  <h2>El equipo de DevOps <span class="hl">no escribe</span> los tests de la app…</h2>
+  <p class="lead" style="margin-bottom:22px">…pero decide <b>qué se verifica</b>, <b>en qué orden</b> y <b>qué bloquea un deploy</b>. Es una responsabilidad grande: un pipeline que verifica poco deja pasar errores, y uno que verifica todo, lento y ruidoso, termina siendo ignorado.</p>
+  <div class="grid g3">
+    <div class="card pri"><h3>🎯 ¿Qué verificamos?</h3><p>No todo vale lo mismo. Cada chequeo cuesta tiempo y atención.</p></div>
+    <div class="card pri"><h3>⏱️ ¿En qué orden?</h3><p>Lo barato y rápido primero: si algo falla, mejor enterarse en segundos.</p></div>
+    <div class="card acc"><h3>🔒 ¿Qué bloquea?</h3><p>Bloquear es una decisión fuerte. Algunos chequeos conviene que empiecen solo avisando.</p></div>
+  </div>
+</section>
+
+<!-- 3 MAPA -->
+<section class="slide">
+  <div class="kicker">El mapa</div>
+  <h2>Cuatro <span class="hl">familias</span> de verificaciones</h2>
+  <div class="grid g4">
+    <div class="card fam f1"><div class="fi">🧪</div><h3>Tests de la aplicación</h3><p>Los escribe desarrollo, los <b>ejecuta</b> el pipeline. Prueban que la app hace lo que tiene que hacer.</p><p class="small">unitarios · integración · end-to-end</p></div>
+    <div class="card fam f2"><div class="fi">🔎</div><h3>Chequeos estáticos</h3><p>Revisan el código <b>sin ejecutarlo</b>: tipos, estilo, errores comunes.</p><p class="small">compilación · lint · formato</p></div>
+    <div class="card fam f3"><div class="fi">🔐</div><h3>Seguridad</h3><p>Buscan secretos expuestos, dependencias con vulnerabilidades conocidas y patrones peligrosos.</p><p class="small">secretos · dependencias · imagen · SAST</p></div>
+    <div class="card fam f4"><div class="fi">🏗️</div><h3>Infraestructura</h3><p>Verifican <b>lo que hace DevOps</b>: que la imagen arranque, que la base se cree, que los archivos de configuración sean válidos.</p><p class="small">smoke · esquema · linters de infra</p></div>
+  </div>
+</section>
+
+<!-- 4 TESTS APP -->
+<section class="slide">
+  <div class="kicker">Familia 1 · 🧪 tests de la aplicación</div>
+  <h2>La pirámide, otra vez</h2>
+  <div class="grid" style="grid-template-columns:1fr 1.25fr;align-items:center">
+    <div class="pyr">
+      <div class="p3">E2E<small>minutos · pocos</small></div>
+      <div class="p2">Integración<small>segundos · algunos</small></div>
+      <div class="p1">Unitarios<small>milisegundos · muchos</small></div>
+    </div>
+    <table class="t">
+      <tr><th>Tipo</th><th>Qué necesita para correr</th><th>En Pan Comido</th></tr>
+      <tr><td>Unitario</td><td>Nada: solo el código</td><td>Los <code>*.spec.ts</code> del frontend (componentes de Angular)</td></tr>
+      <tr><td>Integración</td><td>Servicios reales: base, HTTP</td><td>Los tests de rutas de la API contra Postgres 18</td></tr>
+      <tr><td>End-to-end</td><td>Todo el sistema levantado y un navegador</td><td>Playwright (<code>e2e/</code>) en el frontend</td></tr>
+    </table>
+  </div>
+  <div class="callout"><p>Para DevOps, la pregunta clave de cada tipo es <b>qué infraestructura necesita</b>. Los unitarios corren en cualquier lado. Los de integración necesitan una base. Los E2E necesitan todo, y por eso son los más caros de mantener en un pipeline.</p></div>
+</section>
+
+<!-- 5 E2E -->
+<section class="slide">
+  <div class="kicker">Familia 1 · el caso especial</div>
+  <h2>End-to-end: <span class="hl">valiosos y caros</span></h2>
+  <div class="grid g2">
+    <div class="card pri"><h3>👍 Lo bueno</h3><ul class="clean">
+      <li>Prueban el sistema <b>como lo usa una persona</b>: abren el navegador, hacen clic, completan formularios.</li>
+      <li>Atrapan errores que ningún otro test ve: el frontend y la API no se entienden, una ruta cambió de nombre…</li></ul></div>
+    <div class="card acc"><h3>👎 Lo difícil</h3><ul class="clean">
+      <li><b>Lentos:</b> hay que levantar base, API y frontend, y abrir un navegador.</li>
+      <li><b>Frágiles:</b> un cambio de diseño o una animación lenta los rompe. Son la fuente clásica de tests <b>flaky</b>.</li>
+      <li>Cuando fallan, cuesta saber <b>dónde</b> está el problema.</li></ul></div>
+  </div>
+  <div class="callout"><p>Estrategias habituales: correr <b>pocos</b> E2E y solo de los flujos críticos (por ejemplo, "hacer un pedido"); correrlos <b>después</b> de los rápidos; o solo antes de un release o de noche (evento <code>schedule</code>).</p></div>
+</section>
+
+<!-- 6 ESTATICOS -->
+<section class="slide">
+  <div class="kicker">Familia 2 · 🔎 chequeos estáticos</div>
+  <h2>Revisar el código <span class="hl">sin ejecutarlo</span></h2>
+  <div class="grid g3">
+    <div class="card pri"><h3>🔨 Compilación / tipos</h3><p><code>tsc</code> verifica que los tipos cierren y aplica reglas estrictas (como "import sin usar").</p><p class="small">Ya lo vieron: los tests en verde no garantizan que compile.</p></div>
+    <div class="card pri"><h3>🧹 Lint</h3><p>ESLint busca errores comunes y malas prácticas: variables sin usar, comparaciones peligrosas, código inalcanzable.</p><p class="small">El frontend de Pan Comido ya trae <code>npm run lint</code>.</p></div>
+    <div class="card pri"><h3>📐 Formato</h3><p>Prettier verifica que el código tenga el formato acordado. Evita PRs llenos de cambios de espacios.</p><p class="small"><code>prettier --check</code> no cambia nada: solo avisa.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="callout" style="margin-top:0"><p>⚡ <b>Son los más baratos</b>: segundos, sin base ni servicios. Ideales para ir <b>primero</b>.</p></div>
+    <div class="callout" style="margin-top:0"><p>🤝 Son <b>acuerdos del equipo</b>: las reglas las define desarrollo. El pipeline solo verifica que se cumplan.</p></div>
+  </div>
+</section>
+
+<!-- 7 SEGURIDAD -->
+<section class="slide">
+  <div class="kicker">Familia 3 · 🔐 seguridad (DevSecOps)</div>
+  <h2>Cuatro preguntas de <span class="hl">seguridad</span></h2>
+  <table class="t">
+    <tr><th>Pregunta</th><th>Herramienta de ejemplo</th><th>Qué hace</th><th>Ruido</th></tr>
+    <tr><td>¿Hay secretos en el código?</td><td>gitleaks</td><td>Busca tokens, contraseñas y claves con reglas conocidas (y las que agregues vos).</td><td>Bajo</td></tr>
+    <tr><td>¿Usamos librerías con vulnerabilidades conocidas?</td><td>npm audit · Dependabot</td><td>Compara las versiones del <code>package-lock.json</code> con bases de datos de vulnerabilidades.</td><td>Alto</td></tr>
+    <tr><td>¿La imagen Docker trae paquetes vulnerables?</td><td>Trivy</td><td>Revisa el sistema base de la imagen (Alpine, Debian…) y las dependencias que contiene.</td><td>Medio</td></tr>
+    <tr><td>¿El código tiene patrones peligrosos?</td><td>CodeQL (SAST)</td><td>Analiza el código buscando inyecciones SQL, XSS y similares.</td><td>Medio</td></tr>
+  </table>
+  <div class="callout"><p>🔊 <b>"Ruido"</b> = cuántas alertas que no requieren acción genera. Un chequeo muy ruidoso que bloquea todo lleva al equipo a desactivarlo o a ignorar el rojo, igual que un test flaky.</p></div>
+</section>
+
+<!-- 8 NPM AUDIT -->
+<section class="slide">
+  <div class="kicker">Familia 3 · un ejemplo concreto</div>
+  <h2><code>npm audit</code>: por qué <span class="hl">no siempre</span> bloquear</h2>
+  <div class="grid g2">
+<pre class="term" style="font-size:13px"><span class="p">$</span> npm audit --omit=dev --audit-level=high
+<span class="o"># --omit=dev       → solo lo que llega a producción</span>
+<span class="o"># --audit-level=…  → falla solo desde ese nivel</span>
+
+<span class="o">found 0 vulnerabilities</span>        <span class="c">← ✅ exit 0</span>
+
+<span class="c"># o bien…</span>
+<span class="o">3 high severity vulnerabilities</span> <span class="c">← ❌ exit 1</span>
+<span class="o">To address all issues, run:</span>
+<span class="o">  npm audit fix</span></pre>
+    <div>
+      <ul class="clean">
+        <li>Muchas alertas vienen de <b>dependencias de desarrollo</b> (herramientas de build o de test) que nunca llegan a producción.</li>
+        <li>A veces la vulnerabilidad existe, pero <b>no hay versión corregida</b>: si bloquea, nadie puede mergear nada.</li>
+        <li>Una estrategia común: empezar en modo <b>informativo</b> (<code>continue-on-error: true</code>) y pasarlo a bloqueante para nivel <i>high</i> o <i>critical</i> cuando el equipo lo tenga controlado.</li>
+      </ul>
+      <div class="callout"><p>No hay una respuesta única: depende del proyecto, del riesgo y de quién va a atender las alertas.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 INFRA -->
+<section class="slide">
+  <div class="kicker">Familia 4 · 🏗️ infraestructura: lo nuestro</div>
+  <h2>Si exigimos calidad, <span class="hl">empezamos por casa</span></h2>
+  <div class="grid g2">
+    <table class="t">
+      <tr><th>Chequeo</th><th>Qué verifica</th></tr>
+      <tr><td>Smoke del contenedor</td><td>Que la imagen arranca y responde</td></tr>
+      <tr><td>Esquema de la base</td><td>Que los scripts SQL cargan en una base nueva</td></tr>
+      <tr><td>actionlint</td><td>Errores en los workflows de Actions (claves mal escritas, expresiones inválidas)</td></tr>
+      <tr><td>hadolint</td><td>Malas prácticas en el Dockerfile</td></tr>
+      <tr><td>docker compose config</td><td>Que el compose es YAML válido y tiene sus variables</td></tr>
+      <tr><td>Smoke en producción</td><td>Que lo desplegado responde de verdad</td></tr>
+    </table>
+    <div>
+      <ul class="clean">
+        <li>Algunos ya los tienen <b>sin darse cuenta</b>: si un script SQL falla, <code>docker compose up --wait</code> falla. Eso ya es un test del esquema.</li>
+        <li>Un error en un workflow se descubre recién cuando corre. Un linter lo encuentra antes.</li>
+        <li>Un Dockerfile puede funcionar y aun así ser inseguro (por ejemplo, correr como root).</li>
+      </ul>
+      <div class="callout"><p>Credibilidad: si DevOps bloquea el PR de desarrollo por un import sin usar, sus propios YAML no pueden tener errores.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 QUIZ 1 -->
+<section class="slide"><div class="kicker">Autoevaluación · 1</div>
+  <div class="quiz" data-answer="1" data-exp="El lint revisa el código sin ejecutarlo: no necesita base de datos, red ni servidores. Por eso es de los chequeos más rápidos y baratos, y conviene que vaya primero.">
+    <div class="q">¿Cuál de estos chequeos <b>no necesita</b> ninguna infraestructura para correr?</div>
+    <div class="opts">
+      <button class="opt">Los tests de integración de la API, porque usan <code>app.inject</code> y no abren ningún puerto real</button>
+      <button class="opt">El lint del frontend</button>
+      <button class="opt">Los tests end-to-end con Playwright</button>
+      <button class="opt">El smoke test en producción</button>
+    </div></div></section>
+
+<!-- 11 BLOQUEANTE -->
+<section class="slide">
+  <div class="kicker">La decisión clave</div>
+  <h2>¿Bloquea o <span class="hl">avisa</span>?</h2>
+  <div class="grid g2">
+    <div class="card pri"><span class="tag">🔒 Bloqueante</span><h3>Si falla, no se mergea ni se despliega</h3><p>Para lo que, si falla, <b>no debería llegar a producción bajo ninguna circunstancia</b>.</p>
+<pre class="term" style="font-size:12.5px;margin-top:8px">- name: Ejecutar tests
+  run: npm test</pre></div>
+    <div class="card acc"><span class="tag acc">📢 Informativo</span><h3>Si falla, avisa y el pipeline sigue</h3><p>Para lo que conviene <b>ver</b>, pero que todavía genera mucho ruido o no tiene solución inmediata.</p>
+<pre class="term" style="font-size:12.5px;margin-top:8px">- name: Auditoría de dependencias
+  continue-on-error: true
+  run: npm audit --omit=dev</pre></div>
+  </div>
+  <div class="callout"><p>Una pregunta que ayuda a decidir: <b>"si esto falla a las 21:00 de un viernes, ¿preferís que no se despliegue?"</b>. Si la respuesta es sí, que bloquee.</p></div>
+</section>
+
+<!-- 12 ORDEN -->
+<section class="slide">
+  <div class="kicker">El orden importa</div>
+  <h2>Fallar <span class="hl">rápido</span> y barato</h2>
+  <div class="lane">
+    <div class="lr"><span class="ln">Segundos</span><div class="lc"><div class="ch f2">🔎 Lint</div><div class="ch f2">🔨 Compilación</div><div class="ch f3">🔐 Secretos</div><div class="ch f4">📄 Linters de infra</div></div></div>
+    <div class="lr"><span class="ln">1 – 3 min</span><div class="lc"><div class="ch f1">🧪 Unitarios</div><div class="ch f1">🧪 Integración + base</div><div class="ch f3">📦 Dependencias</div></div></div>
+    <div class="lr"><span class="ln">3 – 10 min</span><div class="lc"><div class="ch f4">🐳 Imagen + smoke</div><div class="ch f3">🛡️ Escaneo de imagen</div></div></div>
+    <div class="lr"><span class="ln">10+ min</span><div class="lc"><div class="ch f1">🌐 End-to-end</div></div></div>
+  </div>
+  <p class="small" style="margin-top:12px">Tiempos aproximados: dependen del proyecto, de la caché y del runner.</p>
+  <div class="callout"><p>Los chequeos independientes van <b>en paralelo</b> (jobs sin <code>needs</code>). Los caros esperan a los baratos con <code>needs</code>: no tiene sentido levantar un navegador para probar un código que ni siquiera compila.</p></div>
+</section>
+
+<!-- 13 JUEGO -->
+<section class="slide">
+  <div class="kicker">🎮 ¿A qué familia pertenece?</div>
+  <h2>Clasificá el <span class="hl">chequeo</span></h2>
+  <div class="game card" id="game">
+    <div class="gprog" id="gprog">1 / 12</div>
+    <div class="gname" id="gname">—</div>
+    <div class="gbtns">
+      <button data-g="app">🧪 App</button><button data-g="est">🔎 Estático</button><button data-g="seg">🔐 Seguridad</button><button data-g="inf">🏗️ Infra</button>
+    </div>
+    <div class="gscore" id="gscore">Aciertos: 0</div>
+  </div>
+</section>
+
+<!-- 14 QUIZ 2 -->
+<section class="slide"><div class="kicker">Autoevaluación · 2</div>
+  <div class="quiz" data-answer="3" data-exp="Un chequeo que falla seguido sin que haya algo que arreglar entrena al equipo a ignorar el rojo. Mejor empezar informativo, ajustar el nivel y pasarlo a bloqueante cuando el ruido esté bajo control.">
+    <div class="q">Agregaron <code>npm audit</code> como bloqueante y desde entonces el pipeline falla en casi todos los PRs por alertas en herramientas de desarrollo. ¿Qué conviene?</div>
+    <div class="opts">
+      <button class="opt">Dejarlo así: la seguridad es lo primero, aunque nadie pueda mergear por varios días</button>
+      <button class="opt">Borrarlo del pipeline</button>
+      <button class="opt">Que cada desarrollador use <code>npm audit fix --force</code> antes de cada push</button>
+      <button class="opt">Pasarlo a informativo y limitarlo a producción (<code>--omit=dev</code>)</button>
+    </div></div></section>
+
+<!-- 15 COBERTURA -->
+<section class="slide">
+  <div class="kicker">Un dato que ya tienen</div>
+  <h2>Cobertura: <span class="hl">información</span>, no meta</h2>
+  <div class="grid g2">
+    <div>
+      <p>El <code>npm test</code> de la API de Pan Comido ya corre con <code>--experimental-test-coverage</code>: al final, imprime qué porcentaje del código ejecutaron los tests.</p>
+<pre class="term" style="font-size:12.5px;margin-top:10px"><span class="o">ℹ start of coverage report</span>
+<span class="o">ℹ file                     | line % | branch %</span>
+<span class="o">ℹ src/routes/pedidos/…     |  91.20 |    84.00</span>
+<span class="o">ℹ src/routes/whatsapp/…    |  12.50 |     0.00</span>
+<span class="o">ℹ …</span></pre>
+      <p class="small">(números de ejemplo)</p>
+    </div>
+    <div>
+      <ul class="clean">
+        <li>Sirve para <b>ver dónde no hay tests</b>. En el ejemplo, el webhook de WhatsApp casi no se prueba.</li>
+        <li>Lo vimos en la clase 5: <b>100% no significa sin bugs</b>. Mide qué líneas corrieron, no si el resultado fue correcto.</li>
+        <li>Para DevOps, una opción útil es <b>publicarla</b> (por ejemplo, en el resumen del job) sin bloquear por un número.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 16 SIMULADOR DISEÑO -->
+<section class="slide">
+  <div class="kicker">🧩 Diseñá tu pipeline</div>
+  <h2>Elegí qué entra, y si <span class="hl">bloquea</span></h2>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+    <div class="designer" id="designer"></div>
+    <div>
+      <div class="dsum" id="dsum"></div>
+      <div class="dfb" id="dfb"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 ACTIVIDAD -->
+<section class="slide">
+  <div class="kicker">🧩 Actividad · tu propuesta para Pan Comido</div>
+  <h2>¿Qué le agregarías al pipeline <span class="hl">y por qué</span>?</h2>
+  <div class="grid g2">
+    <div>
+      <p>Hoy el pipeline de Pan Comido verifica: <b>secretos</b>, <b>tests de la API con Postgres 18</b>, <b>compilación de la API</b> e <b>imagen + smoke</b>. Elegí <b>hasta tres</b> verificaciones más y justificá cada una:</p>
+      <ol class="steps2" style="margin-top:10px">
+        <li><b>Qué</b> verificación y con qué herramienta.</li>
+        <li><b>Por qué</b>: qué problema concreto de Pan Comido atraparía.</li>
+        <li><b>¿Bloqueante o informativa?</b> ¿Por qué?</li>
+        <li><b>Dónde</b> va en el pipeline: ¿en paralelo o después de qué job?</li>
+        <li><b>Qué necesita</b> para correr: ¿base, servicios, navegador?</li>
+      </ol>
+    </div>
+    <div>
+      <div class="card"><h3>💡 Para pensar</h3><ul class="clean">
+        <li>El frontend no tiene <b>ninguna</b> verificación en el pipeline. ¿Qué pasa si alguien rompe el build de Angular?</li>
+        <li>¿Qué parte de Pan Comido le importa más al cliente? ¿Está cubierta?</li>
+        <li>Si agregás algo que tarda 10 minutos, ¿vale la pena en cada PR?</li>
+        <li>¿Quién va a atender las alertas de cada chequeo?</li>
+      </ul></div>
+      <div class="callout"><p>No hay una respuesta correcta única. Lo que se evalúa es <b>el razonamiento</b>: costo, beneficio y quién se hace cargo.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 GLOSARIO -->
+<section class="slide">
+  <div class="kicker">Para tener a mano</div>
+  <h2><span class="hl">Glosario</span> rápido</h2>
+  <div class="grid g3 gl">
+    <div><b>Smoke test</b><p>Verificación mínima de "¿está vivo?" después de construir o desplegar.</p></div>
+    <div><b>Flaky test</b><p>Test que a veces pasa y a veces no, sin que cambie el código.</p></div>
+    <div><b>SAST</b><p>Análisis estático de seguridad: revisa el código fuente sin ejecutarlo.</p></div>
+    <div><b>Lint</b><p>Revisión automática de errores comunes y estilo en el código.</p></div>
+    <div><b>Cobertura</b><p>Porcentaje del código que ejecutaron los tests.</p></div>
+    <div><b>continue-on-error</b><p>En Actions, deja que el pipeline siga aunque ese paso falle.</p></div>
+    <div><b>Shift left</b><p>Detectar errores lo más temprano posible en el camino a producción.</p></div>
+    <div><b>Gate / compuerta</b><p>Chequeo que, si falla, frena el paso siguiente (<code>needs</code>).</p></div>
+    <div><b>Dependabot</b><p>Servicio de GitHub que abre PRs para actualizar dependencias vulnerables.</p></div>
+  </div>
+</section>
+
+<!-- 19 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Para llevarse</div>
+  <h1>Un buen pipeline no verifica todo:<br>verifica <span class="hl">lo que importa</span>, rápido</h1>
+  <div class="grid g3" style="margin-top:28px;max-width:1100px">
+    <div class="card pri"><h3>🗺️ Cuatro familias</h3><p>App, estáticos, seguridad e infraestructura.</p></div>
+    <div class="card pri"><h3>⚖️ Bloquear o avisar</h3><p>Bloquea lo que no puede llegar a producción. Lo ruidoso empieza avisando.</p></div>
+    <div class="card acc"><h3>⚡ Rápido primero</h3><p>Lo barato en paralelo y primero. Lo caro espera con <code>needs</code>.</p></div>
+  </div>
+</section>
+
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Material complementario</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='tests-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* muro de aportes */
+const WK='tests-muro';let WW={};try{WW=JSON.parse(localStorage.getItem(WK)||'{}')}catch(e){WW={}}
+function wSave(){try{localStorage.setItem(WK,JSON.stringify(WW))}catch(e){}}
+document.querySelectorAll('.wcol').forEach(c=>{
+  const id=c.dataset.id,inp=c.querySelector('input'),box=c.querySelector('.notes');WW[id]=WW[id]||[];
+  const draw=()=>{box.innerHTML='';WW[id].forEach((t,i)=>{const n=document.createElement('div');n.className='note';n.textContent=t;n.title='Doble clic para borrar';n.ondblclick=()=>{WW[id].splice(i,1);wSave();draw()};box.appendChild(n)})};
+  const add=()=>{const t=inp.value.trim();if(!t)return;WW[id].push(t);inp.value='';wSave();draw()};
+  c.querySelector('.add button').onclick=add;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.stopPropagation();add()}});
+  draw();
+});
+
+/* juego: ¿a qué familia pertenece? */
+const FAM={app:'🧪 Tests de la aplicación',est:'🔎 Chequeo estático',seg:'🔐 Seguridad',inf:'🏗️ Infraestructura'};
+const items=[
+ ['Correr los *.spec.ts de los componentes de Angular','app','Tests unitarios escritos por desarrollo.'],
+ ['ESLint sobre el código del frontend','est','Revisa el código sin ejecutarlo.'],
+ ['Buscar tokens de WhatsApp con gitleaks','seg','Detección de secretos.'],
+ ['Que docker compose levante Postgres 18 con los scripts del repo','inf','Verifica que el esquema de la base se crea: es nuestro.'],
+ ['tsc sobre la API','est','Chequeo de tipos, sin ejecutar nada.'],
+ ['Playwright: crear un pedido desde el navegador','app','Test end-to-end del flujo completo.'],
+ ['Trivy sobre la imagen pancomido-api','seg','Busca paquetes vulnerables dentro de la imagen.'],
+ ['actionlint sobre .github/workflows','inf','Valida los archivos del pipeline, que son de DevOps.'],
+ ['Tests de rutas de la API contra la base','app','Tests de integración de la aplicación.'],
+ ['npm audit sobre las dependencias de producción','seg','Dependencias con vulnerabilidades conocidas.'],
+ ['curl a / después de levantar el contenedor','inf','Smoke test de la imagen.'],
+ ['prettier --check sobre el frontend','est','Verifica el formato acordado.']
+];
+let gi=0,gok=0,gord=[];
+function gStart(){gord=items.map((x,i)=>i).sort(()=>Math.random()-.5);gi=0;gok=0;gShow()}
+function gShow(){const t=items[gord[gi]];document.getElementById('gprog').textContent=`${gi+1} / ${items.length}`;document.getElementById('gname').textContent=t[0];document.getElementById('gscore').textContent=`Aciertos: ${gok}`}
+document.querySelectorAll('.gbtns button').forEach(b=>b.onclick=()=>{
+  const t=items[gord[gi]],good=b.dataset.g===t[1];if(good)gok++;const fin=gi===items.length-1;
+  const show=(o)=>typeof Swal!=='undefined'?Swal.fire(o):Promise.resolve(alert((o.title||'')+'\n'+(o.text||'')));
+  show({icon:good?'success':'error',title:good?'¡Bien!':`Era: ${FAM[t[1]]}`,text:t[2],timer:fin?undefined:2200,showConfirmButton:fin,confirmButtonColor:'#0f6b78'}).then(()=>{
+    if(fin)show({icon:'info',title:`${gok} de ${items.length}`,text:'¿Cuáles costaron más? Suelen ser los de infraestructura: también se prueban.',confirmButtonText:'Jugar de nuevo',confirmButtonColor:'#0f6b78'}).then(gStart);
+    else{gi++;gShow()}});
+});
+gStart();
+
+/* diseñador de pipeline */
+const CHK=[
+ {id:'sec',n:'Secretos (gitleaks)',f:'f3',t:0.3,st:0,ruido:'bajo',now:true},
+ {id:'lintf',n:'Lint + formato del frontend',f:'f2',t:0.6,st:0,ruido:'bajo'},
+ {id:'tsc',n:'Compilación de la API (tsc)',f:'f2',t:0.7,st:0,ruido:'bajo',now:true},
+ {id:'buildf',n:'Build del frontend (Angular)',f:'f2',t:1.5,st:0,ruido:'bajo'},
+ {id:'infra',n:'Linters de infra (actionlint, hadolint)',f:'f4',t:0.3,st:0,ruido:'bajo'},
+ {id:'audit',n:'npm audit (dependencias)',f:'f3',t:0.4,st:0,ruido:'alto'},
+ {id:'unitf',n:'Tests unitarios del frontend',f:'f1',t:2,st:1,ruido:'bajo'},
+ {id:'api',n:'Tests de la API + Postgres 18',f:'f1',t:2.5,st:1,ruido:'bajo',now:true},
+ {id:'img',n:'Imagen Docker + smoke',f:'f4',t:3,st:2,ruido:'bajo',now:true},
+ {id:'trivy',n:'Escaneo de la imagen (Trivy)',f:'f3',t:2,st:2,ruido:'medio'},
+ {id:'e2e',n:'End-to-end (Playwright)',f:'f1',t:10,st:3,ruido:'alto'}
+];
+const D={};CHK.forEach(c=>D[c.id]={on:!!c.now,blk:!!c.now});
+function dRender(){
+  const box=document.getElementById('designer');
+  box.innerHTML='<p class="small" style="margin-bottom:4px">Empieza con el pipeline actual de Pan Comido. Marcá o desmarcá chequeos y elegí si bloquean.</p>'+CHK.map(c=>`<div class="drow ${c.f} ${D[c.id].on?'':'off'}">
+    <input type="checkbox" data-c="${c.id}" ${D[c.id].on?'checked':''}>
+    <div>${c.n}<small>ruido ${c.ruido}${c.now?' · ya está':''}</small></div>
+    <div class="tm">~${c.t<1?Math.round(c.t*60)+' s':c.t+' min'}</div>
+    <button data-b="${c.id}" class="${D[c.id].blk?'blk':'inf'}" ${D[c.id].on?'':'disabled'}>${D[c.id].blk?'🔒 bloquea':'📢 avisa'}</button></div>`).join('');
+  box.querySelectorAll('input[data-c]').forEach(i=>i.onchange=()=>{D[i.dataset.c].on=i.checked;if(i.checked&&D[i.dataset.c].blk===undefined)D[i.dataset.c].blk=true;dRender()});
+  box.querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{D[b.dataset.b].blk=!D[b.dataset.b].blk;dRender()});
+  const st=[0,0,0,0];CHK.forEach(c=>{if(D[c.id].on)st[c.st]=Math.max(st[c.st],c.t)});
+  const tot=st.reduce((a,b)=>a+b,0),n=CHK.filter(c=>D[c.id].on).length,nb=CHK.filter(c=>D[c.id].on&&D[c.id].blk).length;
+  document.getElementById('dsum').innerHTML=`<div class="small">Tiempo estimado hasta poder mergear</div><div class="big">~${tot.toFixed(1)} min</div>
+   <div class="row2"><span>Chequeos activos</span><b>${n}</b></div><div class="row2"><span>Bloqueantes</span><b>${nb}</b></div><div class="row2"><span>Informativos</span><b>${n-nb}</b></div>
+   <p class="small" style="margin-top:6px">Los chequeos de una misma etapa corren en paralelo: cuenta el más lento de cada una.</p>`;
+  const fb=[],on=id=>D[id].on,bl=id=>D[id].on&&D[id].blk;
+  if(!bl('sec'))fb.push(['d','🚨 Sin escaneo de secretos bloqueante, el token de WhatsApp podría llegar a producción.']);
+  if(!bl('api'))fb.push(['d','🚨 Los tests de la API no bloquean: puede desplegarse una API que no anda.']);
+  if(!bl('img'))fb.push(['d','🚨 Sin imagen + smoke bloqueante, podría desplegarse algo que ni siquiera arranca.']);
+  if(!on('lintf')&&!on('buildf')&&!on('unitf'))fb.push(['w','⚠️ El frontend no tiene ninguna verificación.']);
+  if(bl('audit'))fb.push(['w','⚠️ npm audit bloqueante suele generar mucho ruido. ¿Quién va a atender esas alertas?']);
+  if(bl('e2e'))fb.push(['w','⚠️ Los E2E bloqueantes suman ~10 minutos a cada PR y son propensos a ser flaky.']);
+  if(on('e2e')&&!bl('e2e'))fb.push(['o','👍 E2E informativos: dan información sin frenar al equipo. Otra opción es correrlos de noche.']);
+  if(on('trivy')&&!bl('trivy'))fb.push(['o','👍 Trivy informativo para empezar: buena forma de medir el ruido antes de bloquear.']);
+  if(tot>12)fb.push(['w',`⚠️ ~${tot.toFixed(0)} minutos por PR: ¿qué hace el equipo mientras espera?`]);
+  if(!fb.length||fb.every(x=>x[0]==='o'))fb.unshift(['o','✅ Diseño razonable. Ahora, ¿podés justificar cada decisión?']);
+  document.getElementById('dfb').innerHTML=fb.map(x=>`<div class="${x[0]}">${x[1]}</div>`).join('');
+}
+dRender();
+</script>
+</body>
+</html>
