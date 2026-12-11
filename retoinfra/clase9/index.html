@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía · Pan Comido en Railway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --ok-soft:#e9f7ef; --bad:#d64545; --bad-soft:#fdecec;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.6}
+.layout{display:grid;grid-template-columns:290px 1fr;min-height:100vh}
+/* sidebar */
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:26px 18px}
+.brand{font-weight:800;color:var(--pri);font-size:15px;margin-bottom:2px}
+.brand span{color:var(--acc)}
+.sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+.prog{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.prog div{height:100%;width:0;background:linear-gradient(90deg,var(--pri),var(--ok));transition:width .3s}
+.progtxt{font-size:12px;color:var(--muted);margin:6px 0 16px}
+nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+nav a:hover{background:var(--pri-soft)}
+nav a .n{flex:none;width:24px;height:24px;border-radius:7px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-size:12px;font-weight:800}
+nav a.done .n{background:var(--ok);color:#fff}
+nav a.done{color:var(--muted)}
+.reset{margin-top:16px;font:600 12px Inter;color:var(--muted);background:none;border:1px dashed var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;width:100%}
+/* main */
+main{padding:40px 56px 80px;max-width:1050px}
+.hero{background:radial-gradient(800px 300px at 90% 0%,var(--pri-soft),transparent),radial-gradient(600px 300px at 0% 100%,var(--acc-soft),transparent),var(--card);border:1px solid var(--line);border-radius:18px;padding:36px 38px;margin-bottom:30px}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:8px}
+h1{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+h1 .hl,h2 .hl{color:var(--pri)}
+.lead{font-size:18px;color:var(--muted);margin-top:12px;max-width:760px}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font-size:14px;color:var(--muted)}
+.pill b{color:var(--ink)}
+section.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 32px;margin-bottom:22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.04)}
+section.step.done{border-color:#b8e3c9}
+.shead{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.shead .n{flex:none;width:40px;height:40px;border-radius:11px;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+section.step.done .shead .n{background:var(--ok)}
+h2{font-size:25px;font-weight:800;letter-spacing:-.01em}
+.time{font-size:12px;font-weight:700;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin-left:auto;white-space:nowrap}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+ol.steps{margin:10px 0 6px 0;padding-left:0;list-style:none;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed var(--line)}
+ol.steps>li:last-child{border-bottom:0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:9px;width:26px;height:26px;border-radius:50%;background:var(--pri-soft);color:var(--pri);font-weight:800;font-size:13px;display:grid;place-items:center}
+code{font-family:var(--mono);font-size:.86em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+.ui{font-weight:700;background:#eef0f4;border:1px solid #d9dee7;border-radius:5px;padding:0 6px;font-size:.92em;white-space:nowrap}
+.cmd{margin:12px 0}
+.cmd .lbl{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:7px 7px 0 0}
+.cmd .lbl.win{background:#dde7fb;color:#2851a3}
+.cmd .lbl.vm{background:#ffe3d1;color:#9a4614}
+pre.term{position:relative;font-family:var(--mono);font-size:14px;line-height:1.65;background:var(--term);color:var(--term-ink);border-radius:0 12px 12px 12px;padding:16px 20px;overflow-x:auto;white-space:pre}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+.copy{position:absolute;top:8px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.note{border-left:4px solid var(--pri);background:var(--pri-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.warn{border-left:4px solid var(--acc);background:var(--acc-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.why{border:1px dashed var(--pri);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:15px;background:#fbfefe}
+.why b:first-child{color:var(--pri)}
+table.t{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table.t th,table.t td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+table.t td.m{font-family:var(--mono);font-weight:600}
+.done-btn{margin-top:16px;display:inline-flex;gap:10px;align-items:center;border:2px solid var(--ok);background:var(--card);color:var(--ok);font:700 15px Inter;border-radius:10px;padding:9px 16px;cursor:pointer}
+.done-btn:hover{background:var(--ok-soft)}
+section.step.done .done-btn{background:var(--ok);color:#fff}
+/* diagrama NAT */
+.nat{display:grid;grid-template-columns:1fr 150px 1fr;gap:0;align-items:stretch;margin:16px 0}
+.nat .box{border:2px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
+.nat .box.win{border-color:#9db6ec;background:#f3f7ff}
+.nat .box.vm{border-color:#f2b48c;background:#fff8f3}
+.nat .box h4{font-size:15px;margin-bottom:8px}
+.nat .row{font-family:var(--mono);font-size:13px;padding:6px 8px;border-radius:7px;background:#fff;border:1px solid var(--line);margin:6px 0}
+.nat .mid{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;font-size:12px;font-weight:700;color:var(--pri);text-align:center}
+.nat .mid span{display:block;font-size:22px}
+details{border:1px solid var(--line);border-radius:12px;padding:0 16px;margin:10px 0;background:var(--card)}
+details summary{cursor:pointer;padding:13px 0;font-weight:700;list-style:none;display:flex;gap:10px;align-items:center}
+details summary::before{content:"▸";color:var(--acc);transition:.2s}
+details[open] summary::before{transform:rotate(90deg)}
+details[open]{padding-bottom:12px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.qz{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.qz .q{font-weight:700;margin-bottom:10px}
+.qz .opts{display:grid;gap:8px}
+.qz button{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;font:500 15px Inter;cursor:pointer;color:var(--ink)}
+.qz button:hover{border-color:var(--pri)}
+.qz button.right{border-color:var(--ok);background:var(--ok-soft)}
+.qz button.wrong{border-color:var(--bad);background:var(--bad-soft)}
+@media (max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:24px}.nat{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="brand">Infra<span>&amp;</span>DevOps</div>
+  <div class="sub">Guía · Pan Comido en Railway</div>
+  <div class="prog"><div id="progbar"></div></div>
+  <div class="progtxt" id="progtxt">0 de 10 pasos</div>
+  <nav id="nav"></nav>
+  <button class="reset" onclick="resetAll()">Reiniciar progreso</button>
+</aside>
+
+<main>
+<div class="hero">
+  <div class="kicker">Guía paso a paso · equipo DevOps</div>
+  <h1>Pan Comido en <span class="hl">Railway</span></h1>
+  <p class="lead">Preparamos la infraestructura de producción: una base Postgres 18 con el esquema del proyecto, el servicio de la API con sus variables y la conexión con el pipeline de GitHub. Después, cada merge a main que pase el CI se despliega solo.</p>
+  <div class="pills">
+    <div class="pill">⏱️ <b>45–60 min</b></div>
+    <div class="pill">👥 <b>Una persona</b> por grupo opera, el resto controla</div>
+    <div class="pill">🖥️ La VM <b>devops-server</b> para cargar el esquema</div>
+  </div>
+  <div class="warn" style="margin-top:20px">⚠️ <b>Lo que hay que saber antes:</b> mientras el CI esté en rojo (por el token en <code>.env.example</code> y el error de compilación), <b>el pipeline no va a desplegar</b>. Hoy dejamos todo listo. El primer deploy sale solo cuando desarrollo corrija los issues. No despliegues "a mano" con <code>railway up</code> desde tu máquina: te saltearías todas las compuertas.</div>
+</div>
+
+<!-- 0 -->
+<section class="step" id="s0">
+  <div class="shead"><div class="n">0</div><h2>El mapa: qué vamos a crear</h2><span class="time">3 min</span></div>
+  <div class="nat">
+    <div class="box win"><h4>🐙 GitHub</h4>
+      <div class="row">deploy.yml → railway up</div>
+      <div class="row">environment production</div>
+      <div class="row">RAILWAY_TOKEN (secreto)</div></div>
+    <div class="mid"><div><span>⇢</span>project token</div><div><span>⇢</span>URL pública</div></div>
+    <div class="box vm"><h4>🚂 Railway · proyecto pan-comido</h4>
+      <div class="row">servicio <b>api</b> (nuestro Dockerfile)</div>
+      <div class="row">servicio <b>Postgres</b> (versión 18)</div>
+      <div class="row">api ⇄ Postgres por red privada</div></div>
+  </div>
+  <p>Dos servicios en el mismo proyecto. La API habla con la base por la <b>red privada</b> de Railway, igual que en Compose con <code>db:5432</code> (clase 6): la base no necesita estar expuesta a internet para que la API la use.</p>
+  <button class="done-btn" data-s="0">✓ Entendido el mapa</button>
+</section>
+
+<!-- 1 -->
+<section class="step" id="s1">
+  <div class="shead"><div class="n">1</div><h2>Crear el proyecto y la base de datos</h2><span class="time">5 min</span></div>
+  <ol class="steps">
+    <li>En Railway: <span class="ui">New Project</span> → <span class="ui">Empty Project</span>. Renombralo (Settings) a <code>pan-comido</code>.</li>
+    <li>Dentro del proyecto: <span class="ui">Create</span> → <span class="ui">Database</span> → <span class="ui">PostgreSQL</span>. Railway crea un servicio llamado <code>Postgres</code> con un volumen para los datos y una contraseña generada.</li>
+    <li>Abrí el servicio <code>Postgres</code> → pestaña <span class="ui">Variables</span>. Vas a ver <code>PGHOST</code>, <code>PGPORT</code>, <code>PGUSER</code>, <code>PGPASSWORD</code>, <code>PGDATABASE</code>, <code>DATABASE_URL</code> y <code>DATABASE_PUBLIC_URL</code>.</li>
+  </ol>
+  <div class="why"><b>¿Por qué importa la versión?</b> Las tablas de Pan Comido usan <b>columnas generadas virtuales</b>, que existen recién desde Postgres 18. En el paso 2 vamos a comprobar la versión antes de cargar nada.</div>
+  <button class="done-btn" data-s="1">✓ Proyecto y base creados</button>
+</section>
+
+<!-- 2 -->
+<section class="step" id="s2">
+  <div class="shead"><div class="n">2</div><h2>Conectarse a la base desde la VM</h2><span class="time">10 min</span></div>
+  <p>Para cargar el esquema usamos el <b>acceso público</b> de la base (<code>DATABASE_PUBLIC_URL</code>), que pasa por un proxy TCP de Railway. Lo hacemos desde la VM, por SSH.</p>
+  <div class="cmd"><span class="lbl vm">Ubuntu · por SSH (ssh devops)</span>
+<pre class="term"><span class="p">$</span> sudo apt install -y postgresql-client
+<span class="p">$</span> read -rs DB_URL      <span class="c"># pegá DATABASE_PUBLIC_URL y Enter (no se ve)</span>
+<span class="p">$</span> export DB_URL
+<span class="p">$</span> psql "$DB_URL" -c "select version();"</pre></div>
+  <ol class="steps">
+    <li>Copiá <code>DATABASE_PUBLIC_URL</code> desde las variables del servicio <code>Postgres</code> (botón de copiar, sin mostrarlo en pantalla si están proyectando).</li>
+    <li>La respuesta de <code>select version()</code> tiene que decir <b>PostgreSQL 18</b>. Si dice otra versión, frená y avisá al docente.</li>
+  </ol>
+  <div class="why"><b>¿Por qué <code>read -rs</code> y no <code>export DB_URL=...</code>?</b> La URL incluye la <b>contraseña</b> de la base. Escrita en el comando, queda guardada en <code>~/.bash_history</code>. Con <code>read -s</code> se pega sin que se vea y sin quedar en el historial. Es la misma idea que <code>--redact</code> en gitleaks.</div>
+  <button class="done-btn" data-s="2">✓ Conectado: PostgreSQL 18</button>
+</section>
+
+<!-- 3 -->
+<section class="step" id="s3">
+  <div class="shead"><div class="n">3</div><h2>Cargar el esquema (una sola vez)</h2><span class="time">10 min</span></div>
+  <p>Los scripts de <code>database/scripts</code> crean extensiones, tipos, tablas y triggers. En Docker corren solos al crear la base. En Railway hay que correrlos <b>una vez</b>, en orden.</p>
+  <div class="cmd"><span class="lbl vm">Ubuntu · por SSH</span>
+<pre class="term"><span class="p">$</span> cd ~/devops
+<span class="p">$</span> git clone git@github.com:ucu-salto/pan-comido.git
+<span class="p">$</span> cd pan-comido/database/scripts
+<span class="p">$</span> ls -1                <span class="c"># 000 … 012 = esquema · 100 … 102 = datos de ejemplo</span>
+
+<span class="c"># Solo el ESQUEMA (archivos que empiezan con 0), en orden, y frenar al primer error</span>
+<span class="p">$</span> for f in 0*.sql; do
+    echo "▶ $f"
+    psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" || break
+  done
+
+<span class="p">$</span> psql "$DB_URL" -c '\dt'   <span class="c"># ¿están las tablas?</span></pre></div>
+  <div class="warn">🧪 <b>¿Y los datos de ejemplo (<code>100</code>, <code>101</code>, <code>102</code>)?</b> Cargan productos, usuarios y pedidos de prueba, con contraseñas conocidas. <b>No van a una producción real.</b> Pero sin ellos no hay ningún usuario para entrar. Decisión del grupo con el docente: para la <b>demo del curso</b> se pueden cargar con el mismo loop (<code>for f in 1*.sql</code>), sabiendo que es un entorno de demostración. En producción real, el usuario administrador inicial lo crea desarrollo de otra forma.</div>
+  <div class="why"><b>Esto es una "migración" manual.</b> Funciona una vez, pero si mañana desarrollo agrega una columna, ¿quién la aplica y cuándo? Ahí entran las herramientas de migraciones: buen tema para investigar y proponer en un issue.</div>
+  <button class="done-btn" data-s="3">✓ Esquema cargado y tablas a la vista</button>
+</section>
+
+<!-- 4 -->
+<section class="step" id="s4">
+  <div class="shead"><div class="n">4</div><h2>Crear el servicio de la API</h2><span class="time">5 min</span></div>
+  <ol class="steps">
+    <li>En el proyecto: <span class="ui">Create</span> → <span class="ui">Empty Service</span>. Nombre: <code>api</code>.</li>
+    <li>⚠️ <b>No conectes el repo de GitHub</b> en este servicio. El deploy lo hace nuestro pipeline. Si conectás el repo, Railway desplegaría cada push <b>sin pasar por las compuertas</b>.</li>
+    <li>En <span class="ui">Settings</span> → <span class="ui">Networking</span> → <span class="ui">Generate Domain</span>. Si pide un puerto, poné <code>3000</code>. Anotá la URL (<code>https://….up.railway.app</code>).</li>
+  </ol>
+  <div class="why"><b>¿Cómo sabe Railway qué construir?</b> Por el <code>railway.json</code> de la raíz del repo: <code>"dockerfilePath": "api/Dockerfile"</code>. Es la misma imagen que construyó y probó el CI.</div>
+  <button class="done-btn" data-s="4">✓ Servicio api creado, con dominio</button>
+</section>
+
+<!-- 5 -->
+<section class="step" id="s5">
+  <div class="shead"><div class="n">5</div><h2>Variables del servicio api</h2><span class="time">10 min</span></div>
+  <p>Servicio <code>api</code> → <span class="ui">Variables</span> → <span class="ui">Raw Editor</span>, y pegá esto:</p>
+  <div class="cmd"><span class="lbl vm">Railway · Raw Editor del servicio api</span>
+<pre class="term">PGHOST=${{Postgres.PGHOST}}
+PGPORT=${{Postgres.PGPORT}}
+PGUSER=${{Postgres.PGUSER}}
+PGPASSWORD=${{Postgres.PGPASSWORD}}
+PGDATABASE=${{Postgres.PGDATABASE}}
+PORT=3000
+FRONT_URL=https://localhost:4200
+FASTIFY_SECRET=pegar-aca-el-valor-generado
+DIAS_PRODUCCIONES=7</pre></div>
+  <table class="t">
+    <tr><th>Variable</th><th>De dónde sale</th></tr>
+    <tr><td class="m">PG*</td><td><b>Referencias</b> a las variables del servicio <code>Postgres</code>: si cambia la contraseña, la API la toma sola. Apuntan a la <b>red privada</b>, no al proxy público.</td></tr>
+    <tr><td class="m">PORT</td><td>El puerto donde escucha la API. Tiene que coincidir con el del dominio (paso 4).</td></tr>
+    <tr><td class="m">FRONT_URL</td><td>Origen permitido por CORS. Por ahora, el frontend en desarrollo (<code>ng serve</code> usa <code>https://localhost:4200</code>). Cuando se publique el frontend, va su URL.</td></tr>
+    <tr><td class="m">DIAS_PRODUCCIONES</td><td>Cuántos días hacia adelante se generan producciones. El mismo valor que trae el <code>.env.example</code>.</td></tr>
+    <tr><td class="m">FASTIFY_SECRET</td><td>Firma los tokens de sesión. <b>Uno nuevo, largo y aleatorio</b>, nunca el del <code>.env.example</code>. Generalo en la VM con el comando de abajo.</td></tr>
+  </table>
+  <div class="cmd"><span class="lbl vm">Ubuntu · por SSH</span>
+<pre class="term"><span class="p">$</span> openssl rand -base64 48</pre></div>
+  <div class="warn">📱 <b>WhatsApp (<code>WHATSAPP_ACCESS_TOKEN</code>, <code>WHATSAPP_PHONE_NUMBER_ID</code>, <code>WHATSAPP_VERIFY_TOKEN</code>):</b> se cargan acá cuando el administrador de Meta genere el <b>token nuevo</b>. Nunca el que estaba en el repo. Sin ellas, la API arranca igual y solo avisa en el log.</div>
+  <button class="done-btn" data-s="5">✓ Variables cargadas</button>
+</section>
+
+<!-- 6 -->
+<section class="step" id="s6">
+  <div class="shead"><div class="n">6</div><h2>El token para el pipeline</h2><span class="time">3 min</span></div>
+  <ol class="steps">
+    <li><span class="ui">Project Settings</span> → <span class="ui">Tokens</span> → crear un token para el entorno <code>production</code>. Copialo: <b>no se vuelve a mostrar</b>.</li>
+    <li>En <span class="ui">Project Settings</span> → <span class="ui">General</span>, anotá el <b>Project ID</b>.</li>
+  </ol>
+  <div class="why"><b>¿Por qué un project token?</b> Solo sirve para desplegar <b>en este proyecto y este entorno</b>. Si se filtra, el daño queda acotado: mínimo privilegio. Un token de tu cuenta permitiría tocar todos tus proyectos.</div>
+  <button class="done-btn" data-s="6">✓ Token y Project ID a mano</button>
+</section>
+
+<!-- 7 -->
+<section class="step" id="s7">
+  <div class="shead"><div class="n">7</div><h2>Configurar GitHub</h2><span class="time">8 min</span></div>
+  <ol class="steps">
+    <li>En <code>ucu-salto/pan-comido</code>: <span class="ui">Settings</span> → <span class="ui">Environments</span> → <span class="ui">New environment</span> → <code>production</code>.</li>
+    <li>Dentro de <code>production</code>, cargá lo de la tabla:</li>
+  </ol>
+  <table class="t">
+    <tr><th>Nombre</th><th>Tipo</th><th>Dónde</th><th>Valor</th></tr>
+    <tr><td class="m">RAILWAY_TOKEN</td><td>🔐 Secret</td><td>environment production</td><td>el token del paso 6</td></tr>
+    <tr><td class="m">RAILWAY_PROJECT_ID</td><td>📝 Variable</td><td>environment production</td><td>el Project ID del paso 6</td></tr>
+    <tr><td class="m">RAILWAY_ENVIRONMENT</td><td>📝 Variable</td><td>environment production</td><td class="m">production</td></tr>
+    <tr><td class="m">RAILWAY_SERVICE</td><td>📝 Variable</td><td>environment production</td><td class="m">api</td></tr>
+    <tr><td class="m">PANCOMIDO_API_URL</td><td>📝 Variable</td><td><b>repositorio</b> (Secrets and variables → Actions)</td><td>la URL del paso 4, <b>sin <code>/</code> al final</b></td></tr>
+  </table>
+  <div class="why"><b>Repaso de la clase 8:</b> los secretos de la <b>app</b> (contraseña de la base, <code>FASTIFY_SECRET</code>, WhatsApp) viven en <b>Railway</b>. Los del <b>pipeline</b> (el token de deploy) viven en <b>GitHub</b>. En el repo, ninguno.</div>
+  <button class="done-btn" data-s="7">✓ Environment, secreto y variables cargados</button>
+</section>
+
+<!-- 8 -->
+<section class="step" id="s8">
+  <div class="shead"><div class="n">8</div><h2>Probar el recorrido (sin desplegar todavía)</h2><span class="time">5 min</span></div>
+  <ol class="steps">
+    <li>En GitHub: <span class="ui">Actions</span> → <span class="ui">Deploy pan-comido</span> → <span class="ui">Run workflow</span>.</li>
+    <li>Mirá el gráfico: el job <code>ci</code> llama a todo el pipeline de pruebas. Con el token y el error de compilación todavía en el código, <b>ci queda en rojo</b> y <code>deploy</code> y <code>smoke</code> aparecen <b>salteados</b>.</li>
+    <li>Ese es el resultado correcto: la infraestructura está lista y <b>la compuerta funciona</b>.</li>
+  </ol>
+  <div class="why"><b>¿Cuándo sale el primer deploy?</b> Cuando desarrollo cierre los issues 1 (token) y 3 (compilación) y mergee a main. El push a main dispara <code>deploy.yml</code> y, si todo pasa, la API queda publicada <b>sin que nadie toque Railway</b>.</div>
+  <button class="done-btn" data-s="8">✓ Vi el deploy bloqueado por la compuerta</button>
+</section>
+
+<!-- 9 -->
+<section class="step" id="s9">
+  <div class="shead"><div class="n">9</div><h2>Cuando salga el primer deploy: verificar</h2><span class="time">5 min</span></div>
+  <ol class="steps">
+    <li>En Actions: <code>ci</code> → <code>deploy</code> → <code>smoke</code>, todo en verde.</li>
+    <li>Abrí <code>https://….up.railway.app/</code> → <code>{"root":true}</code>, y <code>/docs</code> → la documentación Swagger de la API.</li>
+    <li>En Railway, servicio <code>api</code> → <span class="ui">Deployments</span> → <span class="ui">View logs</span>: buscá el mensaje de que el servidor está escuchando y que no haya errores de conexión a la base.</li>
+    <li>Probá una ruta que use la base (por ejemplo, el login, desde <code>/docs</code>). Si responde, la API y Postgres se hablan por la red privada.</li>
+    <li>📱 Cuando haya token nuevo de WhatsApp: el administrador de Meta registra la URL del webhook (<code>https://….up.railway.app/whatsapp/webhook</code>) y el <code>WHATSAPP_VERIFY_TOKEN</code>.</li>
+  </ol>
+  <button class="done-btn" data-s="9">✓ Primer deploy verificado</button>
+</section>
+
+<!-- PROBLEMAS -->
+<section class="step" id="problemas">
+  <div class="shead"><div class="n">🛠</div><h2>Problemas frecuentes</h2></div>
+  <details><summary><code>select version()</code> no dice PostgreSQL 18</summary>
+    <p>No cargues el esquema: va a fallar en las columnas generadas virtuales. Avisá al docente. La alternativa es desplegar un template de Postgres 18 de la marketplace de Railway, con su volumen montado en <code>/var/lib/postgresql</code> (Postgres 18 cambió la carpeta de datos).</p></details>
+  <details><summary>Un script SQL falla a mitad de camino</summary>
+    <p>El loop se detiene en el primer error (<code>ON_ERROR_STOP</code> + <code>break</code>). Leé el mensaje: si es "already exists", ese script ya se había cargado. Lo más limpio en una base nueva y vacía es borrar el servicio Postgres, crearlo de nuevo y repetir el paso 3 desde cero.</p></details>
+  <details><summary><code>psql: could not connect</code> o se queda colgado</summary>
+    <p>Revisá que copiaste <code>DATABASE_<b>PUBLIC</b>_URL</code> (la que no es pública solo funciona dentro de Railway). Si la red de la facultad bloquea el puerto del proxy, probá desde otra red.</p></details>
+  <details><summary>En el pipeline: <code>railway up</code> falla con un error de autenticación</summary>
+    <p>Revisá que <code>RAILWAY_TOKEN</code> sea un <b>project token</b> del entorno <code>production</code> (no un token de cuenta), que esté como secreto del <b>environment</b> <code>production</code> y que <code>RAILWAY_PROJECT_ID</code>, <code>RAILWAY_ENVIRONMENT</code> y <code>RAILWAY_SERVICE</code> coincidan con Railway.</p></details>
+  <details><summary>El deploy termina, pero el smoke falla o el dominio da 502</summary>
+    <p>Mirá los logs del servicio <code>api</code>. Lo más común: el puerto del dominio no coincide con <code>PORT</code> (tienen que ser los dos <code>3000</code>), o falta <code>FASTIFY_SECRET</code> y la API no arranca.</p></details>
+  <details><summary>La API arranca, pero las rutas que usan la base dan error</summary>
+    <p>Revisá que las variables <code>PG*</code> del servicio <code>api</code> sean <b>referencias</b> (<code>${{Postgres.PGHOST}}</code>) y que el servicio de la base se llame exactamente <code>Postgres</code>. Si tiene otro nombre, ajustá las referencias.</p></details>
+</section>
+</main>
+</main>
+</div>
+
+<script>
+const KEY='guia-railway-pancomido-v1';
+const steps=[...document.querySelectorAll('section.step[id^="s"]')];
+let state={};
+try{state=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){state={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+const nav=document.getElementById('nav');
+const titles=steps.map(s=>s.querySelector('h2').textContent);
+nav.innerHTML=steps.map((s,i)=>`<a href="#${s.id}" data-s="${i}"><span class="n">${i}</span>${titles[i]}</a>`).join('')+
+  `<a href="#problemas"><span class="n">🛠</span>Problemas frecuentes</a>`;
+
+function render(){
+  let n=0;
+  steps.forEach((s,i)=>{
+    const d=!!state[i];if(d)n++;
+    s.classList.toggle('done',d);
+    nav.querySelector(`a[data-s="${i}"]`).classList.toggle('done',d);
+    const b=s.querySelector('.done-btn');if(b)b.dataset.label=b.dataset.label||b.textContent;
+    if(b)b.textContent=d?'✔ Completado (clic para desmarcar)':b.dataset.label;
+  });
+  document.getElementById('progbar').style.width=(n/steps.length*100)+'%';
+  document.getElementById('progtxt').textContent=`${n} de ${steps.length} pasos`+(n===steps.length?' · 🎉 ¡Todo configurado!':'');
+}
+document.querySelectorAll('.done-btn').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.s;state[i]=!state[i];save();render();
+  if(state[i]&&i<steps.length-1)setTimeout(()=>steps[i+1].scrollIntoView({behavior:'smooth'}),250);
+  if(Object.values(state).filter(Boolean).length===steps.length)Swal.fire({icon:'success',title:'¡Infraestructura lista!',text:'Railway y GitHub quedaron configurados. El deploy sale solo cuando el CI esté en verde.',confirmButtonColor:'#0f6b78'});
+});
+function resetAll(){Swal.fire({title:'¿Reiniciar el progreso?',text:'Se desmarcan todos los pasos de esta guía (no toca tu VM).',icon:'question',showCancelButton:true,confirmButtonText:'Sí, reiniciar',cancelButtonText:'Cancelar',confirmButtonColor:'#0f6b78'}).then(r=>{if(r.isConfirmed){state={};save();render();scrollTo(0,0)}})}
+render();
+
+/* copiar */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const c=pre.cloneNode(true);c.querySelectorAll('.copy,.p,.o,.c').forEach(n=>n.remove());
+    const txt=c.textContent.split('\n').map(l=>l.trim()).filter(Boolean).join('\n');
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)});
+  };
+  pre.appendChild(b);
+});
+
+/* autoevaluación */
+document.querySelectorAll('.qz').forEach(q=>{
+  const a=+q.dataset.a,bs=[...q.querySelectorAll('button')];
+  bs.forEach((b,i)=>b.onclick=()=>{
+    if(q.dataset.done)return;q.dataset.done=1;
+    bs[a].classList.add('right');if(i!==a)b.classList.add('wrong');
+    Swal.fire({icon:i===a?'success':'error',title:i===a?'¡Correcto!':'No era esa',text:q.dataset.e,confirmButtonColor:'#0f6b78'});
+  });
+});
+</script>
+</body>
+</html>
