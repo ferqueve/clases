@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pan Comido · Página de mantenimiento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+.cost{display:flex;flex-direction:column;gap:10px;max-width:1000px}
+.cost .cr{display:grid;grid-template-columns:260px 1fr 280px;gap:14px;align-items:center;font-size:17px}
+.cost .cr div{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.cost .cr i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.cost .cr b{font-size:15px;color:var(--pri)}
+.cost .cr.bad b{color:#d64545}.cost .cr.bad i{background:linear-gradient(90deg,var(--acc),#d64545)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.tdd{display:flex;flex-direction:column;gap:10px}
+.tdd div{border-radius:12px;padding:16px 20px;font-size:19px;border:2px solid}
+.tdd small{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+.tdd .r{border-color:#d64545;background:#fdecec}.tdd .g{border-color:#1f9d55;background:#e9f7ef}.tdd .b{border-color:#2851a3;background:#eef3fd}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:24px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 24px;font:800 18px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lbl2{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 10px;border-radius:7px 7px 0 0;background:#e3e7ee;color:#33415c}
+.lbl2.y{background:var(--pri);color:#fff}
+.lbl2+pre.term{border-top-left-radius:0}
+.rule{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.rule>b{flex:none;width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:16px}
+.rule h3{font-size:17px;margin:0}.rule p{font-size:15px;margin:2px 0 0;color:var(--muted)}
+.yv{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yvbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px;min-height:34px}
+.yvbar select{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+#yin{width:100%;height:52vh;font:14px/1.6 'JetBrains Mono',monospace;background:var(--term);color:var(--term-ink);border:0;border-radius:12px;padding:16px;resize:none;tab-size:4;outline:none}
+#yin:focus{box-shadow:0 0 0 3px var(--pri-2)}
+.yout{height:52vh;overflow:auto;margin:0;font:14px/1.6 'JetBrains Mono',monospace;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap}
+.yout.ok{border-color:var(--ok)}.yout.err{border-color:#d64545;background:#fdecec;color:#8a1f1f}
+#ystat.ok{color:var(--ok)}#ystat.err{color:#d64545}
+.yout .s{color:#0f6b78}.yout .n{color:#e8742c;font-weight:700}.yout .b{color:#6b4fb3;font-weight:700}.yout .z{color:#5b6578;font-style:italic}
+table.trap td:first-child{font-family:'JetBrains Mono',monospace;white-space:pre}
+table.trap td:nth-child(2){color:#d64545}
+.net{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbox{border:2px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;font-weight:800;background:var(--card);min-width:150px}
+.nbox small{display:block;font-weight:500;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.nbox.out{border-color:#9db6ec;background:#f3f7ff}
+.nbox.s{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.nbox.db{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+.narrow{font-size:13px;color:var(--muted);font-weight:700}
+.ncont{border:2px dashed var(--pri);border-radius:16px;padding:22px 18px 16px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.nlbl{position:absolute;top:-11px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;font-weight:800;color:var(--pri)}
+.nrow{display:flex;gap:14px}
+.ci-flow{display:flex;align-items:center;gap:8px;margin:22px 0 4px;flex-wrap:wrap}
+.ci-flow div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}
+.ci-flow div.ok{border-color:var(--ok)}.ci-flow div.next{border-style:dashed;color:var(--muted)}
+.ci-flow div small{display:block;font-size:11px;font-weight:600}
+.ci-flow span{color:var(--pri);font-weight:800;font-size:20px}
+.vocab .v-wf{border:2px solid var(--pri);border-radius:14px;padding:14px;background:var(--pri-soft)}
+.vocab small{color:var(--muted);font-size:12px}
+.v-ev{margin:8px 0;background:var(--acc-soft);border-radius:8px;padding:6px 10px;font-size:14px}
+.v-jobs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v-job{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px}
+.v-job b{display:block}.v-job small{display:block;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.v-step{font-size:13px;background:#eef0f4;border-radius:6px;padding:5px 8px;margin-top:5px}
+.v-step i{color:var(--muted);font-size:11px}
+.runner{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap}
+.runner div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;font-size:28px;position:relative}
+.runner div b{position:absolute;top:6px;left:8px;font-size:12px;color:var(--pri)}
+.runner div span{display:block;font-size:13px;font-weight:600;margin-top:6px}
+.runner div.dead{border-color:#d64545;background:#fdecec}
+.runner i{align-self:center;color:var(--pri);font-style:normal;font-weight:800}
+ol.steps2{padding-left:22px}ol.steps2 li{font-size:16px;margin:6px 0}
+.pr-mock{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.pr-h{padding:14px 18px;font-weight:800;border-bottom:1px solid var(--line)}.pr-h span{color:var(--muted);font-weight:500}
+.pr-c{padding:11px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.pr-c small{color:var(--muted);font-weight:500;margin-left:8px}
+.pr-c.bad{color:#d64545}.pr-c.ok{color:var(--ok)}.pr-c.skip{color:var(--muted)}
+.pr-btn{margin:14px 18px 18px;border-radius:10px;padding:12px;background:#fdecec;color:#8a1f1f;font-weight:800;border:1px solid #f3b9b9}
+.pr-btn small{display:block;font-weight:500;font-size:13px}
+.sim-ctrl label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:15px;background:var(--card)}
+.sim-ctrl label:hover{border-color:var(--pri)}
+.sim-ctrl input{margin-top:3px;width:17px;height:17px;accent-color:var(--acc)}
+.sim-pipe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
+.sj{border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;background:#fff;transition:.25s}
+.sj small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.sj.ok{border-color:var(--ok);background:#e9f7ef;color:#146c3b}.sj.bad{border-color:#d64545;background:#fdecec;color:#8a1f1f}.sj.skip{color:var(--muted);background:#f1f3f6;border-style:dashed}
+.sj.col{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0}
+.sim-res{margin-top:16px;border-radius:12px;padding:14px 18px;font-size:16px}
+.sim-res.ok{background:#e9f7ef;border:2px solid var(--ok)}.sim-res.bad{background:#fdecec;border:2px solid #d64545}
+.ci-flow div.done{border-color:var(--ok);color:#146c3b;background:#e9f7ef}
+.ci-flow div.now{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+pre.term .del{color:#ff8a8a;text-decoration:line-through}pre.term .add{color:#7ee0a1;font-weight:700}
+.design2{display:flex;flex-direction:column;gap:8px}
+.wfbox{border:2px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff}
+.wfbox.ci{border-color:var(--pri)}.wfbox.dp{border-color:var(--acc)}
+.wft{font-weight:800;font-size:16px}.wfon{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.wfjobs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wfjobs div{background:#eef0f4;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+.wfjobs div.cijob{background:var(--pri-soft);color:var(--pri)}.wfjobs div.gate{background:#fff3c4;color:#7a5b00}
+.wfjobs div small{font-weight:500;color:var(--muted)}
+.wfjobs i{font-style:normal;color:var(--pri);font-weight:800}
+.calls{align-self:flex-start;margin-left:40px;font-size:14px;color:var(--pri);line-height:1.3}
+.calls small{color:var(--muted)}
+.gh-graph{display:flex;align-items:center;gap:10px}
+.gh-graph i{font-style:normal;color:var(--muted);font-weight:800}
+.ghcol{display:flex;flex-direction:column;gap:8px;flex:1}
+.ghj{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;background:#fff}
+.ghj small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.ghj.ok{border-color:var(--ok)}.ghj.bad{border-color:#d64545;color:#8a1f1f;background:#fdecec}.ghj.skip{border-style:dashed;color:var(--muted);background:#f1f3f6}
+.toggle-demo{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.toggle-demo label{display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}
+.toggle-demo input{width:20px;height:20px;accent-color:var(--acc)}
+.tflow{display:flex;align-items:center;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
+.tflow div{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+.tflow div.wait{border-color:#e0a800;background:#fff3c4;color:#7a5b00}
+.tflow i{font-style:normal;color:var(--pri);font-weight:800}
+.tlabel{font-size:18px;font-weight:800}
+.trip{display:flex;gap:6px}
+.trip div{flex:1;border:2px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;font-size:26px;background:#fff;transition:.25s}
+.trip div b{display:block;font-size:12px;margin-top:4px}
+.trip div.past{border-color:var(--ok);background:#e9f7ef}
+.trip div.hot{border-color:var(--acc);background:var(--acc-soft);transform:translateY(-6px);box-shadow:0 10px 22px rgba(232,116,44,.25)}
+table.tight th,table.tight td{padding:7px 10px}
+.wfjobs .col4{display:flex;flex-direction:column;gap:4px;background:none!important;padding:0!important}
+.wfjobs .col4 div{background:#eef0f4;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+#rxin{width:100%;height:96px;font:13px/1.5 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:10px;padding:10px;resize:none;margin:6px 0 10px;word-break:break-all}
+#rxin:focus{outline:none;border-color:var(--pri)}
+.rxrow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg);margin-top:6px;font-size:15px}
+.rxrow b.hit{color:#d64545}.rxrow b.miss{color:var(--muted)}
+.issue{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff}
+.issue .ih{font-weight:800;font-size:16px;margin-bottom:8px}
+.issue .lbls i{font-style:normal;font-size:11px;font-weight:700;background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:2px 8px;margin-left:6px}
+.issue p{font-size:15px;margin:6px 0}
+.sim-pipe5{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<style>
+.gh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.gh .j{border:2px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);font-weight:700;font-size:15px}
+.gh .j small{display:block;font-weight:500;font-size:12px}
+.gh .j.ok{border-color:var(--ok);color:var(--ok)}
+.gh .j.bad{border-color:var(--bad);color:var(--bad)}
+.gh .j.skip{border-style:dashed;color:#8a94a3}
+.gh .j.new{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+.gh i{font-style:normal;color:#8a94a3;font-size:20px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vs h3.bad{color:var(--bad)}.vs h3.ok{color:var(--ok)}
+.pz{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pz .it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.pz .it pre.term{margin:0;font-size:11px;line-height:1.35;padding:6px 10px;white-space:pre-wrap;word-break:break-all}
+.pz .it .q{font-size:13.5px;margin-bottom:4px}
+.pz .it .bs{display:flex;flex-direction:column;gap:6px}
+.pz .it button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;cursor:pointer;white-space:nowrap}
+.pz .it button:hover{border-color:var(--pri);color:var(--pri)}
+.pz .it.ok{border-color:var(--ok);background:#eaf7ef}
+.pz .it.bad{border-color:var(--bad);background:#fbeaea}
+.pz .it .why{grid-column:1/-1;font-size:12.5px;line-height:1.3;display:none}
+.pz .it.ok .why,.pz .it.bad .why{display:block}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mini .card h3{font-size:16px}
+.mini .card p{font-size:14px}
+</style>
+
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Material complementario</div>
+  <h1>Estamos <span class="hl">en el horno</span> 🥖</h1>
+  <p class="lead" style="margin-top:18px">Desarrollo todavía no puede desplegar, pero la URL de Pan Comido no puede quedar vacía. La página de mantenimiento: qué hace, cómo se publica sin romper nada, y lo que aprendimos al hacerla.</p>
+  <div class="meta">
+    <div class="pill">📦 <b>ferqueve/apptest</b></div>
+    <div class="pill">🌐 <b>pan-comido.up.railway.app</b></div>
+    <div class="pill">🛠️ <b>Node puro, sin dependencias</b></div>
+  </div>
+</section>
+
+<!-- 2 EL PROBLEMA -->
+<section class="slide">
+  <div class="kicker">El problema</div>
+  <h2>La infraestructura está lista. <span class="hl">La app, no.</span></h2>
+  <div class="gh">
+    <div class="j bad">🔐 secretos<small>❌ token en .env.example</small></div>
+    <div class="j bad">🔨 compilación<small>❌ TS6133</small></div><i>→</i>
+    <div class="j skip">🚀 deploy<small>⊘ no corre</small></div><i>→</i>
+    <div class="j skip">🌐 pan-comido.up.railway.app<small>sin la app real</small></div>
+  </div>
+  <div class="grid g2">
+    <div class="card pri"><h3>Lo que tenemos</h3><ul class="clean">
+      <li>Proyecto en Railway, con Postgres 18 y el esquema cargado</li>
+      <li>Un dominio público y sus variables</li>
+      <li>Un pipeline que bloquea, como tiene que hacer</li></ul></div>
+    <div class="card acc"><h3>Lo que falta</h3><ul class="clean">
+      <li>Que desarrollo corrija el token y la compilación</li>
+      <li>Mientras tanto: <b>¿qué ve quien entra a la URL?</b></li>
+      <li>¿Y cómo demostramos que la infraestructura sí anda?</li></ul></div>
+  </div>
+</section>
+
+<!-- 3 DEBATE -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 5 minutos</div>
+  <div class="debate">
+    <div class="prompt">Mientras la app no se puede desplegar, <span class="hl">¿qué ponemos</span> en su URL?</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>🗣️ argumentos</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="url">
+        <button>Nada: que dé error hasta que esté lista</button>
+        <button>La app de desarrollo igual, desplegada a mano</button>
+        <button>Una página de mantenimiento, publicada por DevOps</button>
+        <button>Una redirección al sitio de la panadería</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>Si desplegamos a mano la app con el token filtrado, ¿para qué armamos el pipeline?</li>
+          <li>Una URL que da error, ¿qué le transmite al cliente?</li>
+          <li>¿Cómo probamos que Railway y la base andan, sin la app real?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>Saltear el pipeline "por esta vez" es justo lo que no hay que hacer: el bloqueo es <b>el sistema funcionando</b>.</li>
+          <li>Una página de mantenimiento es <b>infraestructura</b>: no toca el código de desarrollo, avisa al que entra y prueba que el servicio, la red privada y la base funcionan.</li>
+          <li>Tiene que poder <b>retirarse sola</b>: cuando la app real se despliegue, la reemplaza.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 QUE HACE -->
+<section class="slide">
+  <div class="kicker">Qué hace</div>
+  <h2>Tres respuestas, <span class="hl">cero dependencias</span></h2>
+  <div class="grid" style="grid-template-columns:1fr 1.15fr">
+    <table class="t">
+      <tr><th>Ruta</th><th>Respuesta</th></tr>
+      <tr><td>GET /</td><td><b>200</b> · página "Estamos en el horno", con el estado del servidor, la base y el pipeline</td></tr>
+      <tr><td>GET /health</td><td><b>200</b> · JSON con la versión publicada y si la base responde</td></tr>
+      <tr><td>cualquier otra</td><td><b>503</b> + <code>Retry-After: 3600</code></td></tr>
+      <tr><td>POST, PUT…</td><td><b>405</b> · solo se puede leer</td></tr>
+    </table>
+<pre class="term" style="font-size:13px"><span class="p">$</span> curl -i https://pan-comido.up.railway.app/health
+<span class="o">HTTP/2 200
+content-type: application/json
+cache-control: no-store
+x-pan-comido-mantenimiento: 1
+
+{
+  "status": "ok",
+  "app": "pan-comido-mantenimiento",
+  "version": "a1b2c3d…",
+  "uptime": 3712,
+  "base": { "estado": "alcanzable", "ms": 3 }
+}</span></pre>
+  </div>
+  <div class="callout"><p>Node puro: solo <code>http</code>, <code>net</code> y <code>fs</code>. Sin <code>npm install</code> no hay dependencias que auditar ni que actualizar. Menos piezas, menos cosas que se pueden romper.</p></div>
+</section>
+
+<!-- 5 CHEQUEO BASE -->
+<section class="slide">
+  <div class="kicker">El chequeo de la base</div>
+  <h2>¿La base responde? <span class="hl">Sin usuario ni contraseña</span></h2>
+  <div class="grid" style="grid-template-columns:1.2fr 1fr">
+<pre class="term" style="font-size:13px"><span class="k">function</span> chequearBase(timeoutMs = 2000) {
+  <span class="k">const</span> host = process.env.PGHOST;
+  <span class="k">const</span> port = Number(process.env.PGPORT) || 5432;
+  <span class="k">if</span> (!host) <span class="k">return</span> Promise.resolve({ estado: <span class="s">'sin configurar'</span> });
+  <span class="k">return new</span> Promise((resolve) => {
+    <span class="k">const</span> t0 = Date.now();
+    <span class="k">const</span> sock = net.connect({ host, port });
+    <span class="k">const</span> fin = (estado) => { sock.destroy();
+      resolve({ estado, ms: Date.now() - t0 }); };
+    sock.setTimeout(timeoutMs, () => fin(<span class="s">'no responde'</span>));
+    sock.once(<span class="s">'connect'</span>, () => fin(<span class="s">'alcanzable'</span>));
+    sock.once(<span class="s">'error'</span>, () => fin(<span class="s">'no responde'</span>));
+  });
+}</pre>
+    <div>
+      <div class="card pri"><h3>Qué prueba (y qué no)</h3><ul class="clean">
+        <li>✅ Que el servicio llega a <code>postgres.railway.internal</code> por la <b>red privada</b></li>
+        <li>✅ Que Postgres acepta conexiones en su puerto</li>
+        <li>❌ No inicia sesión, no lee ni escribe datos</li></ul></div>
+      <div class="callout"><p>Usa las mismas variables <code>PGHOST</code> y <code>PGPORT</code> que cargamos en la clase 9 para la API real: si la página dice "alcanzable", esas variables están bien.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 QUIZ 503 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="1" data-exp="404 dice &quot;esto no existe&quot;, y un buscador o un cliente podría darlo por definitivo. 200 en una ruta de la API engañaría a quien la llama. 503 significa &quot;servicio no disponible por ahora&quot;, y Retry-After indica cuándo conviene volver a intentar.">
+    <div class="q">¿Por qué <code>/pedidos</code> responde <b>503</b> con <code>Retry-After</code>, y no 404?</div>
+    <div class="opts">
+      <button class="opt">Porque Railway no permite devolver 404</button>
+      <button class="opt">Porque 503 dice "no disponible por ahora": la ruta va a existir</button>
+      <button class="opt">Porque 503 hace que el monitor no abra un incidente ni marque la corrida en rojo</button>
+      <button class="opt">Por ninguna razón: es lo mismo</button>
+    </div></div></section>
+
+<!-- 7 REPO APARTE -->
+<section class="slide">
+  <div class="kicker">Decisión 1</div>
+  <h2>Un repo <span class="hl">aparte</span>, el mismo servicio</h2>
+  <div class="gh">
+    <div class="j">📦 ucu-salto/pan-comido<small>código de desarrollo · deploy.yml automático</small></div><i>↘</i>
+    <div class="j new">🚂 Railway · servicio pan-comido<small>pan-comido.up.railway.app</small></div><i>↙</i>
+    <div class="j">📦 ferqueve/apptest<small>página de mantenimiento · deploy manual</small></div>
+  </div>
+  <div class="grid g2">
+    <div class="card pri"><h3>¿Por qué no en el repo de pan-comido?</h3><ul class="clean">
+      <li>Ese código es de desarrollo: no le agregamos cosas que no son suyas</li>
+      <li>No queremos que un push de ellos dispare nuestro deploy, ni al revés</li>
+      <li>Cuando ya no haga falta, se archiva el repo y listo</li></ul></div>
+    <div class="card acc"><h3>¿Y por qué el mismo servicio?</h3><ul class="clean">
+      <li>La URL no cambia: el que entra siempre va al mismo lugar</li>
+      <li>Usa las mismas variables (<code>PORT</code>, <code>PG*</code>)</li>
+      <li>Cuando se despliegue la app real, <b>la reemplaza</b>: no hay que acordarse de bajar nada</li></ul></div>
+  </div>
+</section>
+
+<!-- 8 DEPLOY MANUAL -->
+<section class="slide">
+  <div class="kicker">Decisión 2</div>
+  <h2>Deploy <span class="hl">solo a mano</span>, con confirmación</h2>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr">
+<pre class="term" style="font-size:12.5px"><span class="k">on</span>:
+  <span class="k">workflow_dispatch</span>:               <span class="c"># nunca en push</span>
+    <span class="k">inputs</span>:
+      <span class="k">confirmar</span>:
+        <span class="k">description</span>: <span class="s">"Escribí el nombre del servicio…"</span>
+        <span class="k">required</span>: true
+
+<span class="k">jobs</span>:
+  <span class="k">confirmar</span>:
+    <span class="k">environment</span>: production
+    <span class="k">steps</span>:
+      - <span class="k">env</span>:
+          <span class="k">ESCRITO</span>: ${{ inputs.confirmar }}
+          <span class="k">SERVICIO</span>: ${{ vars.RAILWAY_SERVICE }}
+        <span class="k">run</span>: |
+          if [ "$ESCRITO" != "$SERVICIO" ]; then
+            echo "::error::No coincide. No se despliega."
+            exit 1
+          fi
+  <span class="k">ci</span>:     { <span class="k">needs</span>: confirmar, <span class="k">uses</span>: ./.github/workflows/ci.yml }
+  <span class="k">deploy</span>: { <span class="k">needs</span>: ci, … }
+  <span class="k">smoke</span>:  { <span class="k">needs</span>: deploy, … }</pre>
+    <div>
+      <div class="card pri"><h3>¿Por qué tanta vuelta?</h3><p>Este workflow <b>reemplaza lo que esté publicado</b>. Si un día la app real ya está en producción y alguien lo corre por error, la tapa con la página de mantenimiento.</p></div>
+      <div class="card acc" style="margin-top:12px"><h3>Las tres trabas</h3><ul class="clean">
+        <li>No corre solo: alguien lo tiene que disparar</li>
+        <li>Hay que escribir el nombre del servicio, como al borrar un repo en GitHub</li>
+        <li>Pasa por el mismo CI: secretos, tests, Trivy, smoke</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="3" data-exp="La página de mantenimiento y la app real se despliegan en el mismo servicio. Si el deploy de mantenimiento corriera en cada push a su repo, cualquier cambio en un README podría reemplazar la app real cuando ya esté publicada. Con workflow_dispatch y la confirmación, solo se despliega cuando alguien lo decide.">
+    <div class="q">¿Por qué el deploy de mantenimiento <b>no</b> corre en cada push a <code>main</code>?</div>
+    <div class="opts">
+      <button class="opt">Porque GitHub Actions no permite dos deploys al mismo servicio</button>
+      <button class="opt">Para ahorrar minutos de Actions</button>
+      <button class="opt">Porque Railway solo acepta deploys manuales desde la interfaz o desde la CLI con un token de cuenta</button>
+      <button class="opt">Porque podría tapar la app real cuando ya esté publicada</button>
+    </div></div></section>
+
+<!-- 10 VERSION -->
+<section class="slide">
+  <div class="kicker">Decisión 3</div>
+  <h2>El smoke comprueba <span class="hl">qué versión</span> quedó publicada</h2>
+  <div class="vs">
+    <div>
+<pre class="term" style="font-size:12.5px"><span class="c"># deploy: antes de railway up</span>
+- <span class="k">name</span>: Grabar la versión
+  <span class="k">run</span>: echo "$GITHUB_SHA" > app/version.txt
+
+<span class="c"># smoke: después del deploy</span>
+- <span class="k">run</span>: |
+    for i in $(seq 1 12); do
+      if curl -fs "$URL/health" | grep -q "$GITHUB_SHA"; then
+        echo "✅ Publicada la versión $GITHUB_SHA"
+        exit 0
+      fi
+      sleep 10
+    done
+    exit 1</pre>
+    </div>
+    <div>
+      <div class="card pri"><h3>¿Por qué no alcanza con un 200?</h3><p>Railway no le pasa tráfico a un deploy nuevo hasta que su health check responde. Si el nuevo no arranca, <b>sigue publicada la versión anterior</b>… que también responde 200.</p></div>
+      <div class="callout"><p>Comparando el commit, el smoke sabe que lo que responde es <b>lo que acabamos de desplegar</b>. Y <code>version.txt</code> no va en <code>.gitignore</code>, porque <code>railway up</code> no sube lo que está ignorado.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 VERDE EN FALSO -->
+<section class="slide">
+  <div class="kicker">El problema que apareció</div>
+  <h2>El <span class="hl">verde en falso</span> de pan-comido</h2>
+  <div class="gh">
+    <div class="j">🥖 publicada: mantenimiento</div><i>→</i>
+    <div class="j bad">🚀 deploy de la app real<small>no arranca en Railway</small></div><i>→</i>
+    <div class="j">🥖 sigue mantenimiento<small>Railway mantiene la anterior</small></div><i>→</i>
+    <div class="j ok">🔍 smoke viejo: curl / → 200<small>✅ "todo bien" ¡falso!</small></div>
+  </div>
+  <div class="vs">
+    <div>
+      <h3 class="ok">La solución: una marca</h3>
+<pre class="term" style="font-size:12.5px"><span class="c">// en cada respuesta de la página de mantenimiento</span>
+<span class="s">'X-Pan-Comido-Mantenimiento'</span>: <span class="s">'1'</span>,</pre>
+      <p>La app real nunca manda ese encabezado. Si el smoke de <code>pan-comido</code> lo ve, el deploy <b>no reemplazó</b> a la página.</p>
+    </div>
+    <div>
+<pre class="term" style="font-size:12px"><span class="c"># smoke de pan-comido (deploy.yml, clase 10)</span>
+if curl -fs -D encabezados.txt -o /dev/null "$URL/"; then
+  if grep -qi '^x-pan-comido-mantenimiento:' \
+       encabezados.txt; then
+    echo "…todavía responde la página de mantenimiento"
+  else
+    echo "✅ La API responde"; exit 0
+  fi
+fi</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 12 QUIZ 3 -->
+<section class="slide"><div class="kicker">Quiz rápido · 3</div>
+  <div class="quiz" data-answer="0" data-exp="Railway no le pasa tráfico a un deploy que no pasa su health check, así que sigue sirviendo el anterior. Si el anterior es la página de mantenimiento, la URL responde 200. Sin una marca para distinguirlas, un smoke que solo mira el código HTTP da verde aunque la app real nunca haya quedado publicada.">
+    <div class="q">El deploy de la app real falla en Railway, pero el smoke viejo da ✅. ¿Por qué?</div>
+    <div class="opts">
+      <button class="opt">Porque Railway siguió sirviendo la página de mantenimiento, que también responde 200</button>
+      <button class="opt">Porque el smoke corre antes del deploy</button>
+      <button class="opt">Porque curl ignora los errores</button>
+      <button class="opt">Porque GitHub cachea las respuestas de los smoke tests entre corridas del mismo workflow</button>
+    </div></div></section>
+
+<!-- 13 CASO PUSH -->
+<section class="slide">
+  <div class="kicker">📰 Caso real · mientras armábamos esto</div>
+  <h2>"Hice push… <span class="hl">¿a dónde?</span>"</h2>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr">
+    <div>
+<pre class="term" style="font-size:13px"><span class="p">PS</span> C:\Users\…\Desktop\apptest> git rev-parse --show-toplevel
+<span class="o">C:/Users/…/Desktop</span>          <span class="c">← ¡el repo era todo el Escritorio!</span>
+
+<span class="p">PS</span> C:\Users\…\Desktop\apptest> git remote -v
+<span class="o">origin  https://git.otro-servidor/…/otro-proyecto.git (push)</span>
+
+<span class="p">PS</span> C:\Users\…\Desktop\apptest> git log -1 --stat
+<span class="o"> apptest/.github/workflows/ci.yml  |  85 ++++
+ apptest/Dockerfile                |  15 +
+ …</span></pre>
+      <p class="small">El zip no traía <code>.git</code>. Un <code>git init</code> viejo en el Escritorio hizo que <code>apptest</code> fuera una subcarpeta de <b>otro</b> repo, con <b>otro</b> remoto.</p>
+    </div>
+    <div>
+      <div class="card acc"><h3>Qué podría haber pasado</h3><ul class="clean">
+        <li>Subir archivos personales del Escritorio a un servidor ajeno</li>
+        <li>Crear un proyecto nuevo en ese servidor sin darse cuenta</li>
+        <li>Con un <code>.env</code> en el Escritorio: subir secretos</li></ul></div>
+      <div class="card pri" style="margin-top:12px"><h3>Cómo se arregló</h3><ul class="clean">
+        <li>Ver qué se subió: <code>git log</code>, <code>git ls-tree</code></li>
+        <li>Limpiar el servidor remoto (proyecto o rama)</li>
+        <li>Renombrar el <code>.git</code> del Escritorio, no borrarlo</li>
+        <li><code>git init</code> dentro de <code>apptest</code> y su propio remoto</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 JUEGO PUSH -->
+<section class="slide">
+  <div class="kicker">🎮 Juego · ¿hacés el push?</div>
+  <h2>Mirá la terminal y <span class="hl">decidí</span></h2>
+  <p class="small" style="margin-bottom:8px">Estás en <code>C:\proyectos\apptest</code> y querés subir a <code>github.com/ferqueve/apptest</code>. Aciertos: <b id="pzok">0</b> / <span id="pztot">0</span></p>
+  <div class="pz" id="pz"></div>
+</section>
+
+<!-- 15 REGLA -->
+<section class="slide">
+  <div class="kicker">La regla que nos llevamos</div>
+  <h2>Antes del primer push, <span class="hl">tres comandos</span></h2>
+  <div class="mini">
+    <div class="card pri"><h3>1 · ¿Qué repo es?</h3>
+<pre class="term" style="font-size:13px">git rev-parse --show-toplevel</pre>
+      <p>Tiene que ser <b>la carpeta del proyecto</b>, no una de más arriba.</p></div>
+    <div class="card pri"><h3>2 · ¿A dónde va?</h3>
+<pre class="term" style="font-size:13px">git remote -v</pre>
+      <p>Tiene que ser <b>el repo que creaste</b>, en el servidor que esperás.</p></div>
+    <div class="card pri"><h3>3 · ¿Qué sube?</h3>
+<pre class="term" style="font-size:13px">git status</pre>
+      <p>Solo los archivos del proyecto. Ni <code>.env</code>, ni carpetas ajenas.</p></div>
+  </div>
+  <div class="callout"><p>Y si ya pasó: <b>no entrar en pánico ni usar <code>--force</code></b>. Primero ver qué se subió, después limpiar el remoto, y si había un secreto, <b>revocarlo</b>. Lo mismo que con el token de WhatsApp.</p></div>
+</section>
+
+<!-- 16 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico · publicar la página</div>
+  <h2>De cero a <span class="hl">en el horno</span></h2>
+  <div class="bar"><div id="labbar"></div></div><p class="small" id="labtxt">0 de 10 completadas</p>
+  <div class="grid g2" style="margin-top:6px" id="lab">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> Repo vacío en GitHub, sin README.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> En la carpeta: <code>git init -b main</code> y los <b>tres comandos</b> antes de pushear.</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> <code>npm test</code> en local: 5 tests en verde.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> Push y 📸 el CI en verde (secretos, tests, imagen).</span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> Environment <code>production</code>: token, project ID, entorno y servicio.</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>6.</b> Variable del repo <code>PANCOMIDO_API_URL</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>7.</b> Run workflow con una confirmación <b>equivocada</b>: 📸 que no despliega.</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> Run workflow con la confirmación correcta: 📸 smoke en verde.</span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> <code>curl -i</code> a <code>/</code>, <code>/health</code> y <code>/pedidos</code>: 📸 200, 200 y 503.</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> En <code>/health</code>: la versión coincide con el commit y la base está "alcanzable".</span></label>
+    </div>
+  </div>
+</section>
+
+<!-- 17 DEBATE RETIRO -->
+<section class="slide">
+  <div class="kicker">💬 Para cerrar · 5 minutos</div>
+  <div class="debate">
+    <div class="prompt">La app real ya está publicada. <span class="hl">¿Qué hacemos</span> con la página de mantenimiento?</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="retiro">
+        <button>Borrar el repo: ya no sirve</button>
+        <button>Archivarlo y documentar en el runbook cómo volver a usarla</button>
+        <button>Dejarlo como está, por las dudas</button>
+        <button>Convertirla en un servicio aparte, siempre encendido</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>Si mañana hay que hacer una migración larga de la base, ¿qué mostramos?</li>
+          <li>Un repo activo con un deploy a producción, ¿es un riesgo?</li>
+          <li>¿Quién se acuerda dentro de seis meses de que existe?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li><b>Archivar</b> la deja de solo lectura: nadie la puede disparar por error, pero el código sigue ahí.</li>
+          <li>El <b>runbook</b> (escenario F) dice cuándo y cómo volver a usarla: así no depende de que alguien se acuerde.</li>
+          <li>Lo que no se usa y sigue con permisos de producción es <b>superficie de ataque</b>.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>Una página chica,<br><span class="hl">muchas decisiones</span></h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean">
+      <li>El bloqueo del pipeline no se saltea: se trabaja alrededor</li>
+      <li>Repo aparte, mismo servicio, deploy manual con confirmación</li>
+      <li>Un smoke tiene que saber <b>qué</b> versión responde</li>
+      <li>Antes de pushear: <code>show-toplevel</code>, <code>remote -v</code>, <code>status</code></li></ul></div>
+    <div class="card acc"><h3>📄 Material</h3><ul class="clean">
+      <li>Repo: <code>ferqueve/apptest</code></li>
+      <li>README: configuración, publicación y retiro</li>
+      <li>RUNBOOK de Pan Comido, escenario F</li></ul></div>
+  </div>
+</section>
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Página de mantenimiento</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='mantenimiento-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* juego: ¿hacés el push? */
+const PZ=[
+ {q:'Primer push del proyecto:',t:'> git rev-parse --show-toplevel\nC:/proyectos/apptest\n> git remote -v\norigin  https://github.com/ferqueve/apptest.git (push)',a:0,w:'La raíz es la carpeta del proyecto y el remoto es el repo correcto.'},
+ {q:'Primer push del proyecto:',t:'> git rev-parse --show-toplevel\nC:/Users/alumno/Desktop\n> git remote -v\norigin  https://git.otro-servidor/otro-equipo/otro-proyecto.git (push)',a:1,w:'El repo es el Escritorio entero y apunta a otro servidor: exactamente el caso real.'},
+ {q:'Primer push del proyecto:',t:'> git rev-parse --show-toplevel\nC:/proyectos/apptest\n> git remote -v\norigin  https://github.com/ucu-salto/pan-comido.git (push)',a:1,w:'La carpeta está bien, pero el remoto es el repo de desarrollo: ahí no va nuestro código.'},
+ {q:'Antes del commit:',t:'> git status\nChanges to be committed:\n  new file:   app/server.js\n  new file:   .env\n  new file:   Dockerfile',a:1,w:'Hay un .env en el commit. Se saca (git rm --cached .env), se agrega a .gitignore y recién ahí se commitea.'},
+ {q:'Antes del commit:',t:'> git status\nChanges to be committed:\n  new file:   app/server.js\n  new file:   test/server.test.js\n  new file:   README.md',a:0,w:'Solo archivos del proyecto: adelante.'},
+ {q:'Primer push del proyecto:',t:'> git rev-parse --show-toplevel\nfatal: not a git repository (or any of the parent directories): .git',a:1,w:'Todavía no hay repo: falta git init -b main (y después, los tres comandos de nuevo).'}
+];
+const PZL=['✅ Push','⛔ Frenar'];
+(function(){const box=document.getElementById('pz');let ok=0;document.getElementById('pztot').textContent=PZ.length;
+ PZ.forEach(p=>{const d=document.createElement('div');d.className='it';
+  d.innerHTML=`<div><div class="q">${p.q}</div><pre class="term">${p.t.replace(/</g,'&lt;')}</pre></div><div class="bs">${PZL.map((l,i)=>`<button data-i="${i}">${l}</button>`).join('')}</div><span class="why"></span>`;
+  d.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;const g=+b.dataset.i===p.a;if(g)ok++;
+   d.classList.add(g?'ok':'bad');d.querySelector('.why').innerHTML=(g?'✅ ':'❌ Era <b>'+PZL[p.a]+'</b>. ')+p.w;document.getElementById('pzok').textContent=ok;});
+  box.appendChild(d);});})();
+
+/* checklist */
+(function(){const cs=[...document.querySelectorAll('#lab input')];
+ const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+  document.getElementById('labbar').style.width=(n/cs.length*100)+'%';
+  document.getElementById('labtxt').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🥖 ¡En el horno!':'');};
+ cs.forEach(c=>c.addEventListener('change',u));u();})();
+</script>
+</body>
+</html>
