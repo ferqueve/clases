@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clase 11 · Operar en producción</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+.cost{display:flex;flex-direction:column;gap:10px;max-width:1000px}
+.cost .cr{display:grid;grid-template-columns:260px 1fr 280px;gap:14px;align-items:center;font-size:17px}
+.cost .cr div{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.cost .cr i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.cost .cr b{font-size:15px;color:var(--pri)}
+.cost .cr.bad b{color:#d64545}.cost .cr.bad i{background:linear-gradient(90deg,var(--acc),#d64545)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.tdd{display:flex;flex-direction:column;gap:10px}
+.tdd div{border-radius:12px;padding:16px 20px;font-size:19px;border:2px solid}
+.tdd small{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+.tdd .r{border-color:#d64545;background:#fdecec}.tdd .g{border-color:#1f9d55;background:#e9f7ef}.tdd .b{border-color:#2851a3;background:#eef3fd}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:24px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 24px;font:800 18px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lbl2{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 10px;border-radius:7px 7px 0 0;background:#e3e7ee;color:#33415c}
+.lbl2.y{background:var(--pri);color:#fff}
+.lbl2+pre.term{border-top-left-radius:0}
+.rule{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.rule>b{flex:none;width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:16px}
+.rule h3{font-size:17px;margin:0}.rule p{font-size:15px;margin:2px 0 0;color:var(--muted)}
+.yv{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yvbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px;min-height:34px}
+.yvbar select{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+#yin{width:100%;height:52vh;font:14px/1.6 'JetBrains Mono',monospace;background:var(--term);color:var(--term-ink);border:0;border-radius:12px;padding:16px;resize:none;tab-size:4;outline:none}
+#yin:focus{box-shadow:0 0 0 3px var(--pri-2)}
+.yout{height:52vh;overflow:auto;margin:0;font:14px/1.6 'JetBrains Mono',monospace;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap}
+.yout.ok{border-color:var(--ok)}.yout.err{border-color:#d64545;background:#fdecec;color:#8a1f1f}
+#ystat.ok{color:var(--ok)}#ystat.err{color:#d64545}
+.yout .s{color:#0f6b78}.yout .n{color:#e8742c;font-weight:700}.yout .b{color:#6b4fb3;font-weight:700}.yout .z{color:#5b6578;font-style:italic}
+table.trap td:first-child{font-family:'JetBrains Mono',monospace;white-space:pre}
+table.trap td:nth-child(2){color:#d64545}
+.net{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbox{border:2px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;font-weight:800;background:var(--card);min-width:150px}
+.nbox small{display:block;font-weight:500;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.nbox.out{border-color:#9db6ec;background:#f3f7ff}
+.nbox.s{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.nbox.db{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+.narrow{font-size:13px;color:var(--muted);font-weight:700}
+.ncont{border:2px dashed var(--pri);border-radius:16px;padding:22px 18px 16px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.nlbl{position:absolute;top:-11px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;font-weight:800;color:var(--pri)}
+.nrow{display:flex;gap:14px}
+.ci-flow{display:flex;align-items:center;gap:8px;margin:22px 0 4px;flex-wrap:wrap}
+.ci-flow div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}
+.ci-flow div.ok{border-color:var(--ok)}.ci-flow div.next{border-style:dashed;color:var(--muted)}
+.ci-flow div small{display:block;font-size:11px;font-weight:600}
+.ci-flow span{color:var(--pri);font-weight:800;font-size:20px}
+.vocab .v-wf{border:2px solid var(--pri);border-radius:14px;padding:14px;background:var(--pri-soft)}
+.vocab small{color:var(--muted);font-size:12px}
+.v-ev{margin:8px 0;background:var(--acc-soft);border-radius:8px;padding:6px 10px;font-size:14px}
+.v-jobs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v-job{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px}
+.v-job b{display:block}.v-job small{display:block;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.v-step{font-size:13px;background:#eef0f4;border-radius:6px;padding:5px 8px;margin-top:5px}
+.v-step i{color:var(--muted);font-size:11px}
+.runner{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap}
+.runner div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;font-size:28px;position:relative}
+.runner div b{position:absolute;top:6px;left:8px;font-size:12px;color:var(--pri)}
+.runner div span{display:block;font-size:13px;font-weight:600;margin-top:6px}
+.runner div.dead{border-color:#d64545;background:#fdecec}
+.runner i{align-self:center;color:var(--pri);font-style:normal;font-weight:800}
+ol.steps2{padding-left:22px}ol.steps2 li{font-size:16px;margin:6px 0}
+.pr-mock{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.pr-h{padding:14px 18px;font-weight:800;border-bottom:1px solid var(--line)}.pr-h span{color:var(--muted);font-weight:500}
+.pr-c{padding:11px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.pr-c small{color:var(--muted);font-weight:500;margin-left:8px}
+.pr-c.bad{color:#d64545}.pr-c.ok{color:var(--ok)}.pr-c.skip{color:var(--muted)}
+.pr-btn{margin:14px 18px 18px;border-radius:10px;padding:12px;background:#fdecec;color:#8a1f1f;font-weight:800;border:1px solid #f3b9b9}
+.pr-btn small{display:block;font-weight:500;font-size:13px}
+.sim-ctrl label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:15px;background:var(--card)}
+.sim-ctrl label:hover{border-color:var(--pri)}
+.sim-ctrl input{margin-top:3px;width:17px;height:17px;accent-color:var(--acc)}
+.sim-pipe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
+.sj{border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;background:#fff;transition:.25s}
+.sj small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.sj.ok{border-color:var(--ok);background:#e9f7ef;color:#146c3b}.sj.bad{border-color:#d64545;background:#fdecec;color:#8a1f1f}.sj.skip{color:var(--muted);background:#f1f3f6;border-style:dashed}
+.sj.col{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0}
+.sim-res{margin-top:16px;border-radius:12px;padding:14px 18px;font-size:16px}
+.sim-res.ok{background:#e9f7ef;border:2px solid var(--ok)}.sim-res.bad{background:#fdecec;border:2px solid #d64545}
+.ci-flow div.done{border-color:var(--ok);color:#146c3b;background:#e9f7ef}
+.ci-flow div.now{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+pre.term .del{color:#ff8a8a;text-decoration:line-through}pre.term .add{color:#7ee0a1;font-weight:700}
+.design2{display:flex;flex-direction:column;gap:8px}
+.wfbox{border:2px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff}
+.wfbox.ci{border-color:var(--pri)}.wfbox.dp{border-color:var(--acc)}
+.wft{font-weight:800;font-size:16px}.wfon{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.wfjobs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wfjobs div{background:#eef0f4;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+.wfjobs div.cijob{background:var(--pri-soft);color:var(--pri)}.wfjobs div.gate{background:#fff3c4;color:#7a5b00}
+.wfjobs div small{font-weight:500;color:var(--muted)}
+.wfjobs i{font-style:normal;color:var(--pri);font-weight:800}
+.calls{align-self:flex-start;margin-left:40px;font-size:14px;color:var(--pri);line-height:1.3}
+.calls small{color:var(--muted)}
+.gh-graph{display:flex;align-items:center;gap:10px}
+.gh-graph i{font-style:normal;color:var(--muted);font-weight:800}
+.ghcol{display:flex;flex-direction:column;gap:8px;flex:1}
+.ghj{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;background:#fff}
+.ghj small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.ghj.ok{border-color:var(--ok)}.ghj.bad{border-color:#d64545;color:#8a1f1f;background:#fdecec}.ghj.skip{border-style:dashed;color:var(--muted);background:#f1f3f6}
+.toggle-demo{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.toggle-demo label{display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}
+.toggle-demo input{width:20px;height:20px;accent-color:var(--acc)}
+.tflow{display:flex;align-items:center;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
+.tflow div{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+.tflow div.wait{border-color:#e0a800;background:#fff3c4;color:#7a5b00}
+.tflow i{font-style:normal;color:var(--pri);font-weight:800}
+.tlabel{font-size:18px;font-weight:800}
+.trip{display:flex;gap:6px}
+.trip div{flex:1;border:2px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;font-size:26px;background:#fff;transition:.25s}
+.trip div b{display:block;font-size:12px;margin-top:4px}
+.trip div.past{border-color:var(--ok);background:#e9f7ef}
+.trip div.hot{border-color:var(--acc);background:var(--acc-soft);transform:translateY(-6px);box-shadow:0 10px 22px rgba(232,116,44,.25)}
+table.tight th,table.tight td{padding:7px 10px}
+.wfjobs .col4{display:flex;flex-direction:column;gap:4px;background:none!important;padding:0!important}
+.wfjobs .col4 div{background:#eef0f4;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+#rxin{width:100%;height:96px;font:13px/1.5 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:10px;padding:10px;resize:none;margin:6px 0 10px;word-break:break-all}
+#rxin:focus{outline:none;border-color:var(--pri)}
+.rxrow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg);margin-top:6px;font-size:15px}
+.rxrow b.hit{color:#d64545}.rxrow b.miss{color:var(--muted)}
+.issue{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff}
+.issue .ih{font-weight:800;font-size:16px;margin-bottom:8px}
+.issue .lbls i{font-style:normal;font-size:11px;font-weight:700;background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:2px 8px;margin-left:6px}
+.issue p{font-size:15px;margin:6px 0}
+.sim-pipe5{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<style>
+.gh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.gh .j{border:2px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);font-weight:700;font-size:15px}
+.gh .j small{display:block;font-weight:500;font-size:12px}
+.gh .j.ok{border-color:var(--ok);color:var(--ok)}
+.gh .j.bad{border-color:var(--bad);color:var(--bad)}
+.gh .j.new{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+.gh i{font-style:normal;color:#8a94a3;font-size:20px}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pillars .card{text-align:left}
+.pillars .big{font-size:34px}
+.slo{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.slo .out{font-size:30px;font-weight:800;color:var(--pri)}
+.slo input[type=range]{width:100%}
+.slo label{font-weight:700;font-size:15px}
+.gd{display:grid;grid-template-columns:260px 1fr;gap:18px}
+.gd .tabs{display:grid;gap:8px;align-content:start}
+.gd .tabs button{font:inherit;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px;font-weight:700}
+.gd .tabs button.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.gd .tabs button.done::after{content:" ✔";color:var(--ok)}
+.gd .esc h3{margin-bottom:6px}
+.gd .esc .sint{font-size:16px;margin-bottom:8px}
+.gd .esc pre.term{font-size:12.5px;margin:8px 0;padding-top:30px}
+.gd .ops{display:grid;gap:8px;margin-top:8px}
+.gd .ops button{font:inherit;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;cursor:pointer;font-size:15px}
+.gd .ops button:hover{border-color:var(--pri)}
+.gd .ops button.right{border-color:var(--ok);background:#eaf7ef}
+.gd .ops button.wrong{border-color:var(--bad);background:#fbeaea}
+.gd .fb{margin-top:10px;font-size:15px;display:none;border-left:4px solid var(--pri);background:var(--pri-soft);padding:10px 14px;border-radius:0 10px 10px 0}
+.gd .fb.on{display:block}
+.pm{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pm .card{padding:12px 14px}
+.pm .card h3{font-size:15px;margin-bottom:4px}
+.pm .card p{font-size:13.5px;margin:0}
+</style>
+
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Clase 11 · Semana 3</div>
+  <h1>Desplegar es el principio:<br>ahora hay que <span class="hl">operar</span> 🚨</h1>
+  <p class="lead" style="margin-top:18px">Hasta ahora el objetivo era llegar a producción. Hoy pensamos en lo que pasa después: cómo nos enteramos de que algo anda mal, cómo lo arreglamos rápido y cómo hacemos para que no se repita.</p>
+  <div class="meta">
+    <div class="pill">📅 <b>Martes 15/12</b></div>
+    <div class="pill">🕕 <b>18:15 – 22:30</b></div>
+    <div class="pill">🌐 <b>pan-comido.up.railway.app</b></div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <div class="kicker">Hoy</div>
+  <h2>Agenda de la <span class="hl">noche</span></h2>
+  <div class="agenda">
+    <div class="row"><div class="h">18:15 – 18:45</div><p>Revisión de los PRs de seguridad (clase 10) · ¿qué está publicado hoy?</p></div>
+    <div class="row"><div class="h">18:45 – 19:30</div><p>Observar: logs, health checks y monitoreo · 💬 ¿cuánto puede estar caído?</p></div>
+    <div class="row"><div class="h">19:30 – 20:15</div><p>Recuperar: rollback, restart, backups · 🧮 calculadora de disponibilidad</p></div>
+    <div class="row break"><div class="h">20:15 – 20:30</div><p>☕ Corte</p></div>
+    <div class="row"><div class="h">20:30 – 21:15</div><p>🎮 <b>Game day</b>: 6 incidentes simulados · runbook y postmortem</p></div>
+    <div class="row"><div class="h">21:15 – 22:20</div><p>Práctico: monitor, backups y simulacro de restauración</p></div>
+    <div class="row"><div class="h">22:20 – 22:30</div><p>Cierre</p></div>
+  </div>
+</section>
+
+<!-- 3 QUE ESTA PUBLICADO -->
+<section class="slide">
+  <div class="kicker">Dónde estamos</div>
+  <h2>¿Qué hay hoy en <span class="hl">producción</span>?</h2>
+  <div class="grid g2">
+    <div>
+      <div class="gh">
+        <div class="j bad">pan-comido (desarrollo)<small>bloqueado por el CI</small></div><i>⇢</i>
+        <div class="j new">página de mantenimiento<small>publicada a mano por DevOps</small></div>
+      </div>
+<pre class="term" style="font-size:14px"><span class="p">$</span> curl -i https://pan-comido.up.railway.app/health
+<span class="o">HTTP/2 200
+x-pan-comido-mantenimiento: 1
+{ "status": "ok", "version": "…",
+  "base": { "estado": "alcanzable", "ms": 3 } }</span></pre>
+    </div>
+    <div>
+      <div class="card pri"><h3>Ya es un servicio en producción</h3><ul class="clean">
+        <li>Tiene una URL pública que alguien puede visitar</li>
+        <li>Corre en Railway, habla con Postgres por la red privada</li>
+        <li>Se despliega con un pipeline, con controles</li></ul></div>
+      <div class="callout"><p>🤔 Si mañana a las 3 de la mañana deja de responder, <b>¿quién se entera? ¿cómo? ¿qué hace?</b> Esa es la clase de hoy.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 TRES PREGUNTAS -->
+<section class="slide">
+  <div class="kicker">Operar</div>
+  <h2>Tres preguntas que <span class="hl">siempre</span> hay que poder contestar</h2>
+  <div class="pillars">
+    <div class="card pri"><div class="big">👀</div><h3>¿Anda?</h3><p><b>Observar</b>: logs, health checks, monitoreo y alertas. Enterarse <b>antes</b> que el cliente.</p></div>
+    <div class="card pri"><div class="big">🧯</div><h3>¿Cómo lo arreglo ya?</h3><p><b>Recuperar</b>: rollback, restart, restaurar un backup. Primero restaurar el servicio, después investigar.</p></div>
+    <div class="card pri"><div class="big">📓</div><h3>¿Cómo evito que se repita?</h3><p><b>Aprender</b>: runbook, postmortem sin culpables y acciones concretas.</p></div>
+  </div>
+  <div class="callout"><p>Dos números que se usan en todas partes: <b>MTTD</b> (cuánto tardamos en <i>detectar</i>) y <b>MTTR</b> (cuánto tardamos en <i>restaurar</i>). Todo lo de hoy apunta a bajar los dos.</p></div>
+</section>
+
+<!-- 5 LOGS -->
+<section class="slide">
+  <div class="kicker">Observar · logs</div>
+  <h2>Los <span class="hl">logs</span>: lo primero que se mira</h2>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr">
+    <div>
+<pre class="term" style="font-size:13.5px"><span class="c"># en la VM, con el project token del pipeline</span>
+<span class="p">$</span> read -rs RAILWAY_TOKEN && export RAILWAY_TOKEN
+
+<span class="c"># logs en vivo del deploy activo</span>
+<span class="p">$</span> railway logs --service pan-comido --environment production
+
+<span class="c"># las últimas 200 líneas (modo historial)</span>
+<span class="p">$</span> railway logs --service pan-comido --environment production --lines 200
+
+<span class="c"># historial de deploys, con sus IDs</span>
+<span class="p">$</span> railway deployment list</pre>
+      <p class="small">También en el panel: servicio → Deployments → <b>Deploy Logs</b>, o la pestaña <b>Observability</b> del proyecto.</p>
+    </div>
+    <div>
+      <div class="card pri"><h3>Logs de la API real</h3><p>Fastify escribe <b>una línea JSON por evento</b>, con nivel, hora y un id por request:</p>
+<pre class="term" style="font-size:12px">{"level":30,"time":…,"reqId":"req-1",
+ "req":{"method":"GET","url":"/"},
+ "msg":"incoming request"}</pre>
+        <p class="small">30 = info, 40 = warn, 50 = error. Al ser JSON, se pueden filtrar por campo.</p></div>
+      <div class="callout"><p>🔒 Un log nunca debe tener contraseñas, tokens ni datos personales completos: los logs los ve mucha más gente que la base.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 HEALTH -->
+<section class="slide">
+  <div class="kicker">Observar · health checks</div>
+  <h2>¿Está vivo? ¿Está <span class="hl">listo</span>?</h2>
+  <div class="grid g2">
+    <div>
+      <table class="t">
+        <tr><th>Pregunta</th><th>Qué comprueba</th></tr>
+        <tr><td>¿Vive?</td><td>El proceso responde. <code>GET /</code> de la API real.</td></tr>
+        <tr><td>¿Está listo?</td><td>Además, sus dependencias responden: la base (<code>SELECT 1</code>).</td></tr>
+        <tr><td>¿Qué versión?</td><td>Qué commit está publicado. Lo usa el smoke de la página de mantenimiento.</td></tr>
+      </table>
+      <div class="callout"><p>La API real todavía no tiene <code>/health</code>: es el <b>issue 4</b> que le dejamos a desarrollo. La página de mantenimiento sí lo tiene, y sirve de ejemplo.</p></div>
+    </div>
+    <div>
+      <div class="card pri"><h3>Dónde se usa cada uno</h3><ul class="clean">
+        <li><b>Railway</b>: <code>healthcheckPath</code> en <code>railway.json</code>. No le pasa tráfico a un deploy nuevo hasta que responde.</li>
+        <li><b>El smoke</b> del pipeline, justo después de desplegar.</li>
+        <li><b>El monitor</b>, cada 15 minutos, para siempre.</li></ul></div>
+      <div class="card acc" style="margin-top:12px"><h3>⚠️ Cuidado</h3><p>Si el health check depende de la base y la base parpadea, Railway podría reiniciar una API que estaba bien. Por eso no todo health check tiene que mirar todo.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 MONITOR -->
+<section class="slide">
+  <div class="kicker">Observar · monitoreo y alertas</div>
+  <h2>Un monitor con lo que <span class="hl">ya tenemos</span>: GitHub Actions</h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr">
+<pre class="term" style="font-size:12.5px"><span class="k">on</span>:
+  <span class="k">schedule</span>:
+    - <span class="k">cron</span>: <span class="s">"7,22,37,52 * * * *"</span>   <span class="c"># cada 15 min</span>
+  <span class="k">workflow_dispatch</span>:
+
+<span class="k">permissions</span>: {}                    <span class="c"># por defecto, nada</span>
+
+<span class="k">jobs</span>:
+  <span class="k">disponibilidad</span>:
+    <span class="k">permissions</span>:
+      <span class="k">issues</span>: write                <span class="c"># solo esto</span>
+    <span class="k">steps</span>:
+      - <span class="k">name</span>: Medir                  <span class="c"># 3 intentos con curl</span>
+      - <span class="k">name</span>: Abrir o actualizar el incidente
+        <span class="k">if</span>: steps.medir.outputs.estado == 'caido'
+      - <span class="k">name</span>: Cerrar el incidente si se recuperó
+        <span class="k">if</span>: steps.medir.outputs.estado == 'ok'
+      - <span class="k">name</span>: Marcar la corrida en rojo si está caído</pre>
+    <div>
+      <div class="card pri"><h3>Cómo funciona</h3><ul class="clean">
+        <li>Si fallan <b>3 intentos</b> seguidos, abre un issue con la etiqueta <code>incidente</code>.</li>
+        <li>Si ya hay uno abierto, <b>comenta</b>: no abre veinte.</li>
+        <li>Cuando vuelve a responder, <b>lo cierra solo</b>.</li>
+        <li>El run en rojo dispara la notificación de GitHub.</li></ul></div>
+      <div class="callout"><p>Mínimo privilegio otra vez: el workflow arranca con <code>permissions: {}</code> y el job pide <b>solo</b> <code>issues: write</code>. Ni siquiera lee el código.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 DEBATE MONITOR -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 6 minutos</div>
+  <div class="debate">
+    <div class="prompt">¿Alcanza un monitor en GitHub Actions para <span class="hl">un cliente real</span>?</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>🗣️ argumentos</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="monitor">
+        <button>Sí: es gratis y ya lo tenemos</button>
+        <button>Para empezar sí, pero hay que saber sus límites</button>
+        <button>No: hace falta un servicio de monitoreo externo</button>
+        <button>No hace falta monitor: el cliente nos avisa</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>¿Qué pasa si GitHub está caído o muy cargado?</li>
+          <li>Cada 15 minutos: ¿cuánto puede estar caído sin que nos enteremos?</li>
+          <li>¿A quién le llega la alerta? ¿A las 3 de la mañana también?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>Los programados de GitHub corren <b>como mínimo cada 5 minutos</b> y se pueden <b>atrasar</b> cuando hay mucha carga.</li>
+          <li>En repos públicos, GitHub <b>desactiva</b> los programados después de 60 días sin actividad.</li>
+          <li>Es un buen primer paso y nos enseña la lógica. Para un cliente con un acuerdo de servicio, se suma un monitor externo y una guardia con nombres.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 SLO -->
+<section class="slide">
+  <div class="kicker">🧮 ¿Cuánto puede estar caído?</div>
+  <h2>Disponibilidad: el número que se <span class="hl">promete</span></h2>
+  <div class="slo">
+    <div>
+      <label for="sloin">Disponibilidad prometida: <span id="slopct">99.0</span> %</label>
+      <input type="range" id="sloin" min="90" max="99.99" step="0.01" value="99">
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card pri"><h3>Caída permitida por mes</h3><div class="out" id="slomes">7 h 12 min</div></div>
+        <div class="card pri"><h3>Por semana</h3><div class="out" id="slosem">1 h 41 min</div></div>
+      </div>
+      <p class="small" style="margin-top:8px">Cálculo sobre un mes de 30 días.</p>
+    </div>
+    <div>
+      <table class="t">
+        <tr><th>Disponibilidad</th><th>Caída por mes</th></tr>
+        <tr><td>99 %</td><td>7 h 12 min</td></tr>
+        <tr><td>99,5 %</td><td>3 h 36 min</td></tr>
+        <tr><td>99,9 %</td><td>43 min</td></tr>
+        <tr><td>99,99 %</td><td>4 min</td></tr>
+      </table>
+      <div class="callout"><p>Con un monitor cada 15 minutos y alguien que lo atiende "cuando puede", ¿qué número le podemos prometer a la panadería? Cada "9" extra cuesta mucho más.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 RECUPERAR -->
+<section class="slide">
+  <div class="kicker">Recuperar</div>
+  <h2>Rollback, redeploy y <span class="hl">restart</span></h2>
+  <table class="t">
+    <tr><th>Acción</th><th>Qué hace</th><th>Cuándo</th></tr>
+    <tr><td>Rollback</td><td>Vuelve a una versión anterior: <b>su imagen y sus variables</b>, sin reconstruir. Tarda segundos.</td><td>El último deploy rompió algo y el anterior andaba</td></tr>
+    <tr><td>Redeploy</td><td>Vuelve a desplegar un deploy.</td><td>Algo externo falló durante el deploy</td></tr>
+    <tr><td>Restart</td><td>Reinicia el contenedor actual, sin cambiar nada.</td><td>El proceso se colgó, sin un cambio reciente</td></tr>
+  </table>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card acc"><h3>⏳ El rollback tiene vencimiento</h3><p>Railway guarda las imágenes viejas por un tiempo que depende del plan: <b>24 h</b> en el gratuito, <b>72 h</b> en Hobby. Después, la opción desaparece.</p></div>
+    <div class="card pri"><h3>🔁 Y después del rollback…</h3><p>Producción quedó en una versión vieja, pero <code>main</code> sigue con el error: el próximo deploy lo vuelve a publicar. Hay que hacer un <b><code>git revert</code> por PR</b>.</p></div>
+  </div>
+  <p class="small" style="margin-top:8px">Railway → servicio → Deployments → <code>⋯</code> en un deploy anterior → Rollback.</p>
+</section>
+
+<!-- 11 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="3" data-exp="El rollback de Railway restaura la imagen de la aplicación y sus variables. Los datos viven en el volumen del servicio Postgres, que no se toca. Si alguien borró una tabla, se recupera con un backup de la base, no con un rollback.">
+    <div class="q">Un deploy nuevo borró por error una tabla de la base. ¿El rollback de Railway la recupera?</div>
+    <div class="opts">
+      <button class="opt">Sí: el rollback vuelve todo el proyecto al estado anterior</button>
+      <button class="opt">Sí, pero solo si se hace en menos de 24 horas</button>
+      <button class="opt">Sí, siempre que el rollback se haga desde la CLI y no desde el panel</button>
+      <button class="opt">No: restaura la imagen y las variables, no los datos</button>
+    </div></div></section>
+
+<!-- 12 BACKUPS -->
+<section class="slide">
+  <div class="kicker">Recuperar · datos</div>
+  <h2>Backups de la <span class="hl">base</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="card pri"><h3>1 · Backups de Railway</h3>
+        <p>Servicio <code>Postgres</code> → pestaña <b>Backups</b>: manuales o programados (diario, semanal, mensual). Se restauran con un botón.</p>
+        <p class="small">Límites: se restauran solo en el mismo proyecto y entorno, y <b>borrar el volumen borra sus backups</b>.</p></div>
+      <div class="card pri" style="margin-top:12px"><h3>2 · Copia propia con <code>pg_dump</code></h3>
+        <p>Un archivo SQL que podemos guardar fuera de Railway. Protege también contra perder el volumen o la cuenta.</p></div>
+    </div>
+    <div>
+<pre class="term" style="font-size:13px"><span class="c"># en la VM: pg_dump de Postgres 18, desde Docker</span>
+<span class="c"># (la versión del cliente tiene que ser ≥ la del servidor)</span>
+<span class="p">$</span> read -rs DB_URL && export DB_URL
+<span class="p">$</span> docker run --rm -e DB_URL postgres:18 \
+    sh -c 'pg_dump --no-owner --no-acl "$DB_URL"' \
+    > pancomido-$(date +%F).sql
+<span class="p">$</span> ls -lh pancomido-*.sql</pre>
+      <div class="callout"><p>🔒 El archivo tiene <b>datos de usuarios</b>: no va al repo, no se manda por chat y se borra cuando ya no hace falta.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 SIMULACRO -->
+<section class="slide">
+  <div class="kicker">Recuperar · el simulacro</div>
+  <h2>Un backup que nunca se restauró <span class="hl">no es un backup</span></h2>
+  <div class="grid" style="grid-template-columns:1.2fr 1fr">
+<pre class="term" style="font-size:13px"><span class="c"># 1 · una base vacía y descartable, en la VM</span>
+<span class="p">$</span> docker run -d --name simulacro \
+    -e POSTGRES_PASSWORD=simulacro postgres:18
+
+<span class="c"># 2 · esperar a que arranque y restaurar el volcado</span>
+<span class="p">$</span> sleep 5
+<span class="p">$</span> time docker exec -i simulacro \
+    psql -U postgres -v ON_ERROR_STOP=1 -q < pancomido-$(date +%F).sql
+
+<span class="c"># 3 · comprobar: ¿están las tablas? ¿cuántas filas?</span>
+<span class="p">$</span> docker exec simulacro psql -U postgres -c '\dt'
+
+<span class="c"># 4 · limpiar</span>
+<span class="p">$</span> docker rm -f simulacro
+<span class="p">$</span> rm pancomido-*.sql</pre>
+    <div>
+      <div class="card pri"><h3>Qué estamos midiendo</h3><ul class="clean">
+        <li><b>¿Restaura?</b> Sin errores, con todas las tablas.</li>
+        <li><b>¿Cuánto tarda?</b> El <code>time</code> de la restauración es parte del MTTR.</li>
+        <li><b>¿Cuánto se pierde?</b> Todo lo cargado después del backup.</li></ul></div>
+      <div class="callout"><p>Se restaura en una base <b>aparte</b>, nunca encima de la de producción. Y no se publica en ningún puerto: no hace falta.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="1" data-exp="Un rollback deja producción en la versión vieja, pero main sigue teniendo el commit con el error. El próximo merge dispara deploy.yml y vuelve a publicarlo. Revertir el commit por PR deja main igual a lo que está en producción, y deja registro de por qué.">
+    <div class="q">Hicimos rollback en Railway y la API volvió. ¿Qué falta?</div>
+    <div class="opts">
+      <button class="opt">Nada: Railway ya dejó todo como estaba</button>
+      <button class="opt">Revertir el commit en <code>main</code> con un PR, o el próximo deploy repite el error</button>
+      <button class="opt">Borrar el deploy fallido de Railway</button>
+      <button class="opt">Desactivar el pipeline de deploy hasta el próximo lunes, para que nadie despliegue mientras tanto</button>
+    </div></div></section>
+
+<!-- 15 RUNBOOK -->
+<section class="slide">
+  <div class="kicker">Aprender · antes del incidente</div>
+  <h2>El <span class="hl">runbook</span>: pensar con calma, antes</h2>
+  <div class="grid g2">
+    <div>
+      <div class="card pri"><h3>Primeros 5 minutos (siempre)</h3><ol style="font-size:16px;line-height:1.6;padding-left:20px">
+        <li><b>Confirmar</b>: abrir la URL. ¿API, mantenimiento o error?</li>
+        <li><b>Avisar</b>: "lo tomo yo" en el issue <code>incidente</code>.</li>
+        <li><b>¿Qué cambió?</b> Deploys y variables de la última hora.</li>
+        <li><b>Logs</b> del deployment activo.</li></ol>
+        <p class="small"><b>Primero restaurar el servicio, después investigar la causa.</b></p></div>
+    </div>
+    <div>
+      <div class="card acc"><h3>Escenarios del RUNBOOK de Pan Comido</h3><ul class="clean">
+        <li>A · Se cayó justo después de un deploy</li>
+        <li>B · 502 sin deploy reciente</li>
+        <li>C · La base no responde</li>
+        <li>D · Se perdieron datos</li>
+        <li>E · WhatsApp dejó de responder</li>
+        <li>F · Hay que mostrar mantenimiento</li></ul></div>
+      <div class="callout"><p>📄 <code>documentacion/devops/RUNBOOK.md</code>: se lo dejo armado. El práctico es completarlo (guardia, contactos) y corregirlo con lo que aprendan hoy.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 GAME DAY -->
+<section class="slide">
+  <div class="kicker">🎮 Game day · incidentes simulados</div>
+  <h2>Suena la alerta. <span class="hl">¿Qué hacés primero?</span></h2>
+  <div class="gd">
+    <div class="tabs" id="gdtabs"></div>
+    <div class="esc" id="gdesc"></div>
+  </div>
+  <p class="small" style="margin-top:10px">Resueltos: <b id="gdok">0</b> de <span id="gdtot">6</span> al primer intento · cada grupo responde antes de que el docente haga clic.</p>
+</section>
+
+<!-- 17 POSTMORTEM -->
+<section class="slide">
+  <div class="kicker">Aprender · después del incidente</div>
+  <h2>Postmortem <span class="hl">sin culpables</span></h2>
+  <div class="pm">
+    <div class="card pri"><h3>📝 Resumen</h3><p>Qué pasó, en dos líneas.</p></div>
+    <div class="card pri"><h3>👥 Impacto</h3><p>Quién no pudo hacer qué, y durante cuánto.</p></div>
+    <div class="card pri"><h3>🕐 Línea de tiempo</h3><p>Detectado, primera acción, restaurado (en UTC).</p></div>
+    <div class="card acc"><h3>🔍 Causa raíz</h3><p>Los "5 por qué". Sobre el sistema, no sobre personas.</p></div>
+    <div class="card acc"><h3>⚖️ Qué funcionó / qué no</h3><p>El monitor, el runbook, los permisos…</p></div>
+    <div class="card acc"><h3>✅ Acciones</h3><p>Cada una como issue, con responsable y fecha.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="callout" style="margin-top:0"><p><b>"Sin culpables" no es "sin responsables".</b> Si una persona pudo romper producción con un solo clic, el problema es que el sistema lo permitía.</p></div>
+    <div class="callout" style="margin-top:0"><p>Ejemplo de 5 por qué: ¿por qué se cayó? → faltaba una variable → ¿por qué faltaba? → se cargó a mano → ¿por qué a mano? → …</p></div>
+  </div>
+</section>
+
+<!-- 18 QUIZ 3 -->
+<section class="slide"><div class="kicker">Quiz rápido · 3</div>
+  <div class="quiz" data-answer="0" data-exp="El monitor abre un issue con la etiqueta incidente cuando fallan 3 intentos seguidos, comenta en el mismo issue mientras siga caído y lo cierra solo cuando la URL vuelve a responder. Si abriera uno por corrida, en una caída de dos horas habría ocho issues.">
+    <div class="q">La API estuvo caída 2 horas. Con nuestro <code>monitor.yml</code>, ¿cuántos issues de incidente quedan?</div>
+    <div class="opts">
+      <button class="opt">Uno, con comentarios cada 15 minutos, que se cierra solo al recuperarse</button>
+      <button class="opt">Ocho: uno por cada corrida del monitor</button>
+      <button class="opt">Ninguno: el monitor solo marca el run en rojo</button>
+      <button class="opt">Dos: uno al caerse y otro al recuperarse</button>
+    </div></div></section>
+
+<!-- 19 MATERIAL -->
+<section class="slide">
+  <div class="kicker">Material de referencia</div>
+  <h2>Los archivos <span class="hl">completos</span></h2>
+  <p class="lead" style="margin-bottom:16px">Los dos van en el repo <code>pan-comido</code>, en carpetas de DevOps. No tocan el código de la API.</p>
+  <div class="grid g2">
+    <div class="card pri"><h3>📡 monitor.yml</h3><p class="small"><code>.github/workflows/monitor.yml</code> · usa la variable <code>PANCOMIDO_API_URL</code> que ya existe</p><button class="btn-mini" onclick="copyFile('monitor',this)">📋 Copiar</button></div>
+    <div class="card pri"><h3>📓 RUNBOOK.md</h3><p class="small"><code>documentacion/devops/RUNBOOK.md</code> · completar guardia y contactos</p><button class="btn-mini" onclick="copyFile('runbook',this)">📋 Copiar</button></div>
+  </div>
+  <div class="callout"><p>⚠️ <code>monitor.yml</code> mira la variable <code>PANCOMIDO_API_URL</code> <b>del repositorio</b> (no del environment): el job no declara <code>environment: production</code>, igual que el smoke.</p></div>
+</section>
+
+<!-- 20 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico · con evidencia</div>
+  <h2>Pan Comido, <span class="hl">listo para operar</span></h2>
+  <div class="bar"><div id="labbar"></div></div><p class="small" id="labtxt">0 de 10 completadas</p>
+  <div class="grid g2" style="margin-top:6px" id="lab">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> PR con <code>monitor.yml</code>. Correrlo a mano (Run workflow): 📸 el run en verde.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Probar la alerta: Run workflow con <code>url_prueba</code> = una URL que no existe (por ejemplo, <code>https://no-existe.up.railway.app</code>). 📸 el issue <code>incidente</code> abierto.</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> Run workflow de nuevo, con <code>url_prueba</code> vacío: 📸 el issue cerrado solo.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> Railway → Postgres → Backups: programación diaria y semanal activadas.</span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> <code>railway logs</code> desde la VM con el project token.</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>6.</b> <code>pg_dump</code> desde la VM (Postgres 18 en Docker).</span></label>
+      <label class="check"><input type="checkbox"><span><b>7.</b> Simulacro de restauración: 📸 <code>\dt</code> y el tiempo que tardó.</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> Borrar el volcado y el contenedor del simulacro.</span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> <code>RUNBOOK.md</code> en el repo, con guardia y contactos completos.</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> Postmortem de la prueba de alerta del paso 2, en ese mismo issue.</span></label>
+    </div>
+  </div>
+  <div class="callout"><p>🔒 Igual que en la clase 9: en ninguna captura se ve un token, una contraseña ni la URL de la base.</p></div>
+</section>
+
+<!-- 21 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>Enterarse primero,<br><span class="hl">arreglar rápido</span>, aprender siempre</h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean">
+      <li>Logs, health checks y un monitor que abre y cierra incidentes</li>
+      <li>Rollback para el código, backups para los datos</li>
+      <li>Un backup sin simulacro no es un backup</li>
+      <li>Runbook antes, postmortem sin culpables después</li></ul></div>
+    <div class="card acc"><h3>➡️ Mañana · Miércoles 16/12</h3><ul class="clean">
+      <li>Revisión del práctico: monitor, backups y simulacro</li>
+      <li>¿Desarrollo cerró los issues? ¿Primer deploy real?</li>
+      <li>Hacia el cierre del curso</li></ul></div>
+  </div>
+</section>
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Clase 11 · Operar en producción</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='clase11op-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* copiar archivos completos */
+const FILES={"monitor": "# ============================================================================\n#  .github/workflows/monitor.yml · Monitor de disponibilidad de Pan Comido\n# ----------------------------------------------------------------------------\n#  Cada 15 minutos (más o menos: GitHub puede demorar los programados):\n#    1. Pide la página principal de producción (vars.PANCOMIDO_API_URL).\n#    2. Si NO responde después de 3 intentos → abre un issue \"incidente\"\n#       (o comenta en el que ya está abierto) y el run queda en rojo.\n#    3. Si responde y había un incidente abierto → lo cierra con un comentario.\n#\n#  Es un monitor \"de pobre\": gratis y dentro del repo, ideal para aprender.\n#  Limitaciones (para el debate de la clase 11):\n#    · Mínimo cada 5 minutos, y GitHub puede atrasar o saltear corridas.\n#    · Corre desde los servidores de GitHub, no desde donde están los usuarios.\n#    · Si el repo pasa mucho tiempo sin actividad, GitHub puede desactivar\n#      los workflows programados.\n#  En un servicio real se usa un monitor externo dedicado.\n# ============================================================================\n\nname: Monitor pan-comido\n\non:\n  schedule:\n    # Minutos 7, 22, 37 y 52: lejos del \"en punto\", cuando GitHub está más cargado.\n    - cron: \"7,22,37,52 * * * *\"\n  workflow_dispatch:        # botón para probarlo a mano\n    inputs:\n      url_prueba:\n        description: \"Opcional: otra URL, para probar la alerta (vacío = producción)\"\n        required: false\n        type: string\n\n# Por defecto, nada. El único job pide solo lo que necesita (abajo).\npermissions: {}\n\n# Si una corrida se atrasa y se junta con la siguiente, queda la más nueva.\nconcurrency:\n  group: monitor\n  cancel-in-progress: true\n\njobs:\n  disponibilidad:\n    name: ¿Producción responde?\n    runs-on: ubuntu-latest\n    # Mínimo privilegio: puede crear, comentar y cerrar issues. Nada más.\n    # No hace checkout: no necesita leer el código.\n    permissions:\n      issues: write\n    env:\n      # En las corridas programadas inputs.url_prueba está vacío: se usa producción.\n      URL: ${{ inputs.url_prueba || vars.PANCOMIDO_API_URL }}\n      GH_TOKEN: ${{ github.token }}      # lo usa la CLI \"gh\"\n      GH_REPO: ${{ github.repository }}\n    steps:\n      - name: Medir\n        id: medir\n        run: |\n          # 3 intentos separados por 20 s: un solo fallo puede ser un parpadeo\n          # de la red. Recién si fallan los 3, lo consideramos caído.\n          for i in 1 2 3; do\n            resultado=$(curl -s -o /dev/null --max-time 15 \\\n              -w '%{http_code} %{time_total}' \"$URL/\" || true)\n            codigo=${resultado%% *}\n            segundos=${resultado##* }\n            echo \"Intento $i → HTTP $codigo en ${segundos}s\"\n            if [ \"${codigo:0:1}\" = \"2\" ]; then\n              echo \"estado=ok\" >> \"$GITHUB_OUTPUT\"\n              echo \"detalle=HTTP $codigo en ${segundos}s\" >> \"$GITHUB_OUTPUT\"\n              exit 0\n            fi\n            [ \"$i\" -lt 3 ] && sleep 20\n          done\n          # curl devuelve 000 cuando ni siquiera hubo respuesta (DNS, timeout, conexión).\n          [ \"$codigo\" = \"000\" ] && codigo=\"sin respuesta\" || codigo=\"HTTP $codigo\"\n          echo \"estado=caido\" >> \"$GITHUB_OUTPUT\"\n          echo \"detalle=$codigo (3 intentos)\" >> \"$GITHUB_OUTPUT\"\n\n      - name: Abrir o actualizar el incidente\n        if: steps.medir.outputs.estado == 'caido'\n        env:\n          DETALLE: ${{ steps.medir.outputs.detalle }}\n          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\n        run: |\n          gh label create incidente --color D73A4A \\\n            --description \"Producción no responde (lo abre el monitor)\" --force\n          abierto=$(gh issue list --label incidente --state open \\\n            --json number --jq '.[0].number // empty')\n          ahora=$(date -u '+%Y-%m-%d %H:%M UTC')\n          if [ -z \"$abierto\" ]; then\n            gh issue create --label incidente \\\n              --title \"🔴 Producción no responde: $URL\" \\\n              --body \"$(printf '%s\\n' \\\n                \"El monitor no pudo acceder a **$URL** ($DETALLE).\" \\\n                \"\" \\\n                \"- Detectado: $ahora\" \\\n                \"- Corrida: $RUN_URL\" \\\n                \"\" \\\n                \"Seguir el RUNBOOK (documentacion/devops/RUNBOOK.md). Este issue se cierra solo cuando el monitor vuelva a ver la API en línea.\")\"\n          else\n            gh issue comment \"$abierto\" --body \"Sigue sin responder ($DETALLE) · $ahora · $RUN_URL\"\n          fi\n\n      - name: Cerrar el incidente si se recuperó\n        if: steps.medir.outputs.estado == 'ok'\n        env:\n          DETALLE: ${{ steps.medir.outputs.detalle }}\n        run: |\n          abierto=$(gh issue list --label incidente --state open \\\n            --json number --jq '.[0].number // empty')\n          if [ -n \"$abierto\" ]; then\n            gh issue close \"$abierto\" \\\n              --comment \"✅ Recuperado: $URL responde ($DETALLE) · $(date -u '+%Y-%m-%d %H:%M UTC'). Falta el postmortem.\"\n          else\n            echo \"✅ $URL responde ($DETALLE). Sin incidentes abiertos.\"\n          fi\n\n      # Un run en rojo hace que GitHub notifique (mail / app).\n      - name: Marcar la corrida en rojo si está caído\n        if: steps.medir.outputs.estado == 'caido'\n        env:\n          DETALLE: ${{ steps.medir.outputs.detalle }}\n        run: |\n          echo \"::error::Producción no responde: $DETALLE\"\n          exit 1\n", "runbook": "# RUNBOOK · Pan Comido en producción\n\n> Qué hacer cuando algo anda mal, paso a paso. Lo mantiene el equipo de DevOps.\n> Si un paso no funcionó o faltaba, **se corrige este archivo** en el postmortem.\n\n## Datos de producción\n\n| Qué | Dónde |\n|---|---|\n| URL pública | `https://pan-comido.up.railway.app` (variable `PANCOMIDO_API_URL`) |\n| Railway | proyecto `pan-comido` · entorno `production` · servicios `pan-comido` (API) y `Postgres` |\n| Pipelines | `.github/workflows/ci.yml`, `deploy.yml`, `monitor.yml` |\n| Incidentes | issues con la etiqueta `incidente` (los abre y cierra el monitor) |\n| Responsables de turno | _completar: nombre y contacto de quién atiende cada día_ |\n| Dueño de la cuenta de Meta (WhatsApp) | _completar_ |\n\n## Primeros 5 minutos (siempre)\n\n1. **Confirmar**: abrir la URL. ¿Es la API, la página de mantenimiento o un error?\n2. **Avisar**: comentar en el issue `incidente` \"Lo tomo yo\" (o abrirlo a mano). Un responsable por incidente.\n3. **Mirar qué cambió**: Railway → servicio `pan-comido` → **Deployments**. ¿Hubo un deploy en la última hora? ¿Alguien cambió una variable?\n4. **Mirar los logs**: Railway → el deployment activo → **Deploy Logs**. También desde la VM con el project token:\n   ```bash\n   railway logs --service pan-comido --environment production --lines 200\n   ```\n\n> Regla: **primero restaurar el servicio, después investigar la causa.**\n\n## Escenarios\n\n### A · Se cayó justo después de un deploy\n\n- Síntoma: el monitor abre un incidente minutos después de un merge, o el smoke del deploy falló.\n- **Acción**: Railway → Deployments → en el **último deployment que funcionaba**: `⋯` → **Rollback**. Restaura la imagen y las variables de ese deploy, sin reconstruir.\n- Después: revertir el commit en `main` con un PR (`git revert`). Así `main` vuelve a coincidir con lo que está en producción, y el próximo deploy no repite el error.\n- Abrir un issue a desarrollo con los logs del deployment fallido, que siguen disponibles.\n\n### B · La API responde 502 o no arranca, sin deploy reciente\n\n- Logs con `ECONNREFUSED` o `postgres.railway.internal`: la API no llega a la base. Ver **escenario C**.\n- Logs con `ENOENT … .env` o una variable faltante: alguien cambió las variables del servicio. Revisar el historial (Deployments → Details muestra las variables de cada deploy) y corregirlas, o hacer **Rollback**.\n- Si no hay pistas: **Restart** del servicio (Railway → `⋯` → Restart). Si vuelve a caerse, escalar.\n\n### C · La base no responde\n\n1. Railway → servicio `Postgres`: ¿está en ejecución? ¿Hubo un redeploy o mantenimiento?\n2. Desde la VM: `psql \"$DB_URL\" -c \"select 1;\"` (con `read -rs DB_URL`).\n3. Si el servicio está caído: **Restart** del servicio `Postgres`.\n4. ⚠️ **Nunca borrar el volumen**: borrar el volumen borra también sus backups.\n\n### D · Se perdieron o rompieron datos\n\n- **El Rollback NO sirve**: restaura la imagen y las variables de la API, no los datos.\n- Railway → servicio `Postgres` → **Backups** → elegir el backup por fecha → **Restore** → revisar el cambio y **Deploy**.\n- Antes de restaurar: avisar a desarrollo y anotar qué datos se van a perder (lo cargado después del backup).\n\n### E · El bot de WhatsApp dejó de responder\n\n- Logs con `401` o `OAuthException` desde Meta: el token venció o lo revocaron.\n- Pedir un token nuevo al dueño de la cuenta de Meta y cargarlo en Railway (variable `WHATSAPP_ACCESS_TOKEN` del servicio `pan-comido`). **Nunca en el repo.**\n\n### F · Hay que mostrar la página de mantenimiento\n\n- Repo `pan-comido-mantenimiento` → Actions → **Deploy mantenimiento (manual)** → escribir el nombre del servicio para confirmar.\n- Reemplaza lo que esté publicado. Para volver a la API: Rollback al último deploy de la API, o un nuevo deploy desde `pan-comido`.\n\n## Backups\n\n- Railway → `Postgres` → **Backups**: programación **diaria** activada (se guardan 6 días) y **semanal** (1 mes).\n- Copia lógica propia, desde la VM (Postgres 18 dentro de Docker, para que coincida la versión):\n  ```bash\n  read -rs DB_URL && export DB_URL\n  docker run --rm -e DB_URL postgres:18 \\\n    sh -c 'pg_dump --no-owner --no-acl \"$DB_URL\"' > pancomido-$(date +%F).sql\n  ```\n- ⚠️ El volcado contiene datos de usuarios: **no va al repo**, no se comparte por chat, y se borra cuando ya no hace falta.\n- **Un backup que nunca se restauró no es un backup**: hacer el simulacro de restauración una vez por mes (ver la clase 11).\n\n## Después del incidente\n\n- El monitor cierra el issue solo cuando vuelve a ver la API.\n- En 48 h: **postmortem sin culpables** en el mismo issue (plantilla abajo) y las acciones como issues nuevos.\n\n### Plantilla de postmortem\n\n```markdown\n## Resumen\nQué pasó, en dos líneas.\n\n## Impacto\nQuiénes se vieron afectados, qué no pudieron hacer y durante cuánto tiempo.\n\n## Línea de tiempo (UTC)\n- hh:mm detectado por …\n- hh:mm primera acción …\n- hh:mm servicio restaurado\n\n## Causa raíz\nPor qué pasó (los \"5 por qué\"). Se habla del sistema, no de personas.\n\n## Qué funcionó / qué no\n…\n\n## Acciones\n- [ ] … (con responsable y fecha, cada una como issue)\n```\n"};
+function copyFile(k,b){const t=b.textContent;navigator.clipboard.writeText(FILES[k]).then(()=>{b.textContent='✅ ¡Copiado!';setTimeout(()=>b.textContent=t,1500)}).catch(()=>{b.textContent='No se pudo copiar'})}
+
+/* calculadora de disponibilidad */
+(function(){const r=document.getElementById('sloin');
+ const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return h?`${h} h ${mm} min`:`${mm} min`};
+ const u=()=>{const p=+r.value;document.getElementById('slopct').textContent=p.toFixed(2).replace(/\.?0+$/,'');
+  document.getElementById('slomes').textContent=fmt(30*24*60*(100-p)/100);
+  document.getElementById('slosem').textContent=fmt(7*24*60*(100-p)/100);};
+ r.addEventListener('input',u);r.addEventListener('keydown',e=>e.stopPropagation());u();})();
+
+/* game day */
+const GD=[
+ {t:'A · Después del merge',s:'Se mergeó un PR hace 10 minutos. El smoke del deploy falló y el monitor abrió un incidente: <code>/</code> responde 502.',
+  log:'Deploy pan-comido #14 · deploy ✅ · smoke ❌\nRailway · deployment 9f3c… · Crashed\nError: Cannot find module \'/app/dist/routes/pedidos.js\'',
+  o:['Rollback en Railway al último deployment que andaba; después, git revert por PR y un issue a desarrollo','Restart del servicio hasta que arranque','Arreglar el import en el código y pushear a main'],a:0,
+  f:'Hay un deploy reciente y el anterior andaba: <b>rollback primero</b> (segundos), investigar después. El código lo arregla desarrollo; nosotros revertimos <code>main</code> para que el próximo deploy no repita el error.'},
+ {t:'B · 3 de la mañana',s:'Nadie desplegó nada. A las 03:07 el monitor abre un incidente: la API responde 500 en todas las rutas que usan la base.',
+  log:'{"level":50,"msg":"connect ECONNREFUSED postgres.railway.internal:5432"}\n{"level":50,"msg":"connect ECONNREFUSED postgres.railway.internal:5432"}',
+  o:['Rollback de la API al deploy de ayer','Mirar el servicio Postgres en Railway: ¿está corriendo? Si no, Restart de la base','Borrar el volumen de la base y crearla de nuevo'],a:1,
+  f:'Sin deploy reciente y el error dice que <b>la base no responde</b>: el problema no es la API. Rollback no cambiaría nada. Y nunca se borra el volumen: <b>se borrarían también sus backups</b>.'},
+ {t:'C · La tabla que desapareció',s:'Desarrollo avisa que una tarea de mantenimiento borró por error los pedidos de hoy. La API anda perfecto.',
+  log:'SELECT count(*) FROM pedidos WHERE fecha = current_date;\n count\n-------\n     0',
+  o:['Rollback de la API al deploy anterior','Restaurar el backup de la base desde la pestaña Backups de Postgres, avisando qué se pierde','Volver a cargar los scripts 000–012 del esquema'],a:1,
+  f:'El rollback restaura imagen y variables, <b>no datos</b>. Los scripts del esquema crean tablas vacías. Lo que recupera datos es un <b>backup</b>, y hay que avisar que se pierde lo cargado después.'},
+ {t:'D · Cambio de variable',s:'Alguien cambió <code>FRONT_URL</code> en Railway "para probar". Desde ese momento, el frontend no puede llamar a la API.',
+  log:'Access to fetch at \'https://pan-comido.up.railway.app/login\' from origin\n\'https://localhost:4200\' has been blocked by CORS policy',
+  o:['Pedirle a desarrollo que desactive CORS','Volver FRONT_URL a su valor (o rollback, que también restaura las variables) y anotar el cambio','Hacer un deploy nuevo desde GitHub'],a:1,
+  f:'El rollback de Railway restaura <b>también las variables</b> del deploy elegido. O se corrige la variable directamente. Desactivar CORS abriría la API a cualquier sitio. Y en el postmortem: ¿quién puede cambiar variables de producción?'},
+ {t:'E · El bot no contesta',s:'La API anda, pero el bot de WhatsApp dejó de responder a los clientes.',
+  log:'{"level":50,"msg":"WhatsApp API error 401","error":{"type":"OAuthException",\n "message":"Error validating access token: Session has expired"}}',
+  o:['Restart del servicio','Pedir un token nuevo al dueño de la cuenta de Meta y cargarlo en la variable de Railway','Copiar el token viejo de .env.example'],a:1,
+  f:'El log lo dice: <b>el token venció</b>. Un restart no lo renueva. El nuevo va en la variable del servicio en Railway, <b>nunca</b> en el repo. Y el viejo, si sigue en el historial, debería estar revocado.'},
+ {t:'F · Falsa alarma',s:'A las 14:22 el monitor marca la corrida en rojo. A las 14:37, todo verde. Nadie tocó nada.',
+  log:'Intento 1 → HTTP 000 en 15.0s\nIntento 2 → HTTP 000 en 15.0s\nIntento 3 → HTTP 000 en 15.0s',
+  o:['Ignorarlo: se arregló solo','Cerrar el issue y seguir','Revisar logs y métricas de ese momento, y registrarlo en el issue aunque se haya recuperado'],a:2,
+  f:'"Se arregló solo" no es una causa. Puede ser la red de GitHub, un reinicio de Railway o algo que va a volver. Se registra y se busca un patrón. Si las falsas alarmas se repiten, se ajusta el monitor: <b>una alarma que se ignora deja de servir</b>.'}
+];
+(function(){
+ const tabs=document.getElementById('gdtabs'),box=document.getElementById('gdesc');let ok=0;document.getElementById('gdtot').textContent=GD.length;
+ const est=GD.map(()=>({done:false}));
+ function show(i){[...tabs.children].forEach((b,k)=>b.classList.toggle('on',k===i));const g=GD[i];
+  box.innerHTML=`<h3>${g.t}</h3><p class="sint">${g.s}</p><pre class="term">${g.log.replace(/</g,'&lt;')}</pre><div class="ops">${g.o.map((o,k)=>`<button data-k="${k}">${'ABC'[k]}. ${o}</button>`).join('')}</div><div class="fb"></div>`;
+  const bs=[...box.querySelectorAll('.ops button')],fb=box.querySelector('.fb');
+  if(est[i].done){bs[g.a].classList.add('right');if(est[i].pick!==g.a)bs[est[i].pick].classList.add('wrong');fb.innerHTML=g.f;fb.classList.add('on');}
+  bs.forEach(b=>b.onclick=()=>{if(est[i].done)return;const k=+b.dataset.k;est[i]={done:true,pick:k};if(k===g.a)ok++;
+   document.getElementById('gdok').textContent=ok;tabs.children[i].classList.add('done');show(i);});}
+ GD.forEach((g,i)=>{const b=document.createElement('button');b.textContent=g.t;b.onclick=()=>show(i);tabs.appendChild(b)});
+ show(0);})();
+
+/* checklist del práctico */
+(function(){const cs=[...document.querySelectorAll('#lab input')];
+ const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+  document.getElementById('labbar').style.width=(n/cs.length*100)+'%';
+  document.getElementById('labtxt').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🚨 ¡Listos para operar!':'');};
+ cs.forEach(c=>c.addEventListener('change',u));u();})();
+</script>
+</body>
+</html>
