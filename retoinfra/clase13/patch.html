@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tests de API en modo informativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+.cost{display:flex;flex-direction:column;gap:10px;max-width:1000px}
+.cost .cr{display:grid;grid-template-columns:260px 1fr 280px;gap:14px;align-items:center;font-size:17px}
+.cost .cr div{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.cost .cr i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.cost .cr b{font-size:15px;color:var(--pri)}
+.cost .cr.bad b{color:#d64545}.cost .cr.bad i{background:linear-gradient(90deg,var(--acc),#d64545)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.tdd{display:flex;flex-direction:column;gap:10px}
+.tdd div{border-radius:12px;padding:16px 20px;font-size:19px;border:2px solid}
+.tdd small{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+.tdd .r{border-color:#d64545;background:#fdecec}.tdd .g{border-color:#1f9d55;background:#e9f7ef}.tdd .b{border-color:#2851a3;background:#eef3fd}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:24px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 24px;font:800 18px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lbl2{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 10px;border-radius:7px 7px 0 0;background:#e3e7ee;color:#33415c}
+.lbl2.y{background:var(--pri);color:#fff}
+.lbl2+pre.term{border-top-left-radius:0}
+.rule{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.rule>b{flex:none;width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:16px}
+.rule h3{font-size:17px;margin:0}.rule p{font-size:15px;margin:2px 0 0;color:var(--muted)}
+.yv{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yvbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px;min-height:34px}
+.yvbar select{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+#yin{width:100%;height:52vh;font:14px/1.6 'JetBrains Mono',monospace;background:var(--term);color:var(--term-ink);border:0;border-radius:12px;padding:16px;resize:none;tab-size:4;outline:none}
+#yin:focus{box-shadow:0 0 0 3px var(--pri-2)}
+.yout{height:52vh;overflow:auto;margin:0;font:14px/1.6 'JetBrains Mono',monospace;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap}
+.yout.ok{border-color:var(--ok)}.yout.err{border-color:#d64545;background:#fdecec;color:#8a1f1f}
+#ystat.ok{color:var(--ok)}#ystat.err{color:#d64545}
+.yout .s{color:#0f6b78}.yout .n{color:#e8742c;font-weight:700}.yout .b{color:#6b4fb3;font-weight:700}.yout .z{color:#5b6578;font-style:italic}
+table.trap td:first-child{font-family:'JetBrains Mono',monospace;white-space:pre}
+table.trap td:nth-child(2){color:#d64545}
+.net{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbox{border:2px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;font-weight:800;background:var(--card);min-width:150px}
+.nbox small{display:block;font-weight:500;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.nbox.out{border-color:#9db6ec;background:#f3f7ff}
+.nbox.s{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.nbox.db{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+.narrow{font-size:13px;color:var(--muted);font-weight:700}
+.ncont{border:2px dashed var(--pri);border-radius:16px;padding:22px 18px 16px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.nlbl{position:absolute;top:-11px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;font-weight:800;color:var(--pri)}
+.nrow{display:flex;gap:14px}
+.ci-flow{display:flex;align-items:center;gap:8px;margin:22px 0 4px;flex-wrap:wrap}
+.ci-flow div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}
+.ci-flow div.ok{border-color:var(--ok)}.ci-flow div.next{border-style:dashed;color:var(--muted)}
+.ci-flow div small{display:block;font-size:11px;font-weight:600}
+.ci-flow span{color:var(--pri);font-weight:800;font-size:20px}
+.vocab .v-wf{border:2px solid var(--pri);border-radius:14px;padding:14px;background:var(--pri-soft)}
+.vocab small{color:var(--muted);font-size:12px}
+.v-ev{margin:8px 0;background:var(--acc-soft);border-radius:8px;padding:6px 10px;font-size:14px}
+.v-jobs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v-job{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px}
+.v-job b{display:block}.v-job small{display:block;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.v-step{font-size:13px;background:#eef0f4;border-radius:6px;padding:5px 8px;margin-top:5px}
+.v-step i{color:var(--muted);font-size:11px}
+.runner{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap}
+.runner div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;font-size:28px;position:relative}
+.runner div b{position:absolute;top:6px;left:8px;font-size:12px;color:var(--pri)}
+.runner div span{display:block;font-size:13px;font-weight:600;margin-top:6px}
+.runner div.dead{border-color:#d64545;background:#fdecec}
+.runner i{align-self:center;color:var(--pri);font-style:normal;font-weight:800}
+ol.steps2{padding-left:22px}ol.steps2 li{font-size:16px;margin:6px 0}
+.pr-mock{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.pr-h{padding:14px 18px;font-weight:800;border-bottom:1px solid var(--line)}.pr-h span{color:var(--muted);font-weight:500}
+.pr-c{padding:11px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.pr-c small{color:var(--muted);font-weight:500;margin-left:8px}
+.pr-c.bad{color:#d64545}.pr-c.ok{color:var(--ok)}.pr-c.skip{color:var(--muted)}
+.pr-btn{margin:14px 18px 18px;border-radius:10px;padding:12px;background:#fdecec;color:#8a1f1f;font-weight:800;border:1px solid #f3b9b9}
+.pr-btn small{display:block;font-weight:500;font-size:13px}
+.sim-ctrl label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:15px;background:var(--card)}
+.sim-ctrl label:hover{border-color:var(--pri)}
+.sim-ctrl input{margin-top:3px;width:17px;height:17px;accent-color:var(--acc)}
+.sim-pipe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
+.sj{border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;background:#fff;transition:.25s}
+.sj small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.sj.ok{border-color:var(--ok);background:#e9f7ef;color:#146c3b}.sj.bad{border-color:#d64545;background:#fdecec;color:#8a1f1f}.sj.skip{color:var(--muted);background:#f1f3f6;border-style:dashed}
+.sj.col{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0}
+.sim-res{margin-top:16px;border-radius:12px;padding:14px 18px;font-size:16px}
+.sim-res.ok{background:#e9f7ef;border:2px solid var(--ok)}.sim-res.bad{background:#fdecec;border:2px solid #d64545}
+.ci-flow div.done{border-color:var(--ok);color:#146c3b;background:#e9f7ef}
+.ci-flow div.now{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+pre.term .del{color:#ff8a8a;text-decoration:line-through}pre.term .add{color:#7ee0a1;font-weight:700}
+.design2{display:flex;flex-direction:column;gap:8px}
+.wfbox{border:2px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff}
+.wfbox.ci{border-color:var(--pri)}.wfbox.dp{border-color:var(--acc)}
+.wft{font-weight:800;font-size:16px}.wfon{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.wfjobs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wfjobs div{background:#eef0f4;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+.wfjobs div.cijob{background:var(--pri-soft);color:var(--pri)}.wfjobs div.gate{background:#fff3c4;color:#7a5b00}
+.wfjobs div small{font-weight:500;color:var(--muted)}
+.wfjobs i{font-style:normal;color:var(--pri);font-weight:800}
+.calls{align-self:flex-start;margin-left:40px;font-size:14px;color:var(--pri);line-height:1.3}
+.calls small{color:var(--muted)}
+.gh-graph{display:flex;align-items:center;gap:10px}
+.gh-graph i{font-style:normal;color:var(--muted);font-weight:800}
+.ghcol{display:flex;flex-direction:column;gap:8px;flex:1}
+.ghj{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;background:#fff}
+.ghj small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.ghj.ok{border-color:var(--ok)}.ghj.bad{border-color:#d64545;color:#8a1f1f;background:#fdecec}.ghj.skip{border-style:dashed;color:var(--muted);background:#f1f3f6}
+.toggle-demo{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.toggle-demo label{display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}
+.toggle-demo input{width:20px;height:20px;accent-color:var(--acc)}
+.tflow{display:flex;align-items:center;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
+.tflow div{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+.tflow div.wait{border-color:#e0a800;background:#fff3c4;color:#7a5b00}
+.tflow i{font-style:normal;color:var(--pri);font-weight:800}
+.tlabel{font-size:18px;font-weight:800}
+.trip{display:flex;gap:6px}
+.trip div{flex:1;border:2px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;font-size:26px;background:#fff;transition:.25s}
+.trip div b{display:block;font-size:12px;margin-top:4px}
+.trip div.past{border-color:var(--ok);background:#e9f7ef}
+.trip div.hot{border-color:var(--acc);background:var(--acc-soft);transform:translateY(-6px);box-shadow:0 10px 22px rgba(232,116,44,.25)}
+table.tight th,table.tight td{padding:7px 10px}
+.wfjobs .col4{display:flex;flex-direction:column;gap:4px;background:none!important;padding:0!important}
+.wfjobs .col4 div{background:#eef0f4;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+#rxin{width:100%;height:96px;font:13px/1.5 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:10px;padding:10px;resize:none;margin:6px 0 10px;word-break:break-all}
+#rxin:focus{outline:none;border-color:var(--pri)}
+.rxrow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg);margin-top:6px;font-size:15px}
+.rxrow b.hit{color:#d64545}.rxrow b.miss{color:var(--muted)}
+.issue{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff}
+.issue .ih{font-weight:800;font-size:16px;margin-bottom:8px}
+.issue .lbls i{font-style:normal;font-size:11px;font-weight:700;background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:2px 8px;margin-left:6px}
+.issue p{font-size:15px;margin:6px 0}
+.sim-pipe5{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<style>
+.gh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.gh .j{border:2px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);font-weight:700;font-size:15px}
+.gh .j small{display:block;font-weight:500;font-size:12px}
+.gh .j.ok{border-color:var(--ok);color:var(--ok)}
+.gh .j.bad{border-color:var(--bad);color:var(--bad)}
+.gh .j.warn{border-color:#c49a1a;color:#a07c10;background:#fff8e1}
+.gh .j.skip{border-style:dashed;color:#8a94a3}
+.gh i{font-style:normal;color:#8a94a3;font-size:20px}
+.gh .col{display:flex;flex-direction:column;gap:6px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vs h3.bad{color:var(--bad)}.vs h3.ok{color:var(--ok)}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.edit .lbl{font-weight:800;font-size:14px;margin-bottom:4px}
+.edit .lbl.antes{color:var(--bad)}.edit .lbl.despues{color:var(--ok)}
+.edit pre.term{font-size:12.5px}
+.add{background:rgba(46,160,90,.28);border-radius:3px}
+</style>
+
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Pedido de otro equipo</div>
+  <h1>Testing necesita la app <span class="hl">publicada</span> 🧪</h1>
+  <p class="lead" style="margin-top:18px">La cátedra de testing quiere probar Pan Comido desplegada, con sus errores incluidos. Nuestro pipeline la frena porque los tests de API fallan. Hoy cambiamos ese job a <b>informativo</b>, sin apagarlo y sin abrir otros agujeros.</p>
+  <div class="meta">
+    <div class="pill">📄 <b>.github/workflows/ci.yml</b></div>
+    <div class="pill">🔀 <b>PR + issue de seguimiento</b></div>
+    <div class="pill">⏱️ <b>~45 minutos</b></div>
+  </div>
+</section>
+
+<!-- 2 SITUACION -->
+<section class="slide">
+  <div class="kicker">La situación</div>
+  <h2>Un job en rojo <span class="hl">frena a dos cátedras</span></h2>
+  <div class="gh">
+    <div class="col">
+      <div class="j ok">🔐 Secretos</div>
+      <div class="j ok">📦 Dependencias</div>
+      <div class="j bad">🧪 Tests de API<small>❌ 117 fallas</small></div>
+      <div class="j ok">🔨 Compilación</div>
+    </div><i>→</i>
+    <div class="j skip">🐳 Imagen<small>⊘ no corre</small></div><i>→</i>
+    <div class="j skip">🚀 Deploy<small>⊘ no corre</small></div><i>→</i>
+    <div class="j skip">🔍 Smoke</div>
+  </div>
+  <p class="small" style="margin-top:-4px">El resto de los jobs, como esperamos verlos: confírmenlo en el último run antes de empezar.</p>
+  <div class="grid g2">
+    <div class="card pri"><h3>Lo que ya sabemos</h3><ul class="clean">
+      <li>Las fallas tienen <b>3 causas</b>, ya diagnosticadas: 1 bug de la app y tests desactualizados</li>
+      <li>El arreglo es código de <b>desarrollo</b>: no lo tocamos nosotros</li>
+      <li>Desarrollo todavía no lo aplicó</li></ul></div>
+    <div class="card acc"><h3>Lo que pide testing</h3><ul class="clean">
+      <li>La app publicada, <b>con</b> sus errores, para verificarlos ellos</li>
+      <li>No pueden esperar: tienen clase</li>
+      <li>Y nosotros tampoco: nuestra clase está frenada</li></ul></div>
+  </div>
+</section>
+
+<!-- 3 DEBATE -->
+<section class="slide">
+  <div class="kicker">💬 Debate · 6 minutos</div>
+  <div class="debate">
+    <div class="prompt">¿Está bien dejar pasar al deploy una app con <span class="hl">tests que fallan</span>?</div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>🗣️ argumentos</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="pasar">
+        <button>No, nunca: para eso armamos el pipeline</button>
+        <button>Sí, si es temporal, visible y con fecha de vuelta</button>
+        <button>Sí, y de paso dejamos pasar también los secretos</button>
+        <button>Que lo decida desarrollo</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>¿Es lo mismo un test que falla que un token filtrado?</li>
+          <li>¿Quién usa hoy esta app? ¿Hay clientes reales o solo testing?</li>
+          <li>¿Cómo evitamos que "temporal" se vuelva "para siempre"?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li>Un test que falla muestra un <b>riesgo conocido</b>; un secreto filtrado es un <b>daño</b>. Los secretos siguen bloqueando, sin discusión.</li>
+          <li>Hoy no hay clientes: el que va a usar la app es testing, que <b>quiere</b> ver los errores.</li>
+          <li>Lo temporal se cuida con tres cosas: que se <b>vea</b> (warning), que quede <b>escrito</b> (comentario e issue) y que tenga <b>fecha</b>.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 OPCIONES -->
+<section class="slide">
+  <div class="kicker">¿Cómo lo hacemos?</div>
+  <h2>Comentar el job <span class="hl">no funciona</span></h2>
+  <div class="vs">
+    <div>
+      <h3 class="bad">❌ Comentar o borrar el job</h3>
+<pre class="term" style="font-size:12.5px">  <span class="c"># api-tests:</span>
+  <span class="c">#   name: API · tests (Postgres 18)</span>
+  <span class="c">#   …</span>
+
+  <span class="k">api-docker</span>:
+    <span class="k">needs</span>: [secretos, dependencias, <b style="color:#ff8a8a">api-tests</b>, api-build]</pre>
+      <p><code>api-docker</code> todavía lo nombra en <code>needs</code>: GitHub marca el workflow como <b>inválido</b> y no corre nada. Y los tests dejan de correr: nadie ve si mejoran o empeoran.</p>
+    </div>
+    <div>
+      <h3 class="ok">✅ Hacer el job informativo</h3>
+      <ul class="clean">
+        <li>Los tests <b>siguen corriendo</b> y el log muestra cada falla.</li>
+        <li>El job queda en verde, así que no frena a <code>api-docker</code>.</li>
+        <li>Un <b>warning</b> en el resumen del run avisa que fallaron.</li>
+        <li>Volver atrás es borrar 3 cosas.</li>
+      </ul>
+      <div class="callout"><p>La herramienta: <code>continue-on-error: true</code> <b>en los pasos</b>, no en el job.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 CONTINUE ON ERROR -->
+<section class="slide">
+  <div class="kicker">La herramienta</div>
+  <h2><code>continue-on-error</code>: <span class="hl">en el paso</span></h2>
+  <div class="grid g2">
+    <div>
+<pre class="term" style="font-size:13px">- <span class="k">name</span>: Ejecutar tests
+  <span class="k">id</span>: tests                    <span class="c"># para preguntar por él después</span>
+  <span class="k">continue-on-error</span>: true     <span class="c"># si falla, el job sigue</span>
+  <span class="k">run</span>: npm test</pre>
+      <table class="t tight" style="margin-top:10px">
+        <tr><th>Si npm test falla…</th><th>Resultado</th></tr>
+        <tr><td><code>steps.tests.outcome</code></td><td><b>failure</b> (lo que pasó de verdad)</td></tr>
+        <tr><td><code>steps.tests.conclusion</code></td><td>success (lo que cuenta para el job)</td></tr>
+        <tr><td>El job</td><td>✅ verde</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="card pri"><h3>¿Por qué en el paso y no en el job?</h3><p>Con <code>continue-on-error</code> en el paso, el job termina en verde y todo lo que viene después lo ve en verde: <code>api-docker</code>, el workflow, y <code>deploy.yml</code>, que llama a <code>ci.yml</code>. Es el comportamiento documentado y predecible.</p></div>
+      <div class="card acc" style="margin-top:12px"><h3>⚠️ El efecto secundario</h3><p>Como el paso "no falló", <code>if: failure()</code> deja de detectarlo. Para saber si falló hay que mirar <code>steps.tests.outcome</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="1" data-exp="Con continue-on-error, el paso falla de verdad (outcome = failure), pero para el job cuenta como exitoso (conclusion = success). Por eso if: failure() no se activa: el job no está en estado de falla. Para detectar el fallo hay que preguntar por steps.&lt;id&gt;.outcome.">
+    <div class="q">Le pusimos <code>continue-on-error: true</code> a "Ejecutar tests". Los tests fallan. ¿Se ejecuta un paso con <code>if: failure()</code>?</div>
+    <div class="opts">
+      <button class="opt">Sí, siempre que un paso anterior haya fallado</button>
+      <button class="opt">No: el job no quedó en falla; hay que mirar <code>steps.tests.outcome</code></button>
+      <button class="opt">Solo si el paso está en el mismo job</button>
+      <button class="opt">Depende de la versión de Node que se esté usando en el runner de GitHub</button>
+    </div></div></section>
+
+<!-- 7 CAMBIO 1 -->
+<section class="slide">
+  <div class="kicker">Cambio 1 de 4 · los dos pasos de la base</div>
+  <h2>Los pasos que <span class="hl">pueden fallar</span></h2>
+  <div class="edit">
+    <div>
+      <div class="lbl antes">Antes</div>
+<pre class="term">- <span class="k">name</span>: Levantar Postgres 18 con los scripts del repo
+  <span class="k">run</span>: docker compose up -d --wait database
+
+…
+
+- <span class="k">name</span>: Ejecutar tests
+  <span class="k">working-directory</span>: api
+  <span class="k">run</span>: npm test</pre>
+    </div>
+    <div>
+      <div class="lbl despues">Después</div>
+<pre class="term">- <span class="k">name</span>: Levantar Postgres 18 con los scripts del repo
+  <span class="add"><span class="k">id</span>: base</span>
+  <span class="add"><span class="k">continue-on-error</span>: true          <span class="c"># ⚠️ modo informativo temporal</span></span>
+  <span class="k">run</span>: docker compose up -d --wait database
+
+…
+
+- <span class="k">name</span>: Ejecutar tests
+  <span class="add"><span class="k">id</span>: tests</span>
+  <span class="add"><span class="k">continue-on-error</span>: true          <span class="c"># ⚠️ modo informativo temporal</span></span>
+  <span class="k">working-directory</span>: api
+  <span class="k">run</span>: npm test</pre>
+    </div>
+  </div>
+  <div class="callout"><p>¿Por qué también "Levantar Postgres"? Si la base no arranca, <code>npm test</code> falla igual. Los dos pasos tienen que poder fallar sin frenar. <b>Instalar dependencias</b> no se toca: si eso falla, es un problema real del pipeline.</p></div>
+</section>
+
+<!-- 8 CAMBIO 2 Y 3 -->
+<section class="slide">
+  <div class="kicker">Cambios 2 y 3 de 4 · ver el fallo</div>
+  <h2>Que el fallo <span class="hl">no pase desapercibido</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="lbl" style="font-weight:800;font-size:14px">2 · Los logs de la base: cambiar la condición</div>
+<pre class="term" style="font-size:12.5px">- <span class="k">name</span>: Logs de la base (si algo falló)
+  <span class="add"><span class="k">if</span>: steps.base.outcome == 'failure' || steps.tests.outcome == 'failure'</span>
+  <span class="k">run</span>: docker compose logs database</pre>
+      <p class="small">Antes decía <code>if: failure()</code>, que ya no se activa.</p>
+    </div>
+    <div>
+      <div class="lbl" style="font-weight:800;font-size:14px">3 · Paso nuevo: el aviso</div>
+<pre class="term" style="font-size:12px">- <span class="k">name</span>: Avisar si los tests fallaron
+  <span class="k">if</span>: steps.base.outcome == 'failure' || steps.tests.outcome == 'failure'
+  <span class="k">env</span>:
+    <span class="k">BASE</span>: ${{ steps.base.outcome }}
+    <span class="k">TESTS</span>: ${{ steps.tests.outcome }}
+  <span class="k">run</span>: |
+    echo "::warning title=Tests de API en modo informativo::Base: $BASE · Tests: $TESTS. …"
+    {
+      echo "### ⚠️ Tests de API en modo informativo"
+      echo "| Paso | Resultado |"
+      …
+    } >> "$GITHUB_STEP_SUMMARY"</pre>
+    </div>
+  </div>
+  <div class="callout"><p><code>::warning</code> aparece en amarillo en el run y en el PR. <code>$GITHUB_STEP_SUMMARY</code> escribe una tabla en el resumen del run. Y los valores entran por <code>env:</code>, como aprendimos en la clase 10.</p></div>
+</section>
+
+<!-- 9 CAMBIO 4 -->
+<section class="slide">
+  <div class="kicker">Cambio 4 de 4 · dejarlo escrito</div>
+  <h2>El comentario que <span class="hl">explica la decisión</span></h2>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+<pre class="term" style="font-size:12px">  <span class="c">#  ⚠️ MODO INFORMATIVO TEMPORAL</span>
+  <span class="c">#  Decisión: los tests de API fallan y eso impide desplegar. La cátedra de</span>
+  <span class="c">#  testing necesita la aplicación publicada para probarla.</span>
+  <span class="c">#  Mientras tanto, los tests SIGUEN CORRIENDO y el resultado queda en el log</span>
+  <span class="c">#  y como warning en el resumen del run, pero no bloquean el deploy.</span>
+  <span class="c">#  Siguen siendo bloqueantes: secretos, dependencias, compilación e imagen.</span>
+  <span class="c">#  …</span>
+  <span class="c">#  Issue de seguimiento: #___   ·   Volver a bloqueante antes del: __/__/____</span>
+  <span class="c">#  Para volver a bloqueante: borrar las dos líneas "continue-on-error: true"</span>
+  <span class="c">#  de este job y el paso "Avisar si los tests fallaron".</span>
+  <span class="k">api-tests</span>:
+    <span class="k">name</span>: API · tests (Postgres 18)     <span class="c"># ← el nombre NO cambia</span></pre>
+    <div>
+      <div class="card pri"><h3>Completen los blancos</h3><ul class="clean">
+        <li>El número del issue que van a abrir</li>
+        <li>Una fecha <b>real</b> para volver a bloqueante</li></ul></div>
+      <div class="card acc" style="margin-top:12px"><h3>¿Por qué no "· informativo" en el nombre?</h3><p>El ruleset de <code>main</code> pide este check <b>por su nombre</b>. Si lo cambian, los PR quedan esperando un check que ya no existe (lo vimos en la clase 10).</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="3" data-exp="Un test que falla es un riesgo conocido, visible y que testing quiere revisar. Un secreto filtrado ya es un daño: cualquiera con acceso al repo puede usarlo. Por eso el job de secretos sigue bloqueando: ni este cambio ni ningún pedido lo pasan a informativo.">
+    <div class="q">Con este cambio, ¿qué pasa si alguien sube un token al <code>.env.example</code>?</div>
+    <div class="opts">
+      <button class="opt">Pasa al deploy con un warning, igual que los tests</button>
+      <button class="opt">Pasa, porque el job de secretos también quedó informativo</button>
+      <button class="opt">Depende de si el token es de WhatsApp o de otro servicio, porque la regla propia es solo para Meta</button>
+      <button class="opt">El deploy se bloquea: el job de secretos no cambió</button>
+    </div></div></section>
+
+<!-- 11 PR E ISSUE -->
+<section class="slide">
+  <div class="kicker">El proceso</div>
+  <h2>Rama, issue y <span class="hl">PR</span></h2>
+  <div class="grid g2">
+    <div>
+<pre class="term" style="font-size:13px"><span class="p">$</span> git switch main
+<span class="p">$</span> git pull
+<span class="p">$</span> git switch -c ci/tests-informativos
+<span class="c"># … los 4 cambios en .github/workflows/ci.yml …</span>
+<span class="p">$</span> git add .github/workflows/ci.yml
+<span class="p">$</span> git commit -m "ci: tests de API en modo informativo (temporal)"
+<span class="p">$</span> git push -u origin ci/tests-informativos</pre>
+      <div class="callout"><p>Primero el <b>issue</b> (para tener el número), después el commit con el número en el comentario, después el PR.</p></div>
+    </div>
+    <div>
+      <div class="card pri"><h3>📝 El issue</h3><p class="small">Título y texto listos para copiar:</p><button class="btn-mini" onclick="copyFile('issue',this)">📋 Copiar issue</button></div>
+      <div class="card pri" style="margin-top:12px"><h3>🔀 El PR</h3><ul class="clean">
+        <li>Título: <code>ci: tests de API en modo informativo (temporal)</code></li>
+        <li>En la descripción: <code>Relacionado con #___</code> (no "Closes": el issue se cierra al volver a bloqueante)</li>
+        <li>Revisión de otro integrante del equipo</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 RESULTADO -->
+<section class="slide">
+  <div class="kicker">Lo que tienen que ver después del merge</div>
+  <h2>Deploy pan-comido, <span class="hl">ahora sí</span></h2>
+  <div class="gh">
+    <div class="col">
+      <div class="j ok">🔐 Secretos</div>
+      <div class="j ok">📦 Dependencias</div>
+      <div class="j warn">🧪 Tests de API<small>✅ con ⚠️ warning</small></div>
+      <div class="j ok">🔨 Compilación</div>
+    </div><i>→</i>
+    <div class="j ok">🐳 Imagen</div><i>→</i>
+    <div class="j ok">🚀 Deploy</div><i>→</i>
+    <div class="j ok">🔍 Smoke<small>ya no ve la página de mantenimiento</small></div>
+  </div>
+  <div class="grid g2">
+    <div class="card pri"><h3>✅ Verificar</h3><ul class="clean">
+      <li>En el resumen del run: la tabla "Tests de API en modo informativo"</li>
+      <li>En el log de "Ejecutar tests": las fallas, con detalle</li>
+      <li><code>curl -i https://pan-comido.up.railway.app/</code>: sin el encabezado <code>x-pan-comido-mantenimiento</code></li></ul></div>
+    <div class="card acc"><h3>❓ ¿Y si el deploy sigue sin salir?</h3><p>Entonces frena otro job: <b>secretos</b> (eso no se destraba) o <b>compilación</b>. Miren cuál quedó en rojo y avisen: no se pasa a informativo nada más sin discutirlo.</p></div>
+  </div>
+</section>
+
+<!-- 13 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico</div>
+  <h2>Checklist del <span class="hl">equipo</span></h2>
+  <div class="bar"><div id="labbar"></div></div><p class="small" id="labtxt">0 de 10 completadas</p>
+  <div class="grid g2" style="margin-top:6px" id="lab">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> Abrir el issue de seguimiento (botón de la diapositiva anterior).</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Rama <code>ci/tests-informativos</code> desde <code>main</code> actualizado.</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> Cambio 1: <code>id</code> y <code>continue-on-error</code> en los dos pasos.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> Cambio 2: condición de "Logs de la base".</span></label>
+      <label class="check"><input type="checkbox"><span><b>5.</b> Cambio 3: paso "Avisar si los tests fallaron".</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>6.</b> Cambio 4: comentario con número de issue y fecha. El <code>name:</code> no se toca.</span></label>
+      <label class="check"><input type="checkbox"><span><b>7.</b> PR, revisión y merge.</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> 📸 El run con el warning y la tabla del resumen.</span></label>
+      <label class="check"><input type="checkbox"><span><b>9.</b> 📸 Deploy y smoke en verde.</span></label>
+      <label class="check"><input type="checkbox"><span><b>10.</b> Avisar a testing que la app está publicada, con el link al issue.</span></label>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+    <button class="btn-mini" onclick="copyFile('ci',this)">📋 Copiar ci.yml completo</button>
+    <span class="small">Para comparar al final, o para destrabarse. Primero intenten hacer los cambios ustedes.</span>
+  </div>
+</section>
+
+<!-- 14 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>Bajar una barrera<br>también es <span class="hl">una decisión de ingeniería</span></h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean">
+      <li>Informativo no es apagado: los tests siguen corriendo</li>
+      <li><code>continue-on-error</code> en el paso, y <code>outcome</code> para ver el fallo</li>
+      <li>Los secretos nunca pasan a informativo</li>
+      <li>Lo temporal se cuida: visible, escrito y con fecha</li></ul></div>
+    <div class="card acc"><h3>🔁 Cuando desarrollo aplique los arreglos</h3><ul class="clean">
+      <li>Los tests pasan solos</li>
+      <li>Se borran los 3 cambios y vuelven a bloquear</li>
+      <li>Se cierra el issue</li></ul></div>
+  </div>
+</section>
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Tests en modo informativo</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='tests-informativos-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+
+/* copiar archivos */
+const FILES={"ci": "# ============================================================================\n#  .github/workflows/ci.yml · Pipeline de PRUEBAS de Pan Comido (API)\n#  Versión clase 10: con seguridad del pipeline\n# ----------------------------------------------------------------------------\n#  En cada PR hacia main (y cuando lo llame deploy.yml):\n#    1. secretos:     busca tokens y contraseñas en el código (gitleaks).\n#    2. dependencias: busca vulnerabilidades conocidas en las librerías (npm audit).\n#    3. api-tests:    levanta Postgres 18 con los scripts del repo y corre npm test.\n#                     ⚠️ HOY EN MODO INFORMATIVO (ver el bloque del job): si\n#                     falla, avisa con un warning pero NO bloquea el deploy.\n#    4. api-build:    compila el TypeScript igual que en producción.\n#    5. api-docker:   si 1–4 pasan, construye la imagen, la escanea (Trivy)\n#                     y prueba que arranca.\n#\n#  Si cualquiera de los BLOQUEANTES falla, deploy.yml no despliega (needs: ci).\n#\n#  Novedades de la clase 10:\n#    · permissions: el GITHUB_TOKEN solo puede LEER el repo.\n#    · Acciones fijadas por SHA (un tag se puede mover; un SHA no).\n#    · Imágenes fijadas por versión (nunca \"latest\").\n#    · checkout sin dejar credenciales guardadas (persist-credentials: false).\n#    · Jobs nuevos: dependencias (npm audit) y escaneo de la imagen (Trivy).\n#\n#  No usa NINGUNA credencial real: ni de WhatsApp ni de producción.\n# ============================================================================\n\nname: CI pan-comido\n\non:\n  pull_request:\n    branches: [main]\n  workflow_call:          # para que deploy.yml lo pueda llamar\n  workflow_dispatch:      # botón \"Run workflow\"\n\n# Mínimo privilegio: el token automático de GitHub (GITHUB_TOKEN) solo puede\n# leer el código. No puede pushear, ni crear releases, ni tocar issues.\n# Cualquier permiso que no aparece acá queda en \"none\".\npermissions:\n  contents: read\n\njobs:\n  # --------------------------------------------------------------------------\n  #  1 · Secretos: ¿hay tokens o contraseñas reales escritos en el repo?\n  # --------------------------------------------------------------------------\n  secretos:\n    name: Seguridad · secretos en el código\n    runs-on: ubuntu-latest\n    steps:\n      # Acción fijada por SHA. El comentario dice a qué versión corresponde\n      # (Dependabot lo actualiza solo). persist-credentials: false → checkout\n      # no deja el GITHUB_TOKEN guardado en la configuración de git: ningún\n      # paso posterior lo necesita, así que no queda al alcance de nadie.\n      - name: Checkout\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0\n        with:\n          persist-credentials: false\n\n      # gitleaks desde su imagen oficial, con versión FIJA (no \"latest\").\n      #   --redact  → en el log se ve DÓNDE está el secreto, pero no su valor.\n      #   exit code → 1 si encuentra algo: el job falla y el deploy se bloquea.\n      # Revisa los archivos tal como están (modo dir), no el historial de git.\n      - name: Buscar secretos con gitleaks\n        run: |\n          docker run --rm -v \"$PWD:/repo\" ghcr.io/gitleaks/gitleaks:v8.30.1 \\\n            dir /repo \\\n            --config /repo/.gitleaks.toml \\\n            --redact \\\n            --verbose \\\n            --no-banner\n\n  # --------------------------------------------------------------------------\n  #  2 · Dependencias: ¿alguna librería tiene vulnerabilidades conocidas?\n  # --------------------------------------------------------------------------\n  dependencias:\n    name: Seguridad · dependencias (npm audit)\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0\n        with:\n          persist-credentials: false\n\n      - name: Instalar Node 22\n        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0\n        with:\n          node-version: \"22\"\n\n      # BLOQUEA: solo las dependencias que van a producción (--omit=dev), y\n      # solo si hay vulnerabilidades altas o críticas. npm audit lee el\n      # package-lock.json: no hace falta instalar nada.\n      - name: Dependencias de producción (bloquea si hay high o critical)\n        working-directory: api\n        run: npm audit --omit=dev --audit-level=high\n\n      # INFORMA: todas las dependencias, incluidas las de desarrollo (tests,\n      # compilador). No entran a la imagen, así que no bloquean el deploy,\n      # pero el reporte queda en el log para abrir un issue a desarrollo.\n      # ⚠️ Nunca \"npm audit fix --force\" desde el pipeline: puede cambiar de\n      # versión mayor una librería (y el código no es nuestro).\n      - name: Todas las dependencias (informativo)\n        working-directory: api\n        continue-on-error: true\n        run: npm audit\n\n  # --------------------------------------------------------------------------\n  #  3 · Tests de la API contra una base de datos real\n  # --------------------------------------------------------------------------\n  #  ⚠️ MODO INFORMATIVO TEMPORAL\n  #  Decisión: los tests de API fallan y eso impide desplegar. La cátedra de\n  #  testing necesita la aplicación publicada para probarla.\n  #  Mientras tanto, los tests SIGUEN CORRIENDO y el resultado queda en el log\n  #  y como warning en el resumen del run, pero no bloquean el deploy.\n  #  Siguen siendo bloqueantes: secretos, dependencias, compilación e imagen.\n  #\n  #  Cómo se hizo: continue-on-error en los dos pasos que dependen de la base\n  #  (levantarla y correr los tests). El job queda en verde y el detalle del\n  #  fallo se ve en esos pasos.\n  #  Por qué no se comentó el job: api-docker lo nombra en \"needs\"; sin el job,\n  #  el workflow entero queda inválido.\n  #  Por qué NO se cambió el \"name:\": el ruleset de main pide este check por su\n  #  nombre; con otro nombre, los PR quedarían esperando un check que no existe.\n  #\n  #  Issue de seguimiento: #___   ·   Volver a bloqueante antes del: __/__/____\n  #  Para volver a bloqueante: borrar las dos líneas \"continue-on-error: true\"\n  #  de este job y el paso \"Avisar si los tests fallaron\".\n  api-tests:\n    name: API · tests (Postgres 18)\n    runs-on: ubuntu-latest\n    # Variables de prueba, visibles a todos los pasos del job.\n    # Son de usar y tirar: la base nace y muere con la VM del runner.\n    env:\n      PGHOST: localhost\n      PGUSER: postgres\n      PGPASSWORD: postgres\n      PGDATABASE: pancomido\n      PGPORT: \"5432\"\n      FRONT_URL: http://localhost:4200\n      FASTIFY_SECRET: solo-para-ci    # valor de prueba: no es un secreto real\n    steps:\n      - name: Checkout\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0\n        with:\n          persist-credentials: false\n\n      # docker-compose.yaml y la API (src/app.ts) leen el .env de la raíz.\n      # Lo creamos con los valores de prueba de arriba.\n      - name: Crear .env de CI\n        run: |\n          cat > .env <<EOF\n          PGHOST=$PGHOST\n          PGUSER=$PGUSER\n          PGPASSWORD=$PGPASSWORD\n          PGDATABASE=$PGDATABASE\n          PGPORT=$PGPORT\n          FRONT_URL=$FRONT_URL\n          FASTIFY_SECRET=$FASTIFY_SECRET\n          EOF\n\n      - name: Levantar Postgres 18 con los scripts del repo\n        id: base\n        continue-on-error: true          # ⚠️ modo informativo temporal\n        run: docker compose up -d --wait database\n\n      - name: Instalar Node 22\n        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0\n        with:\n          node-version: \"22\"\n          cache: npm\n          cache-dependency-path: api/package-lock.json\n\n      - name: Instalar dependencias\n        working-directory: api\n        run: npm ci\n\n      - name: Ejecutar tests\n        id: tests\n        continue-on-error: true          # ⚠️ modo informativo temporal\n        working-directory: api\n        run: npm test\n\n      # Con continue-on-error, failure() ya no detecta el fallo de esos pasos:\n      # hay que mirar el \"outcome\" de cada uno.\n      - name: Logs de la base (si algo falló)\n        if: steps.base.outcome == 'failure' || steps.tests.outcome == 'failure'\n        run: docker compose logs database\n\n      # Deja un aviso visible en el resumen del run (y en el PR).\n      - name: Avisar si los tests fallaron\n        if: steps.base.outcome == 'failure' || steps.tests.outcome == 'failure'\n        env:\n          BASE: ${{ steps.base.outcome }}\n          TESTS: ${{ steps.tests.outcome }}\n        run: |\n          echo \"::warning title=Tests de API en modo informativo::Base: $BASE · Tests: $TESTS. No bloquea el deploy (decisión temporal, ver comentario en ci.yml).\"\n          {\n            echo \"### ⚠️ Tests de API en modo informativo\"\n            echo \"\"\n            echo \"| Paso | Resultado |\"\n            echo \"|---|---|\"\n            echo \"| Levantar Postgres 18 | $BASE |\"\n            echo \"| npm test | $TESTS |\"\n            echo \"\"\n            echo \"Este fallo **no bloquea el deploy** (decisión temporal). Ver el issue de seguimiento.\"\n          } >> \"$GITHUB_STEP_SUMMARY\"\n\n  # --------------------------------------------------------------------------\n  #  4 · Compilación de TypeScript (lo mismo que hace npm start)\n  #  Hoy queda en ROJO por un import sin usar (issue 3 para desarrollo).\n  # --------------------------------------------------------------------------\n  api-build:\n    name: API · compilación TypeScript\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0\n        with:\n          persist-credentials: false\n      - name: Instalar Node 22\n        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0\n        with:\n          node-version: \"22\"\n          cache: npm\n          cache-dependency-path: api/package-lock.json\n      - name: Instalar dependencias\n        working-directory: api\n        run: npm ci\n      - name: Compilar\n        working-directory: api\n        run: npm run build:ts\n\n  # --------------------------------------------------------------------------\n  #  5 · Imagen Docker: construir, escanear y probar que arranca\n  # --------------------------------------------------------------------------\n  api-docker:\n    name: API · imagen Docker\n    needs: [secretos, dependencias, api-tests, api-build]\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0\n        with:\n          persist-credentials: false\n\n      - name: Construir imagen\n        run: docker build -f api/Dockerfile -t pancomido-api:ci .\n\n      # Trivy revisa la imagen ENTERA: los paquetes del sistema (Alpine) y las\n      # librerías de node_modules. Le pasamos la imagen como archivo (.tar)\n      # para no darle acceso al socket de Docker del runner.\n      #   --severity HIGH,CRITICAL → solo nos importan las graves.\n      #   --ignore-unfixed         → ignora las que todavía no tienen arreglo\n      #                              (no podríamos hacer nada con ellas).\n      #   --exit-code 1            → si encuentra alguna, el job falla.\n      # Versión fija: en marzo de 2026 publicaron versiones falsas de Trivy.\n      - name: Escanear la imagen con Trivy\n        run: |\n          docker save pancomido-api:ci -o imagen.tar\n          docker run --rm -v \"$PWD:/work\" aquasec/trivy:0.76.2 image \\\n            --input /work/imagen.tar \\\n            --severity HIGH,CRITICAL \\\n            --ignore-unfixed \\\n            --exit-code 1 \\\n            --no-progress\n\n      # Sin base de datos: la ruta / no la usa, así que alcanza para saber\n      # que la API arranca, lee su configuración y responde.\n      - name: Smoke test del contenedor\n        run: |\n          docker run -d --name api -p 3000:3000 \\\n            -e FRONT_URL=http://localhost:4200 \\\n            -e FASTIFY_SECRET=solo-para-ci \\\n            pancomido-api:ci\n          for i in $(seq 1 15); do\n            if curl -fs localhost:3000/; then exit 0; fi\n            sleep 1\n          done\n          docker logs api\n          exit 1\n", "issue": "Título: Tests de API en modo informativo (temporal) — volver a bloqueante\n\n## Qué cambiamos\nEl job \"API · tests (Postgres 18)\" de `.github/workflows/ci.yml` pasa a modo **informativo**:\nlos tests siguen corriendo y sus fallas quedan en el log y como warning en el resumen del run,\npero **no bloquean el deploy**.\n\nSiguen siendo bloqueantes: secretos, dependencias, compilación e imagen.\n\n## Por qué\n- La cátedra de testing necesita la aplicación publicada para verificar los errores.\n- Los tests de API fallan por 3 causas ya diagnosticadas (1 bug de la app y tests desactualizados),\n  cuyo arreglo corresponde al equipo de desarrollo y todavía no se aplicó.\n\n## Para volver a bloqueante\n- [ ] Desarrollo aplica los arreglos y los tests pasan.\n- [ ] En `ci.yml`, job `api-tests`: borrar las dos líneas `continue-on-error: true`\n      y el paso \"Avisar si los tests fallaron\".\n- [ ] Volver la condición de \"Logs de la base\" a `if: failure()`.\n- [ ] Cerrar este issue.\n\n**Fecha límite:** __/__/____\n**Responsable:** @________\n"};
+function copyFile(k,b){const t=b.textContent;navigator.clipboard.writeText(FILES[k]).then(()=>{b.textContent='✅ ¡Copiado!';setTimeout(()=>b.textContent=t,1500)}).catch(()=>{b.textContent='No se pudo copiar'})}
+/* checklist */
+(function(){const cs=[...document.querySelectorAll('#lab input')];
+ const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+  document.getElementById('labbar').style.width=(n/cs.length*100)+'%';
+  document.getElementById('labtxt').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · 🧪 ¡Testing puede probar!':'');};
+ cs.forEach(c=>c.addEventListener('change',u));u();})();
+</script>
+</body>
+</html>
