@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caso práctico · Falso positivo de gitleaks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5b6578; --line:#e3e7ee;
+  --pri:#0f6b78; --pri-2:#13909f; --pri-soft:#e3f3f5;
+  --acc:#e8742c; --acc-soft:#fdeee4;
+  --ok:#1f9d55; --bad:#d64545;
+  --term:#1b2230; --term-ink:#e6edf3;
+  --mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.deck{position:relative;height:100vh;width:100vw}
+.slide{position:absolute;inset:0;padding:56px 72px 80px;display:none;flex-direction:column;overflow-y:auto;animation:fade .35s ease}
+.slide.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.topbar{position:fixed;top:0;left:0;right:0;height:5px;background:var(--line);z-index:10}
+.topbar .fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));width:0;transition:width .3s}
+.footer{position:fixed;bottom:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(247,248,250,.92);border-top:1px solid var(--line);font-size:13px;color:var(--muted);z-index:10}
+.footer .brand{font-weight:700;color:var(--pri)}
+.footer .brand span{color:var(--acc)}
+.nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;margin-left:6px}
+.nav button:hover{border-color:var(--pri);color:var(--pri)}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+h1{font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:36px;font-weight:800;letter-spacing:-.015em;margin-bottom:22px}
+h2 .hl,h1 .hl{color:var(--pri)}
+h3{font-size:19px;font-weight:700;margin-bottom:8px}
+p,li{font-size:18px;line-height:1.55;color:var(--ink)}
+.lead{font-size:21px;color:var(--muted);max-width:900px}
+ul.clean{list-style:none}
+ul.clean li{padding-left:26px;position:relative;margin-bottom:9px}
+ul.clean li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:2px;background:var(--pri)}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:0 1px 2px rgba(20,30,50,.04),0 6px 18px rgba(20,30,50,.05)}
+.card.pri{border-top:4px solid var(--pri)}.card.acc{border-top:4px solid var(--acc)}
+.card p,.card li{font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri);margin-bottom:8px}
+.tag.acc{background:var(--acc-soft);color:var(--acc)}
+code{font-family:var(--mono);font-size:.88em;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px}
+pre.term{position:relative;font-family:var(--mono);font-size:15px;line-height:1.6;background:var(--term);color:var(--term-ink);border-radius:12px;padding:38px 20px 16px;overflow-x:auto;box-shadow:0 8px 24px rgba(20,30,50,.15);white-space:pre}
+pre.term::before{content:"● ● ●";position:absolute;top:10px;left:16px;font-size:10px;letter-spacing:3px;color:#5c6779}
+pre.term .p{color:#7ee0a1;user-select:none}
+pre.term .c{color:#7d8899;font-style:italic}
+pre.term .o{color:#a9b4c4}
+pre.term .k{color:#f2a46b}
+pre.term .s{color:#9fd3ff}
+.copy{position:absolute;top:7px;right:10px;font:600 11px Inter;background:#2c3547;color:#cbd5e1;border:0;border-radius:6px;padding:4px 9px;cursor:pointer}
+.copy:hover{background:var(--pri-2);color:#fff}
+.cover{justify-content:center;background:radial-gradient(1200px 500px at 85% 20%,var(--pri-soft),transparent),radial-gradient(800px 400px at 10% 90%,var(--acc-soft),transparent)}
+.cover .meta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:15px;color:var(--muted)}
+.pill b{color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:11px 16px;text-align:left;font-size:16px;border-bottom:1px solid var(--line)}
+table.t th{background:var(--pri-soft);color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+table.t td:first-child{font-family:var(--mono);font-weight:600;color:var(--pri);white-space:nowrap}
+.callout{border-left:4px solid var(--acc);background:var(--acc-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:18px}
+.callout p{font-size:16px}
+.timeline{display:flex;gap:0;margin-top:8px}
+.timeline .step{flex:1;position:relative;padding:18px 16px 16px;background:var(--card);border:1px solid var(--line)}
+.timeline .step:first-child{border-radius:12px 0 0 12px}.timeline .step:last-child{border-radius:0 12px 12px 0}
+.timeline .step .w{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.timeline .step.final{background:var(--pri);color:#fff;border-color:var(--pri)}
+.timeline .step.final p,.timeline .step.final h3{color:#fff}
+.timeline .step.final .w{color:#ffd2b3}
+/* quiz */
+.quiz{max-width:900px}
+.quiz .q{font-size:24px;font-weight:700;margin-bottom:22px;line-height:1.35}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 18px;font:500 17px Inter;color:var(--ink);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(3px)}
+.opt .l{flex:none;width:32px;height:32px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-weight:800}
+.opt.right{border-color:var(--ok);background:#e9f7ef}.opt.wrong{border-color:var(--bad);background:#fdecec}
+.score{position:fixed;top:16px;right:24px;z-index:11;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.score b{color:var(--pri)}
+/* permisos */
+.perm-str{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.06em;display:flex;gap:4px;margin:6px 0 18px}
+.perm-str span{padding:4px 8px;border-radius:8px}
+.perm-str .t{background:#eef0f4;color:var(--muted)}
+.perm-str .u{background:var(--pri-soft);color:var(--pri)}
+.perm-str .g{background:var(--acc-soft);color:var(--acc)}
+.perm-str .o{background:#efeaf8;color:#6b4fb3}
+.calc{display:grid;grid-template-columns:120px repeat(3,90px) 80px;gap:8px;align-items:center}
+.calc .h{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center}
+.calc .rl{font-weight:700}
+.calc label{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-family:var(--mono);font-weight:600;font-size:18px;color:#b3bac6;user-select:none}
+.calc input{display:none}
+.calc input:checked+span{color:var(--pri)}
+.calc label:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
+.calc .d{font-family:var(--mono);font-size:26px;font-weight:700;text-align:center;color:var(--acc)}
+.result{margin-top:20px;font-family:var(--mono);font-size:22px}
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer}
+.check:hover{background:var(--pri-soft)}
+.check input{margin-top:6px;width:18px;height:18px;accent-color:var(--pri)}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));width:0;transition:width .3s}
+.agenda .row{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:13px 0;border-bottom:1px dashed var(--line)}
+.agenda .row .h{font-family:var(--mono);font-weight:600;color:var(--pri)}
+.agenda .row.break .h,.agenda .row.break p{color:var(--acc)}
+svg text{font-family:Inter}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:grid;gap:14px}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card);display:grid;grid-template-columns:56px 1fr;column-gap:14px;align-items:center}
+.kbox .ico{font-size:40px;text-align:center}
+.kbox b{font-size:19px}.kbox p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.45}.kbox p b{font-size:inherit;color:var(--ink)}
+.kbox.pub{border-color:var(--pri);background:var(--pri-soft)}
+.kbox.priv{border-color:var(--acc);background:var(--acc-soft)}
+.builder{display:grid;gap:10px}
+.builder label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.builder input,.builder select{font:500 15px 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);background:#fff}
+.builder input:focus,.builder select:focus{outline:none;border-color:var(--pri)}
+.bwarn{font-size:14px;line-height:1.45}
+.bwarn div{border-left:4px solid var(--acc);background:var(--acc-soft);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+.bwarn div.ok{border-left-color:var(--ok);background:#e9f7ef}
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.flow div small{display:block;color:var(--muted);font-size:13px}
+.flow span{text-align:center;color:var(--pri);font-weight:800}
+pre.term{white-space:pre-wrap;overflow-wrap:anywhere}
+.layers2{display:flex;flex-direction:column;gap:8px}
+.layers2 .ly{border-radius:12px;padding:14px 18px;text-align:center;border:2px solid var(--line);background:var(--card)}
+.layers2 .ly small{display:block;color:var(--muted);font-size:13px}
+.layers2 .nat{border-color:#9db6ec;background:#f3f7ff}
+.layers2 .fw{border-color:var(--acc);background:var(--acc-soft)}
+.layers2 .app{border-color:var(--pri);background:var(--pri-soft)}
+.debate{max-width:1100px}
+.debate .prompt{font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:14px}
+.debate .prompt .hl{color:var(--pri)}
+.dyn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.dyn span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#efeaf8;color:#6b4fb3}
+.dyn span.t{background:var(--acc-soft);color:var(--acc)}
+.votes{display:grid;gap:10px;margin:8px 0 10px}
+.votes button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;font:600 16px Inter;color:var(--ink);cursor:pointer;position:relative;overflow:hidden}
+.votes button:hover{border-color:var(--pri)}
+.votes button .cnt{flex:none;min-width:38px;height:34px;border-radius:8px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font:800 17px 'JetBrains Mono',monospace;z-index:1}
+.votes button .txt{z-index:1}
+.votes button .fillv{position:absolute;left:0;top:0;bottom:0;background:var(--pri-soft);opacity:.55;width:0;transition:width .3s}
+.vtools{font-size:12px;color:var(--muted)}
+.vtools button{font:600 12px Inter;border:1px dashed var(--line);background:none;border-radius:7px;padding:3px 8px;cursor:pointer;color:var(--muted)}
+.ideas{display:none;margin-top:14px;border:2px solid var(--ok);background:#e9f7ef;border-radius:12px;padding:14px 18px}
+.ideas.on{display:block}
+.ideas h3{color:var(--ok);font-size:16px;margin-bottom:6px}
+.ideas li{font-size:15px;margin:4px 0 4px 18px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+.side{border-radius:14px;padding:16px 18px;border:2px solid var(--line);background:var(--card)}
+.side.a{border-color:var(--pri);background:var(--pri-soft)}
+.side.b{border-color:var(--acc);background:var(--acc-soft)}
+.side h3{font-size:18px}
+.side p{font-size:15px}
+.netcmp th:not(:first-child),.netcmp td:not(:first-child){text-align:center}
+.netcmp td:first-child{font-family:Inter!important;color:var(--ink)!important;font-weight:700}
+.netcmp td.y{color:var(--ok);font-weight:700}.netcmp td.n{color:#d64545;font-weight:700}
+.netcmp tr.us td{background:#fffaf5}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;min-height:52vh}
+.wcol h3{font-size:16px;margin-bottom:8px}
+.wcol .add{display:flex;gap:6px;margin-bottom:10px}
+.wcol .add input{flex:1;font:500 14px Inter;border:2px solid var(--line);border-radius:8px;padding:7px 10px}
+.wcol .add input:focus{outline:none;border-color:var(--pri)}
+.wcol .add button{border:0;background:var(--pri);color:#fff;font:800 16px Inter;border-radius:8px;width:38px;cursor:pointer}
+.notes{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto}
+.note{font-size:14px;line-height:1.35;padding:9px 11px;border-radius:4px 10px 10px 10px;box-shadow:0 3px 8px rgba(20,30,50,.08);max-width:100%;cursor:pointer;animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.wcol:nth-child(1) .note{background:#fff3c4}.wcol:nth-child(2) .note{background:#d9f2e6}.wcol:nth-child(3) .note{background:#e6e1fb}
+
+.btn-mini{border:2px solid var(--pri);background:var(--card);color:var(--pri);font:700 14px Inter;border-radius:9px;padding:7px 14px;cursor:pointer;margin-top:10px}
+.btn-mini:hover{background:var(--pri);color:#fff}
+.vcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vcmp .col{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.vcmp h3{grid-column:1/-1;font-size:17px;margin-bottom:4px}
+.vcmp .b{border-radius:8px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700}
+.vcmp .wide{grid-column:1/-1}
+.vcmp .app{background:var(--pri);color:#fff}.vcmp .os{background:#e3e7ee;color:#33415c;padding:22px 6px}
+.vcmp .lib{background:var(--pri-soft);color:var(--pri)}.vcmp .hyp{background:var(--acc-soft);color:#9a4614}
+.vcmp .eng{background:#dde7fb;color:#2851a3}.vcmp .hw{background:#33415c;color:#fff}
+.cost{display:flex;flex-direction:column;gap:10px;max-width:1000px}
+.cost .cr{display:grid;grid-template-columns:260px 1fr 280px;gap:14px;align-items:center;font-size:17px}
+.cost .cr div{height:18px;background:var(--line);border-radius:99px;overflow:hidden}
+.cost .cr i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--acc))}
+.cost .cr b{font-size:15px;color:var(--pri)}
+.cost .cr.bad b{color:#d64545}.cost .cr.bad i{background:linear-gradient(90deg,var(--acc),#d64545)}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pyr div{color:#fff;font-weight:800;font-size:18px;text-align:center;padding:16px 0;border-radius:8px}
+.pyr small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.pyr .p3{width:38%;background:#d64545}.pyr .p2{width:66%;background:var(--acc)}.pyr .p1{width:94%;background:var(--pri)}
+.tdd{display:flex;flex-direction:column;gap:10px}
+.tdd div{border-radius:12px;padding:16px 20px;font-size:19px;border:2px solid}
+.tdd small{display:block;font-size:15px;color:var(--ink);margin-top:4px}
+.tdd .r{border-color:#d64545;background:#fdecec}.tdd .g{border-color:#1f9d55;background:#e9f7ef}.tdd .b{border-color:#2851a3;background:#eef3fd}
+.game{max-width:820px;text-align:center;padding:34px}
+.gprog{font-size:13px;font-weight:700;color:var(--muted)}
+.gname{font-size:24px;font-weight:700;margin:14px 0 6px;color:var(--ink);min-height:72px;line-height:1.35}
+.gbtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.gbtns button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 24px;font:800 18px Inter;cursor:pointer;color:var(--ink)}
+.gbtns button:hover{border-color:var(--acc);color:var(--acc)}
+.gscore{margin-top:18px;font-weight:700;color:var(--muted)}
+.lbl2{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;padding:3px 10px;border-radius:7px 7px 0 0;background:#e3e7ee;color:#33415c}
+.lbl2.y{background:var(--pri);color:#fff}
+.lbl2+pre.term{border-top-left-radius:0}
+.rule{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.rule>b{flex:none;width:34px;height:34px;border-radius:9px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:16px}
+.rule h3{font-size:17px;margin:0}.rule p{font-size:15px;margin:2px 0 0;color:var(--muted)}
+.yv{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.yvbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px;min-height:34px}
+.yvbar select{font:600 13px Inter;border:2px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+#yin{width:100%;height:52vh;font:14px/1.6 'JetBrains Mono',monospace;background:var(--term);color:var(--term-ink);border:0;border-radius:12px;padding:16px;resize:none;tab-size:4;outline:none}
+#yin:focus{box-shadow:0 0 0 3px var(--pri-2)}
+.yout{height:52vh;overflow:auto;margin:0;font:14px/1.6 'JetBrains Mono',monospace;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;white-space:pre-wrap}
+.yout.ok{border-color:var(--ok)}.yout.err{border-color:#d64545;background:#fdecec;color:#8a1f1f}
+#ystat.ok{color:var(--ok)}#ystat.err{color:#d64545}
+.yout .s{color:#0f6b78}.yout .n{color:#e8742c;font-weight:700}.yout .b{color:#6b4fb3;font-weight:700}.yout .z{color:#5b6578;font-style:italic}
+table.trap td:first-child{font-family:'JetBrains Mono',monospace;white-space:pre}
+table.trap td:nth-child(2){color:#d64545}
+.net{display:flex;flex-direction:column;align-items:center;gap:6px}
+.nbox{border:2px solid var(--line);border-radius:12px;padding:12px 18px;text-align:center;font-weight:800;background:var(--card);min-width:150px}
+.nbox small{display:block;font-weight:500;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.nbox.out{border-color:#9db6ec;background:#f3f7ff}
+.nbox.s{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.nbox.db{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+.narrow{font-size:13px;color:var(--muted);font-weight:700}
+.ncont{border:2px dashed var(--pri);border-radius:16px;padding:22px 18px 16px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.nlbl{position:absolute;top:-11px;left:16px;background:var(--bg);padding:0 8px;font-size:12px;font-weight:800;color:var(--pri)}
+.nrow{display:flex;gap:14px}
+.ci-flow{display:flex;align-items:center;gap:8px;margin:22px 0 4px;flex-wrap:wrap}
+.ci-flow div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}
+.ci-flow div.ok{border-color:var(--ok)}.ci-flow div.next{border-style:dashed;color:var(--muted)}
+.ci-flow div small{display:block;font-size:11px;font-weight:600}
+.ci-flow span{color:var(--pri);font-weight:800;font-size:20px}
+.vocab .v-wf{border:2px solid var(--pri);border-radius:14px;padding:14px;background:var(--pri-soft)}
+.vocab small{color:var(--muted);font-size:12px}
+.v-ev{margin:8px 0;background:var(--acc-soft);border-radius:8px;padding:6px 10px;font-size:14px}
+.v-jobs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v-job{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px}
+.v-job b{display:block}.v-job small{display:block;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+.v-step{font-size:13px;background:#eef0f4;border-radius:6px;padding:5px 8px;margin-top:5px}
+.v-step i{color:var(--muted);font-size:11px}
+.runner{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap}
+.runner div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;font-size:28px;position:relative}
+.runner div b{position:absolute;top:6px;left:8px;font-size:12px;color:var(--pri)}
+.runner div span{display:block;font-size:13px;font-weight:600;margin-top:6px}
+.runner div.dead{border-color:#d64545;background:#fdecec}
+.runner i{align-self:center;color:var(--pri);font-style:normal;font-weight:800}
+ol.steps2{padding-left:22px}ol.steps2 li{font-size:16px;margin:6px 0}
+.pr-mock{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.pr-h{padding:14px 18px;font-weight:800;border-bottom:1px solid var(--line)}.pr-h span{color:var(--muted);font-weight:500}
+.pr-c{padding:11px 18px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.pr-c small{color:var(--muted);font-weight:500;margin-left:8px}
+.pr-c.bad{color:#d64545}.pr-c.ok{color:var(--ok)}.pr-c.skip{color:var(--muted)}
+.pr-btn{margin:14px 18px 18px;border-radius:10px;padding:12px;background:#fdecec;color:#8a1f1f;font-weight:800;border:1px solid #f3b9b9}
+.pr-btn small{display:block;font-weight:500;font-size:13px}
+.sim-ctrl label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;font-size:15px;background:var(--card)}
+.sim-ctrl label:hover{border-color:var(--pri)}
+.sim-ctrl input{margin-top:3px;width:17px;height:17px;accent-color:var(--acc)}
+.sim-pipe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
+.sj{border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;background:#fff;transition:.25s}
+.sj small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+.sj.ok{border-color:var(--ok);background:#e9f7ef;color:#146c3b}.sj.bad{border-color:#d64545;background:#fdecec;color:#8a1f1f}.sj.skip{color:var(--muted);background:#f1f3f6;border-style:dashed}
+.sj.col{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0}
+.sim-res{margin-top:16px;border-radius:12px;padding:14px 18px;font-size:16px}
+.sim-res.ok{background:#e9f7ef;border:2px solid var(--ok)}.sim-res.bad{background:#fdecec;border:2px solid #d64545}
+.ci-flow div.done{border-color:var(--ok);color:#146c3b;background:#e9f7ef}
+.ci-flow div.now{border-color:var(--acc);background:var(--acc-soft);color:#9a4614}
+pre.term .del{color:#ff8a8a;text-decoration:line-through}pre.term .add{color:#7ee0a1;font-weight:700}
+.design2{display:flex;flex-direction:column;gap:8px}
+.wfbox{border:2px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff}
+.wfbox.ci{border-color:var(--pri)}.wfbox.dp{border-color:var(--acc)}
+.wft{font-weight:800;font-size:16px}.wfon{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.wfjobs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wfjobs div{background:#eef0f4;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+.wfjobs div.cijob{background:var(--pri-soft);color:var(--pri)}.wfjobs div.gate{background:#fff3c4;color:#7a5b00}
+.wfjobs div small{font-weight:500;color:var(--muted)}
+.wfjobs i{font-style:normal;color:var(--pri);font-weight:800}
+.calls{align-self:flex-start;margin-left:40px;font-size:14px;color:var(--pri);line-height:1.3}
+.calls small{color:var(--muted)}
+.gh-graph{display:flex;align-items:center;gap:10px}
+.gh-graph i{font-style:normal;color:var(--muted);font-weight:800}
+.ghcol{display:flex;flex-direction:column;gap:8px;flex:1}
+.ghj{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;background:#fff}
+.ghj small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.ghj.ok{border-color:var(--ok)}.ghj.bad{border-color:#d64545;color:#8a1f1f;background:#fdecec}.ghj.skip{border-style:dashed;color:var(--muted);background:#f1f3f6}
+.toggle-demo{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+.toggle-demo label{display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer}
+.toggle-demo input{width:20px;height:20px;accent-color:var(--acc)}
+.tflow{display:flex;align-items:center;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
+.tflow div{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+.tflow div.wait{border-color:#e0a800;background:#fff3c4;color:#7a5b00}
+.tflow i{font-style:normal;color:var(--pri);font-weight:800}
+.tlabel{font-size:18px;font-weight:800}
+.trip{display:flex;gap:6px}
+.trip div{flex:1;border:2px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;font-size:26px;background:#fff;transition:.25s}
+.trip div b{display:block;font-size:12px;margin-top:4px}
+.trip div.past{border-color:var(--ok);background:#e9f7ef}
+.trip div.hot{border-color:var(--acc);background:var(--acc-soft);transform:translateY(-6px);box-shadow:0 10px 22px rgba(232,116,44,.25)}
+table.tight th,table.tight td{padding:7px 10px}
+.wfjobs .col4{display:flex;flex-direction:column;gap:4px;background:none!important;padding:0!important}
+.wfjobs .col4 div{background:#eef0f4;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+#rxin{width:100%;height:96px;font:13px/1.5 'JetBrains Mono',monospace;border:2px solid var(--line);border-radius:10px;padding:10px;resize:none;margin:6px 0 10px;word-break:break-all}
+#rxin:focus{outline:none;border-color:var(--pri)}
+.rxrow{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg);margin-top:6px;font-size:15px}
+.rxrow b.hit{color:#d64545}.rxrow b.miss{color:var(--muted)}
+.issue{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff}
+.issue .ih{font-weight:800;font-size:16px;margin-bottom:8px}
+.issue .lbls i{font-style:normal;font-size:11px;font-weight:700;background:var(--acc-soft);color:var(--acc);border-radius:99px;padding:2px 8px;margin-left:6px}
+.issue p{font-size:15px;margin:6px 0}
+.sim-pipe5{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="fill" id="fill"></div></div>
+<div class="score" id="score">Quiz: <b>0</b> / 0</div>
+<div class="deck" id="deck">
+<style>
+.rx{font-family:var(--mono);font-size:15px;line-height:2;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;word-break:break-all}
+.rx span{border-radius:6px;padding:2px 4px;margin:0 1px}
+.rx .k{background:#e6e1fb}.rx .s{background:#ffe1cc;outline:2px solid var(--acc)}.rx .e{background:#d9f2e6}.rx .v{background:#fff3c4}.rx .f{background:#e3ecf7}
+.leg{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.leg i{font-style:normal;display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.envf{font-family:var(--mono);font-size:16px;line-height:1.7;background:#1d2330;color:#e8edf5;border-radius:12px;padding:14px 18px}
+.envf .ln{color:#6b7689;display:inline-block;width:26px}
+.envf .hit{background:rgba(231,111,46,.35);border-radius:4px;padding:0 3px}
+.envf .hit2{background:rgba(231,111,46,.6);border-radius:4px;padding:0 3px}
+.opts4{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.opts4 .card h3{font-size:16px}
+.opts4 .card p{font-size:14px;margin-bottom:4px}
+.opts4 .card.win{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
+.tst{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tst textarea{width:100%;height:230px;font-family:var(--mono);font-size:14px;border:2px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.tst input{width:100%;font-family:var(--mono);font-size:14px;border:2px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:8px}
+.tst textarea:focus,.tst input:focus{outline:none;border-color:var(--pri)}
+.tst .res{display:grid;gap:8px;align-content:start}
+.tst .r{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;background:var(--card)}
+.tst .r b{font-family:var(--mono)}
+.tst .r.rep{border-color:var(--bad);background:#fbeaea}
+.tst .r.perm{border-color:var(--ok);background:#eaf7ef}
+.tst .r.low{border-color:var(--line);background:#f5f7fa}
+.tst .presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+</style>
+
+<!-- 1 PORTADA -->
+<section class="slide cover">
+  <div class="kicker">Infraestructura y DevOps · Caso práctico · Pan Comido</div>
+  <h1>Un secreto <span class="hl">que no existía</span> 🔍</h1>
+  <p class="lead" style="margin-top:18px">El job de secretos marcó <code>FASTIFY_SECRET</code> como filtrado… y estaba vacía. Hoy entendemos por qué pasó, elegimos cómo corregirlo sin abrir un agujero, y lo corregimos en nuestro <code>.gitleaks.toml</code>.</p>
+  <div class="meta">
+    <div class="pill">🧪 <b>gitleaks · generic-api-key</b></div>
+    <div class="pill">📄 <b>.gitleaks.toml</b></div>
+    <div class="pill">⏱️ <b>~60 minutos</b></div>
+  </div>
+</section>
+
+<!-- 2 SINTOMA -->
+<section class="slide">
+  <div class="kicker">El síntoma</div>
+  <h2>El job de secretos, <span class="hl">en rojo</span></h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr">
+    <div>
+<pre class="term" style="font-size:13px"><span class="c"># log del job "Seguridad · secretos en el código" (resumido)</span>
+<span class="o">Finding:     FASTIFY_SECRET=
+REDACTED
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.72
+File:        /repo/.env.example
+Line:        7
+
+WRN leaks found: 1</span></pre>
+      <p class="small">Gracias a <code>--redact</code> el log no muestra el valor. Solo dónde y con qué regla.</p>
+    </div>
+    <div>
+      <div class="envf"><span class="ln">6</span>FRONT_URL=https://localhost:4200<br><span class="ln">7</span><span class="hit">FASTIFY_SECRET=</span><br><span class="ln">8</span>DIAS_PRODUCCIONES=7<br><span class="ln">9</span># WhatsApp Cloud API …</div>
+      <div class="callout"><p>🤔 La línea 7 está <b>vacía</b>. ¿Qué secreto encontró? ¿Y por qué dice que el "Finding" sigue en otra línea?</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 DEBATE PRIMERO -->
+<section class="slide">
+  <div class="kicker">💬 Antes de explicar · 4 minutos</div>
+  <div class="debate">
+    <div class="prompt">El job falla por algo que parece no ser un secreto. <span class="hl">¿Qué hacemos primero?</span></div>
+    <div class="dyn"><span class="t">⏱️ 2′ en grupos</span><span>✋ voto</span></div>
+    <div class="grid g2">
+      <div class="votes" data-id="primero">
+        <button>Sacar el job de secretos hasta que se arregle</button>
+        <button>Entender qué texto exacto disparó la regla</button>
+        <button>Pedirle a desarrollo que cambie el .env.example</button>
+        <button>Ignorar el hallazgo con su fingerprint y seguir</button>
+      </div>
+      <div>
+        <h3>Para discutir</h3>
+        <ul class="clean">
+          <li>Si sacamos el job, ¿qué pasa con el token de WhatsApp que sí es real?</li>
+          <li>¿Podemos corregir algo que no entendemos?</li>
+          <li>¿De quién es el <code>.env.example</code>? ¿Y el <code>.gitleaks.toml</code>?</li>
+        </ul>
+        <button class="btn-mini" onclick="this.nextElementSibling.classList.add('on')">Ideas para cerrar el debate</button>
+        <div class="ideas"><h3>Para cerrar</h3><ul>
+          <li><b>Primero entender.</b> Un falso positivo mal corregido se convierte en un agujero.</li>
+          <li>Apagar el control "un ratito" es justo lo que no hacemos: el mismo job frena el token real.</li>
+          <li>El <code>.env.example</code> es de desarrollo; las reglas del detector son nuestras.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 LA REGLA -->
+<section class="slide">
+  <div class="kicker">Por qué pasó · 1</div>
+  <h2>Anatomía de <span class="hl">generic-api-key</span></h2>
+  <div class="rx"><span class="f">[\w.-]{0,50}?</span><span class="k">(?:access|auth|api|credential|creds|key|passw(?:or)?d|secret|token)</span><span class="f">(?:[ \t\w.-]{0,20})[\s'"]{0,3}</span><span class="e">(?:=|&gt;|:{1,3}=|\|\||:|=&gt;|\?=|,)</span><span class="s">[\x60'"\s=]{0,5}</span><span class="v">([\w.=-]{10,150}|…)</span><span class="f">(?:[\x60'"\s;]|\\[nr]|$)</span></div>
+  <div class="leg">
+    <span><i style="background:#e6e1fb"></i>una palabra "sospechosa" en el nombre (<code>SECRET</code>)</span>
+    <span><i style="background:#d9f2e6"></i>el signo de asignación (<code>=</code>)</span>
+    <span><i style="background:#ffe1cc;outline:2px solid var(--acc)"></i>lo que puede haber entre el <code>=</code> y el valor</span>
+    <span><i style="background:#fff3c4"></i>el valor: 10 a 150 caracteres</span>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card acc"><h3>🔎 La pieza clave: <code>[\x60'"\s=]{0,5}</code></h3><p>Hasta 5 caracteres entre el <code>=</code> y el valor: comillas, espacios… y <code>\s</code>, que en una expresión regular <b>también incluye el salto de línea</b>.</p></div>
+    <div class="card pri"><h3>Y el valor acepta <code>=</code> y <code>_</code></h3><p><code>[\w.=-]</code>: letras, números, <code>_</code>, <code>.</code>, <code>=</code> y <code>-</code>. "<code>DIAS_PRODUCCIONES=7</code>" tiene 19 caracteres y encaja perfecto.</p></div>
+  </div>
+</section>
+
+<!-- 5 PASO A PASO -->
+<section class="slide">
+  <div class="kicker">Por qué pasó · 2</div>
+  <h2>La regla se "roba" <span class="hl">la línea de abajo</span></h2>
+  <div class="grid g2">
+    <div>
+      <div class="envf"><span class="ln">7</span><span class="hit">FASTIFY_SECRET=</span><span class="hit2">↵</span><br><span class="ln">8</span><span class="hit2">DIAS_PRODUCCIONES=7</span></div>
+      <ol style="font-size:17px;line-height:1.7;margin-top:14px;padding-left:22px">
+        <li><code>FASTIFY_<b>SECRET</b></code> tiene una palabra sospechosa.</li>
+        <li>Después viene el <code>=</code>.</li>
+        <li>No hay valor: el <b>salto de línea</b> entra en <code>[\s…]{0,5}</code>.</li>
+        <li>La regla sigue leyendo en la línea 8 y toma <code>DIAS_PRODUCCIONES=7</code> como valor.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="card pri"><h3>¿Por qué lo reporta?</h3><p>La regla tiene un filtro de <b>entropía</b> (qué tan "aleatorio" parece el texto) con mínimo <b>3,5</b>:</p>
+        <table class="t tight">
+          <tr><th>Texto capturado</th><th>Entropía</th></tr>
+          <tr><td>DIAS_PRODUCCIONES=7</td><td><b>3,72</b> ⚠️</td></tr>
+          <tr><td>cambiar-esto</td><td>3,42</td></tr>
+          <tr><td>postgres</td><td>(no llega a 10 caracteres)</td></tr>
+        </table></div>
+      <div class="callout"><p>Gitleaks ya trae una excepción para <code>X=</code> seguida de <code>Y=</code> (<b>las dos vacías</b>). Pero la de abajo tiene valor: <code>=7</code>. Por eso se escapa.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 ENTROPIA -->
+<section class="slide">
+  <div class="kicker">La entropía, en 2 minutos</div>
+  <h2>¿Cuánto "parece <span class="hl">aleatorio</span>"?</h2>
+  <div class="tst" style="grid-template-columns:1fr 1fr">
+    <div>
+      <input id="entin" value="DIAS_PRODUCCIONES=7" aria-label="Texto para medir">
+      <div class="card pri"><h3>Entropía de Shannon</h3><div style="font-size:44px;font-weight:800;color:var(--pri)" id="entout">3.72</div><p class="small" id="entmsg"></p></div>
+      <div class="presets"><button class="btn-mini" onclick="ent('aaaaaaaaaaaa')">aaaaaaaaaaaa</button><button class="btn-mini" onclick="ent('postgres')">postgres</button><button class="btn-mini" onclick="ent('cambiar-esto')">cambiar-esto</button><button class="btn-mini" onclick="ent('q8Zt3LpX9vK2mN7rB4wY')">q8Zt3LpX9vK2…</button></div>
+    </div>
+    <div>
+      <div class="card acc"><h3>Cómo se lee</h3><ul class="clean">
+        <li>Mide qué tan <b>variados</b> son los caracteres de un texto.</li>
+        <li>Muchos caracteres distintos, sin repetir: entropía alta, parece una clave.</li>
+        <li>Pocos y repetidos: entropía baja, parece una palabra.</li></ul></div>
+      <div class="callout"><p>Es un <b>atajo</b>: una frase con muchas letras distintas puede superar el umbral sin ser secreta, y una clave corta puede quedar por debajo. Por eso hay falsos positivos… y falsos negativos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 QUIZ 1 -->
+<section class="slide"><div class="kicker">Quiz rápido · 1</div>
+  <div class="quiz" data-answer="2" data-exp="Entre el = y el valor, la regla acepta hasta 5 caracteres de [\x60'&quot;\s=], y \s incluye el salto de línea. Con FASTIFY_SECRET vacía, la regla sigue leyendo y toma la línea siguiente, DIAS_PRODUCCIONES=7, como valor. Ese texto tiene entropía 3,72, por encima del mínimo de 3,5.">
+    <div class="q">¿Qué texto tomó gitleaks como "secreto" en la línea 7?</div>
+    <div class="opts">
+      <button class="opt">La palabra <code>FASTIFY_SECRET</code></button>
+      <button class="opt">Nada: es un error de gitleaks que se arregla actualizando la imagen a la última versión</button>
+      <button class="opt"><code>DIAS_PRODUCCIONES=7</code>, de la línea siguiente</button>
+      <button class="opt">El token de WhatsApp de la línea 11</button>
+    </div></div></section>
+
+<!-- 8 OPCIONES -->
+<section class="slide">
+  <div class="kicker">¿Cómo lo corregimos?</div>
+  <h2>Cuatro caminos, <span class="hl">uno solo</span> nos sirve</h2>
+  <div class="opts4">
+    <div class="card"><h3>❌ Poner un valor de ejemplo en el .env.example</h3><p>Funciona, pero el archivo es <b>de desarrollo</b>: es su decisión, no la nuestra. Además, un valor de ejemplo con mucha entropía dispararía la regla de nuevo.</p></div>
+    <div class="card"><h3>❌ <code>.gitleaksignore</code> con el fingerprint</h3><p>El fingerprint incluye <b>el número de línea</b>. Si desarrollo agrega una variable arriba, la línea cambia y el job vuelve a fallar.</p></div>
+    <div class="card"><h3>❌ Comentario <code># gitleaks:allow</code></h3><p>Hay que escribirlo <b>en el .env.example</b> (otra vez, archivo ajeno), y un comentario al final de una línea de <code>.env</code> puede terminar dentro del valor.</p></div>
+    <div class="card win"><h3>✅ Una excepción angosta en <code>.gitleaks.toml</code></h3><p>El archivo es <b>nuestro</b>, la regla queda documentada, sobrevive a cambios de línea y se puede acotar a <b>este caso exacto</b>.</p></div>
+  </div>
+</section>
+
+<!-- 9 CONSTRUIR -->
+<section class="slide">
+  <div class="kicker">La corrección, pieza por pieza</div>
+  <h2>Una excepción <span class="hl">lo más angosta posible</span></h2>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr">
+<pre class="term" style="font-size:13px"><span class="c"># al final de .gitleaks.toml</span>
+<span class="k">[[allowlists]]</span>
+<span class="k">description</span> = <span class="s">"Variable vacía en .env.example: …"</span>
+
+<span class="c"># 1 · solo para ESTA regla</span>
+<span class="k">targetRules</span> = [<span class="s">"generic-api-key"</span>]
+
+<span class="c"># 2 · se tienen que cumplir TODAS las condiciones</span>
+<span class="k">condition</span> = <span class="s">"AND"</span>
+
+<span class="c"># 3 · solo en archivos .env.example</span>
+<span class="k">paths</span> = [<span class="s">'''(?:^|/)\.env\.example$'''</span>]
+
+<span class="c"># 4 · sobre el texto completo que encontró la regla…</span>
+<span class="k">regexTarget</span> = <span class="s">"match"</span>
+<span class="c"># …que empiece con NOMBRE= y salto de línea</span>
+<span class="k">regexes</span> = [<span class="s">'''^[\w.-]+[ \t]*=[ \t]*\r?\n'''</span>]</pre>
+    <div>
+      <table class="t tight">
+        <tr><th>Pieza</th><th>Si la sacáramos…</th></tr>
+        <tr><td>targetRules</td><td>la excepción valdría también para la regla de WhatsApp y todas las demás</td></tr>
+        <tr><td>condition AND</td><td>por defecto es OR: bastaría con que el archivo se llame <code>.env.example</code> para ignorar <b>todo</b></td></tr>
+        <tr><td>paths</td><td>valdría en cualquier archivo, incluso en un <code>.env</code> real</td></tr>
+        <tr><td>regexTarget match</td><td>por defecto mira solo el "secreto" (<code>DIAS_PRODUCCIONES=7</code>), que no tiene el salto de línea</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 10 LA TRAMPA -->
+<section class="slide">
+  <div class="kicker">⚠️ La trampa (en la que caímos)</div>
+  <h2>Sin el <code>^</code>, pasa un <span class="hl">secreto real</span></h2>
+  <div class="vs" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div>
+      <h3 style="color:var(--bad)">❌ Primera versión</h3>
+<pre class="term" style="font-size:13px">regexes = ['''=[ \t]*\r?\n''']</pre>
+      <p>"Hay un <code>=</code> seguido de salto de línea". Parece lo mismo, pero un secreto en <b>base64</b> suele terminar en <code>=</code>:</p>
+      <div class="envf" style="font-size:14px">FASTIFY_SECRET=dGhpc2lz…NDU<span class="hit2">=↵</span></div>
+      <p class="small">Ese texto también contiene "<code>=</code> + salto de línea" → la excepción lo deja pasar. <b>Un secreto real, ignorado.</b></p>
+    </div>
+    <div>
+      <h3 style="color:var(--ok)">✅ Versión final</h3>
+<pre class="term" style="font-size:13px">regexes = ['''^[\w.-]+[ \t]*=[ \t]*\r?\n''']</pre>
+      <p>"<b>Desde el principio</b>: un nombre, el <code>=</code> y enseguida el salto de línea". En el ejemplo de base64, después de <code>FASTIFY_SECRET=</code> viene <code>d</code>, no un salto de línea: no coincide y se reporta.</p>
+      <div class="callout"><p>Lección: una excepción de seguridad se prueba con <b>los casos que tiene que seguir detectando</b>, no solo con el que queremos silenciar.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 PROBADOR -->
+<section class="slide">
+  <div class="kicker">🧪 Probador en vivo</div>
+  <h2>¿Lo reporta o <span class="hl">lo deja pasar</span>?</h2>
+  <div class="tst">
+    <div>
+      <input id="tpath" value="/repo/.env.example" aria-label="Ruta del archivo">
+      <textarea id="ttext" spellcheck="false" aria-label="Contenido del archivo"></textarea>
+      <div class="presets">
+        <button class="btn-mini" onclick="preset(0)">Vacía</button>
+        <button class="btn-mini" onclick="preset(1)">Secreto real</button>
+        <button class="btn-mini" onclick="preset(2)">Base64 con =</button>
+        <button class="btn-mini" onclick="preset(3)">Vacía en .env</button>
+        <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="tsin" style="width:auto;margin:0"> sin excepción</label>
+      </div>
+    </div>
+    <div class="res" id="tres"></div>
+  </div>
+  <p class="small" style="margin-top:8px">Simulación en el navegador de la regla <code>generic-api-key</code> (umbral de entropía 3,5) y de nuestra excepción. Simplificada: no incluye la lista de palabras permitidas de gitleaks. Los valores son inventados.</p>
+</section>
+
+<!-- 12 QUIZ 2 -->
+<section class="slide"><div class="kicker">Quiz rápido · 2</div>
+  <div class="quiz" data-answer="3" data-exp="En las excepciones de gitleaks, si no se indica condition, alcanza con que se cumpla UNA de las condiciones (OR). Con paths y regexes en OR, cualquier hallazgo de generic-api-key en un archivo .env.example quedaría ignorado, aunque fuera un secreto real escrito en la misma línea.">
+    <div class="q">Si borramos <code>condition = "AND"</code> de la excepción, ¿qué pasa?</div>
+    <div class="opts">
+      <button class="opt">Nada: AND es el valor por defecto</button>
+      <button class="opt">gitleaks no arranca por configuración inválida</button>
+      <button class="opt">La excepción deja de aplicarse en todos los archivos</button>
+      <button class="opt">Se ignora cualquier hallazgo de esa regla en un .env.example, aunque sea un secreto real</button>
+    </div></div></section>
+
+<!-- 13 PRACTICO -->
+<section class="slide">
+  <div class="kicker">Práctico · el PR de la corrección</div>
+  <h2><code>fix(ci): falso positivo de gitleaks</code></h2>
+  <div class="bar"><div id="labbar"></div></div><p class="small" id="labtxt">0 de 8 completadas</p>
+  <div class="grid g2" style="margin-top:6px" id="lab">
+    <div>
+      <label class="check"><input type="checkbox"><span><b>1.</b> Rama <code>fix/gitleaks-variable-vacia</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>2.</b> Agregar la excepción al final de <code>.gitleaks.toml</code> (botón de abajo), con su comentario.</span></label>
+      <label class="check"><input type="checkbox"><span><b>3.</b> En el probador: comprobar los 4 casos y anotar qué pasa con cada uno.</span></label>
+      <label class="check"><input type="checkbox"><span><b>4.</b> PR: en la descripción, explicar la causa en 3 líneas (para el que lo lea en 6 meses).</span></label>
+    </div>
+    <div>
+      <label class="check"><input type="checkbox"><span><b>5.</b> 📸 En el log del job: ya no aparece <code>generic-api-key</code> en la línea de <code>FASTIFY_SECRET</code>.</span></label>
+      <label class="check"><input type="checkbox"><span><b>6.</b> 📸 Si el token sigue en el archivo: el job <b>sigue en rojo</b> por <code>meta-whatsapp-access-token</code>. Es lo esperado.</span></label>
+      <label class="check"><input type="checkbox"><span><b>7.</b> Revisión del PR por otro integrante del equipo.</span></label>
+      <label class="check"><input type="checkbox"><span><b>8.</b> ⭐ Proponer un caso más que la excepción <b>no</b> debería dejar pasar, y probarlo.</span></label>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+    <button class="btn-mini" onclick="copyFile('gitleaks',this)">📋 Copiar .gitleaks.toml completo</button>
+    <span class="small">Reemplaza el archivo de la raíz del repo. Mantiene la regla de WhatsApp tal como estaba.</span>
+  </div>
+</section>
+
+<!-- 14 CIERRE -->
+<section class="slide cover">
+  <div class="kicker">Cierre</div>
+  <h1>Silenciar un falso positivo<br>es <span class="hl">escribir una regla de seguridad</span></h1>
+  <div class="grid g2" style="margin-top:28px;max-width:1000px">
+    <div class="card pri"><h3>✅ Nos llevamos</h3><ul class="clean">
+      <li>Primero entender qué texto disparó la regla</li>
+      <li>En una regex, <code>\s</code> también es un salto de línea</li>
+      <li>Corregir en <b>nuestro</b> archivo, lo más angosto posible</li>
+      <li>Probar también lo que tiene que seguir detectando</li></ul></div>
+    <div class="card acc"><h3>🔁 Y no olvidar</h3><ul class="clean">
+      <li>El token de WhatsApp sigue siendo real</li>
+      <li>El job sigue en rojo hasta que desarrollo lo saque <b>y</b> se revoque</li>
+      <li>La excepción queda documentada en el propio archivo</li></ul></div>
+  </div>
+</section>
+</div>
+
+<div class="footer">
+  <div class="brand">Infra<span>&amp;</span>DevOps · Caso: falso positivo de gitleaks</div>
+  <div class="nav"><span id="count">1 / 1</span><button onclick="go(-1)">←</button><button onclick="go(1)">→</button></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  document.getElementById('count').textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('fill').style.width=((cur+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(cur+1))}catch(e){}
+}
+function go(d){show(cur+d)}
+document.addEventListener('keydown',e=>{
+  if(Swal.isVisible())return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);
+  if(e.key==='End')show(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let h0=1;try{h0=parseInt(location.hash.slice(1))||1}catch(e){}
+show(h0-1);
+
+/* copiar comandos */
+document.querySelectorAll('pre.term').forEach(pre=>{
+  const b=document.createElement('button');b.className='copy';b.textContent='Copiar';
+  b.onclick=()=>{
+    const clone=pre.cloneNode(true);clone.querySelectorAll('.copy,.p').forEach(n=>n.remove());
+    const txt=clone.textContent.split('\n').map(l=>l.replace(/^\s(?=\S)/,'')).join('\n').trim();
+    navigator.clipboard.writeText(txt).then(()=>{b.textContent='¡Copiado!';setTimeout(()=>b.textContent='Copiar',1200)}).catch(()=>{b.textContent='Seleccioná y copiá';setTimeout(()=>b.textContent='Copiar',1500)});
+  };
+  pre.appendChild(b);
+});
+
+/* quizzes */
+let ok=0,answered=0;const total=document.querySelectorAll('.quiz').length;
+function upd(){document.getElementById('score').innerHTML=`Quiz: <b>${ok}</b> / ${answered} <span style="opacity:.6">(de ${total})</span>`}
+upd();
+document.querySelectorAll('.quiz').forEach(q=>{
+  const ans=+q.dataset.answer,opts=[...q.querySelectorAll('.opt')];
+  opts.forEach((o,i)=>{
+    o.insertAdjacentHTML('afterbegin',`<span class="l">${'ABCD'[i]}</span>`);
+    o.onclick=()=>{
+      if(q.dataset.done)return;q.dataset.done=1;answered++;
+      const good=i===ans;if(good)ok++;upd();
+      opts[ans].classList.add('right');if(!good)o.classList.add('wrong');
+      Swal.fire({icon:good?'success':'error',title:good?'¡Correcto!':'No era esa',
+        html:`<p style="font-size:16px;line-height:1.5">${good?'':'La respuesta es <b>'+'ABCD'[ans]+'</b>. '}${q.dataset.exp}</p>`,
+        confirmButtonText:'Seguir',confirmButtonColor:'#0f6b78'});
+    };
+  });
+});
+
+/* votaciones de los debates */
+const VK='gitleaks-fp-votos';let VV={};try{VV=JSON.parse(localStorage.getItem(VK)||'{}')}catch(e){VV={}}
+function vSave(){try{localStorage.setItem(VK,JSON.stringify(VV))}catch(e){}}
+document.querySelectorAll('.votes').forEach(g=>{
+  const id=g.dataset.id,bs=[...g.querySelectorAll('button')];
+  VV[id]=VV[id]||bs.map(()=>0);
+  bs.forEach((b,i)=>{b.innerHTML=`<span class="fillv"></span><span class="cnt">0</span><span class="txt">${b.innerHTML}</span>`;b.onclick=()=>{VV[id][i]++;vSave();draw()}});
+  function draw(){const tot=VV[id].reduce((a,b)=>a+b,0)||1;bs.forEach((b,i)=>{b.querySelector('.cnt').textContent=VV[id][i];b.querySelector('.fillv').style.width=(VV[id][i]/tot*100)+'%'})}
+  g.draw=draw;draw();
+  g.insertAdjacentHTML('beforeend',`<div class="vtools">El docente suma un voto por cada mano levantada · <button onclick="VV['${id}']=VV['${id}'].map(()=>0);vSave();document.querySelector('.votes[data-id=${id}]').draw()">↺ reiniciar</button></div>`);
+});
+/* archivo completo */
+const FILES={"gitleaks": "# ============================================================================\n#  .gitleaks.toml · Reglas de detección de secretos de Pan Comido\n# ----------------------------------------------------------------------------\n#  Lo usa el job \"Seguridad · secretos en el código\" de ci.yml.\n#  Si encuentra un secreto, el job falla y el deploy queda BLOQUEADO.\n# ============================================================================\n\ntitle = \"Pan Comido · detección de secretos\"\n\n# Usar todas las reglas oficiales de gitleaks (AWS, GitHub, Stripe, claves\n# privadas, etc.) y sumarles las nuestras.\n[extend]\nuseDefault = true\n\n# ----------------------------------------------------------------------------\n#  Regla propia: tokens de acceso de Meta / WhatsApp Cloud API\n# ----------------------------------------------------------------------------\n#  ¿Por qué hace falta? La regla oficial \"facebook-page-access-token\" solo\n#  reconoce tokens que empiezan con EAAM o EAAC. Los tokens de WhatsApp Cloud\n#  API también pueden empezar con otras letras (por ejemplo, EAAQ), y esos\n#  pasarían sin ser detectados. Esta regla acepta cualquier \"EAA\" seguido de\n#  60 o más letras y números.\n[[rules]]\nid = \"meta-whatsapp-access-token\"\ndescription = \"Token de acceso de Meta / WhatsApp Cloud API (empieza con EAA)\"\nregex = '''\\b(EAA[a-zA-Z0-9]{60,})(?:[\\x60'\"\\s;]|\\\\[nr]|$)'''\nsecretGroup = 1\nkeywords = [\"eaa\"]\n\n# ----------------------------------------------------------------------------\n#  Excepción: variable VACÍA en .env.example (falso positivo)\n# ----------------------------------------------------------------------------\n#  La regla oficial \"generic-api-key\" acepta espacios Y SALTOS DE LÍNEA entre\n#  el \"=\" y el valor. Entonces, en:\n#\n#      FASTIFY_SECRET=\n#      DIAS_PRODUCCIONES=7\n#\n#  toma la línea SIGUIENTE (\"DIAS_PRODUCCIONES=7\") como si fuera el valor de\n#  FASTIFY_SECRET. Esa cadena supera la entropía mínima de la regla (3,5) y\n#  gitleaks la reporta como secreto, aunque la variable esté vacía.\n#\n#  La excepción es lo más angosta posible:\n#    · solo para la regla generic-api-key (targetRules),\n#    · solo en archivos .env.example (paths),\n#    · solo si lo que encontró la regla empieza con NOMBRE= seguido\n#      directamente de un salto de línea, o sea, si la variable está vacía.\n#      Va anclado al principio (^) a propósito: sin el ancla, un secreto real\n#      en base64 que termina en \"=\" (SECRET=abc…xyz==) también tendría un\n#      \"=\" seguido de salto de línea, y pasaría.\n#  condition = \"AND\": se tienen que cumplir las dos (archivo Y patrón).\n#\n#  Un valor escrito en la misma línea (FASTIFY_SECRET=abc123…) se sigue\n#  detectando, y la regla propia de WhatsApp no se ve afectada.\n[[allowlists]]\ndescription = \"Variable vacía en .env.example: la regla genérica toma la línea siguiente como valor\"\ntargetRules = [\"generic-api-key\"]\ncondition = \"AND\"\npaths = ['''(?:^|/)\\.env\\.example$''']\nregexTarget = \"match\"\nregexes = ['''^[\\w.-]+[ \\t]*=[ \\t]*\\r?\\n''']\n"};
+function copyFile(k,b){const t=b.textContent;navigator.clipboard.writeText(FILES[k]).then(()=>{b.textContent='✅ ¡Copiado!';setTimeout(()=>b.textContent=t,1500)}).catch(()=>{b.textContent='No se pudo copiar'})}
+
+/* entropía de Shannon */
+function H(s){if(!s)return 0;const c={};for(const ch of s)c[ch]=(c[ch]||0)+1;let h=0;for(const k in c){const p=c[k]/s.length;h-=p*Math.log2(p)}return h}
+function ent(v){const i=document.getElementById('entin');if(v!==undefined)i.value=v;const h=H(i.value);
+ document.getElementById('entout').textContent=h.toFixed(2);
+ document.getElementById('entmsg').textContent=i.value.length<10?'Menos de 10 caracteres: la regla ni lo considera.':(h>=3.5?'≥ 3,5: si la regla lo captura, lo reporta.':'< 3,5: la regla lo descarta.');}
+(function(){const i=document.getElementById('entin');i.addEventListener('input',()=>ent());i.addEventListener('keydown',e=>e.stopPropagation());ent();})();
+
+/* probador: regla generic-api-key + nuestra excepción */
+const RX=/[\w.-]{0,50}?(?:access|auth|api|credential|creds|key|passw(?:or)?d|secret|token)(?:[ \t\w.-]{0,20})[\s'"]{0,3}(?:=|>|:{1,3}=|\|\||:|=>|\?=|,)[`'"\s=]{0,5}([\w.=-]{10,150}|[a-z0-9][a-z0-9+/]{11,}={0,3})(?:[`'"\s;]|\\[nr]|$)/gim;
+const AL_PATH=/(?:^|\/)\.env\.example$/;
+const AL_MATCH=/^[\w.-]+[ \t]*=[ \t]*\r?\n/;
+const PRE=[
+ ['/repo/.env.example','FRONT_URL=https://localhost:4200\nFASTIFY_SECRET=\nDIAS_PRODUCCIONES=7\n'],
+ ['/repo/.env.example','FRONT_URL=https://localhost:4200\nFASTIFY_SECRET=q8Zt3LpX9vK2mN7rB4wY\nDIAS_PRODUCCIONES=7\n'],
+ ['/repo/.env.example','FASTIFY_SECRET=dGhpc2VzdW5lamVtcGxvMTIzNDU=\nDIAS_PRODUCCIONES=7\n'],
+ ['/repo/.env','FASTIFY_SECRET=\nDIAS_PRODUCCIONES=7\n']
+];
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\n/g,'↵');
+function probar(){
+ const path=document.getElementById('tpath').value,txt=document.getElementById('ttext').value,sin=document.getElementById('tsin').checked;
+ const out=[];RX.lastIndex=0;let m;
+ while((m=RX.exec(txt))){
+  if(m[0].length===0){RX.lastIndex++;continue}
+  const sec=m[1],h=H(sec),linea=txt.slice(0,m.index).split('\n').length;
+  let cls,msg;
+  if(/^[a-zA-Z_.-]+$/.test(sec)){cls='low';msg='Solo letras: la regla lo descarta.'}
+  else if(h<3.5){cls='low';msg=`Entropía ${h.toFixed(2)} &lt; 3,5: la regla lo descarta.`}
+  else if(!sin&&AL_PATH.test(path)&&AL_MATCH.test(m[0])){cls='perm';msg=`Entropía ${h.toFixed(2)}, pero <b>la excepción lo permite</b> (variable vacía en .env.example).`}
+  else{cls='rep';msg=`Entropía ${h.toFixed(2)} ≥ 3,5 → <b>REPORTADO</b>, el job falla.`}
+  out.push(`<div class="r ${cls}">Línea ${linea} · capturó <b>${esc(sec)}</b><br>${msg}</div>`);
+  RX.lastIndex=m.index+Math.max(1,m[0].length-1);
+ }
+ document.getElementById('tres').innerHTML=out.join('')||'<div class="r low">La regla no encontró nada.</div>';
+}
+function preset(i){document.getElementById('tpath').value=PRE[i][0];document.getElementById('ttext').value=PRE[i][1];probar()}
+(function(){['tpath','ttext'].forEach(id=>{const e=document.getElementById(id);e.addEventListener('input',probar);e.addEventListener('keydown',ev=>ev.stopPropagation())});
+ document.getElementById('tsin').addEventListener('change',probar);preset(0);})();
+
+/* checklist */
+(function(){const cs=[...document.querySelectorAll('#lab input')];
+ const u=()=>{const n=cs.filter(c=>c.checked).length;cs.forEach(c=>c.closest('.check').classList.toggle('done',c.checked));
+  document.getElementById('labbar').style.width=(n/cs.length*100)+'%';
+  document.getElementById('labtxt').textContent=`${n} de ${cs.length} completadas`+(n===cs.length?' · ✅ ¡Corregido!':'');};
+ cs.forEach(c=>c.addEventListener('change',u));u();})();
+</script>
+</body>
+</html>
